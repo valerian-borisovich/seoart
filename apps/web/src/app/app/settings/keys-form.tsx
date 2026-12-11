@@ -159,10 +159,10 @@ export function KeysForm({
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-3">
-        <h3 className="text-sm font-semibold text-neutral-900">{heading}</h3>
-        <p className="text-sm text-neutral-600">{lead}</p>
+        <h3 className="text-item-body font-semibold text-primary">{heading}</h3>
+        <p className="text-item-body text-secondary">{lead}</p>
         <div className="space-y-1">
-          <label htmlFor="key-name" className="text-sm text-neutral-700">
+          <label htmlFor="key-name" className="text-control text-secondary">
             {nameLabel}
           </label>
           <input
@@ -171,19 +171,19 @@ export function KeysForm({
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder={nameHint}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none"
+            className="w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary placeholder:text-tertiary"
           />
-          <p className="text-xs text-neutral-500">{nameHint}</p>
+          <p className="text-meta text-tertiary">{nameHint}</p>
         </div>
         {error !== null ? (
-          <p className="text-sm text-red-600" role="alert">
+          <p className="text-item-body text-danger" role="alert">
             {error}
           </p>
         ) : null}
         <button
           type="submit"
           disabled={busy}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
         >
           {submitLabel}
         </button>
@@ -195,21 +195,21 @@ export function KeysForm({
           aria-modal="true"
           aria-label={created.heading}
           onClick={handleBackdropClick}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-band/60 p-4"
         >
-          <div className="w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md space-y-4 rounded-card bg-surface p-6 shadow-overlay">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-2">
-                <h3 className="text-base font-semibold text-neutral-900">
+                <h3 className="text-body font-semibold text-primary">
                   {created.heading}
                 </h3>
-                <p className="text-sm text-neutral-600">{created.lead}</p>
+                <p className="text-item-body text-secondary">{created.lead}</p>
               </div>
               <button
                 type="button"
                 onClick={handleHide}
                 aria-label={created.hideCta}
-                className="rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                className="rounded-card p-1 text-tertiary hover:bg-surface-sunken hover:text-primary"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -230,13 +230,13 @@ export function KeysForm({
             </div>
 
             <div className="space-y-2">
-              <code className="block select-all break-all rounded-md bg-neutral-50 px-3 py-2 font-mono text-sm text-neutral-900">
+              <code className="block select-all break-all rounded-card bg-surface-sunken px-3 py-2 font-mono text-item-body text-primary">
                 {createdKey}
               </code>
-              <p className="text-xs text-neutral-500">{created.copyHint}</p>
+              <p className="text-meta text-tertiary">{created.copyHint}</p>
             </div>
 
-            <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <p className="rounded-card border border-warning-border bg-warning-bg px-3 py-2 text-meta text-warning">
               {created.warning}
             </p>
 
@@ -247,14 +247,14 @@ export function KeysForm({
                   void handleCheck();
                 }}
                 disabled={checkBusy}
-                className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
               >
                 {checkBusy ? check.busy : check.button}
               </button>
               <button
                 type="button"
                 onClick={handleHide}
-                className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
               >
                 {created.hideCta}
               </button>
@@ -265,8 +265,8 @@ export function KeysForm({
                 role="status"
                 className={
                   checkResult.ok
-                    ? 'text-sm text-emerald-700'
-                    : 'text-sm text-red-700'
+                    ? 'text-item-body text-success'
+                    : 'text-item-body text-danger'
                 }
               >
                 {checkResult.ok

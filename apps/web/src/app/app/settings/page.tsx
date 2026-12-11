@@ -64,16 +64,16 @@ export default async function SettingsPage({
   `;
 
   return (
-    <div className="space-y-8">
+    <>
       <div>
-        <Link href="/app" className="text-sm text-neutral-500 underline">
+        <Link href="/app" className="text-control text-secondary underline hover:text-primary">
           {dictionary.auth.project.back}
         </Link>
       </div>
 
       <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{copy.heading}</h1>
-        <p className="max-w-2xl text-neutral-600">{copy.lead}</p>
+        <h1 className="text-title">{copy.heading}</h1>
+        <p className="max-w-(--measure) text-body text-secondary">{copy.lead}</p>
       </header>
 
       {banner !== null ? (
@@ -81,8 +81,8 @@ export default async function SettingsPage({
           role="status"
           className={
             banner.tone === 'ok'
-              ? 'rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800'
-              : 'rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900'
+              ? 'rounded-card border border-success-border bg-success-bg p-4 text-item-body text-success'
+              : 'rounded-card border border-warning-border bg-warning-bg p-4 text-item-body text-warning'
           }
         >
           {banner.text}
@@ -90,7 +90,7 @@ export default async function SettingsPage({
       ) : null}
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">{copy.createHeading}</h2>
+        <h2 className="text-item-title">{copy.createHeading}</h2>
         <KeysForm
           heading={copy.createHeading}
           lead={copy.createLead}
@@ -114,33 +114,33 @@ export default async function SettingsPage({
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">{copy.nameLabel}</h2>
+        <h2 className="text-item-title">{copy.nameLabel}</h2>
         {rows.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">
+          <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
             {copy.empty}
           </p>
         ) : (
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="divide-y divide-subtle rounded-card border border-subtle bg-surface">
             {rows.map((row) => {
               const revoked = row.revoked_at !== null;
               return (
                 <li
                   key={row.id}
-                  className="grid gap-2 p-4 sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-baseline"
+                  className="grid gap-2 px-4 py-3 hover:bg-surface-hover sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-baseline"
                 >
                   <div className="min-w-0 space-y-1">
-                    <p className="truncate font-medium text-neutral-900">{row.name}</p>
-                    <p className="truncate font-mono text-xs text-neutral-500">{row.prefix}…</p>
+                    <p className="truncate font-medium text-primary">{row.name}</p>
+                    <p className="truncate font-mono text-meta text-tertiary">{row.prefix}…</p>
                   </div>
-                  <span className="text-sm text-neutral-500">
+                  <span className="text-caption text-tertiary">
                     <span className="sr-only">{copy.lastUsedLabel}: </span>
                     {row.last_used_at === null ? copy.neverUsed : formatDate(row.last_used_at)}
                   </span>
                   <span
                     className={
                       revoked
-                        ? 'text-sm text-red-600'
-                        : 'text-sm text-emerald-700'
+                        ? 'text-caption text-danger'
+                        : 'text-caption text-success'
                     }
                   >
                     <span className="sr-only">{copy.statusLabel}: </span>
@@ -153,7 +153,7 @@ export default async function SettingsPage({
                       <input type="hidden" name="_method" value="DELETE" />
                       <button
                         type="submit"
-                        className="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
+                        className="inline-flex min-h-11 items-center justify-center rounded-card bg-danger px-4 text-control text-accent-contrast hover:bg-danger-hover focus-visible:outline-accent"
                       >
                         {copy.revokeCta}
                       </button>
@@ -165,6 +165,6 @@ export default async function SettingsPage({
           </ul>
         )}
       </section>
-    </div>
+    </>
   );
 }

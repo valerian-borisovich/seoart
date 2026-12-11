@@ -25,13 +25,17 @@ export default async function NewProjectPage() {
   const dictionary = await getDictionary();
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-8">
+    <>
       <section className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{dictionary.auth.projects.formHeading}</h1>
-        <p className="text-neutral-600">{dictionary.auth.projects.formLead}</p>
+        <h1 className="text-title">{dictionary.auth.projects.formHeading}</h1>
+        <p className="max-w-(--measure) text-body text-secondary">{dictionary.auth.projects.formLead}</p>
       </section>
 
-      <ProjectForm dictionary={dictionary} />
-    </div>
+      {/* Колонка формы уже каркаса: три поля на всю ширину 1024 px читаются
+          плохо, поэтому узкая колонка остаётся — как в `AuthShell`. */}
+      <div className="max-w-md">
+        <ProjectForm dictionary={dictionary} />
+      </div>
+    </>
   );
 }

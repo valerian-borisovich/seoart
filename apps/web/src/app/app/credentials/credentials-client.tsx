@@ -111,34 +111,34 @@ export function CredentialsClient({ initial, copy }: Props) {
   return (
     <div className="space-y-8">
       <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
-        <h2 className="text-lg font-semibold text-neutral-800">{copy.addTitle}</h2>
+        <h2 className="text-lede font-semibold text-primary">{copy.addTitle}</h2>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.providerLabel}</span>
+        <label className="block space-y-1 text-control text-secondary">
+          <span className="font-medium text-primary">{copy.providerLabel}</span>
           <input
             type="text"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
             placeholder={copy.providerPlaceholder}
             required
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary"
           />
         </label>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.nameLabel}</span>
+        <label className="block space-y-1 text-control text-secondary">
+          <span className="font-medium text-primary">{copy.nameLabel}</span>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={copy.namePlaceholder}
             required
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary"
           />
         </label>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.secretLabel}</span>
+        <label className="block space-y-1 text-control text-secondary">
+          <span className="font-medium text-primary">{copy.secretLabel}</span>
           <input
             type="password"
             value={secret}
@@ -146,26 +146,26 @@ export function CredentialsClient({ initial, copy }: Props) {
             placeholder={copy.secretPlaceholder}
             required
             autoComplete="new-password"
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary"
           />
         </label>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.scopesLabel}</span>
-          <p className="text-xs text-neutral-400">{copy.scopesHint}</p>
+        <label className="block space-y-1 text-control text-secondary">
+          <span className="font-medium text-primary">{copy.scopesLabel}</span>
+          <p className="text-meta text-tertiary">{copy.scopesHint}</p>
           <input
             type="text"
             value={scopes}
             onChange={(e) => setScopes(e.target.value)}
             placeholder={copy.scopesPlaceholder}
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary"
           />
         </label>
 
         {error !== null ? (
           <div
             role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+            className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger"
           >
             {error}
           </div>
@@ -175,7 +175,7 @@ export function CredentialsClient({ initial, copy }: Props) {
           <button
             type="submit"
             disabled={busy}
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
           >
             {busy ? copy.addingCta : copy.addCta}
           </button>
@@ -184,7 +184,7 @@ export function CredentialsClient({ initial, copy }: Props) {
 
       <section className="space-y-3">
         {credentials.length === 0 ? (
-          <p className="text-sm text-neutral-500">{copy.emptyList}</p>
+          <p className="text-item-body text-tertiary">{copy.emptyList}</p>
         ) : (
           <ul className="space-y-2">
             {credentials.map((item) => {
@@ -192,28 +192,28 @@ export function CredentialsClient({ initial, copy }: Props) {
               return (
                 <li
                   key={item.id}
-                  className={`rounded-xl border p-4 space-y-2 ${
-                    revoked ? 'border-neutral-200 bg-neutral-50' : 'border-neutral-200 bg-white'
+                  className={`rounded-card border p-4 space-y-2 ${
+                    revoked ? 'border-subtle bg-surface-hover' : 'border-subtle bg-surface'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
-                      <p className="text-sm font-medium text-neutral-800">
+                      <p className="text-item-title font-medium text-primary">
                         {item.provider} · {item.name}
                       </p>
                       {item.scopes.length > 0 ? (
-                        <p className="text-xs text-neutral-500">{item.scopes.join(', ')}</p>
+                        <p className="text-meta text-tertiary">{item.scopes.join(', ')}</p>
                       ) : null}
-                      <p className="text-xs text-neutral-400">
+                      <p className="text-meta text-tertiary">
                         {new Date(item.createdAt).toISOString().slice(0, 19).replace('T', ' ')}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                        className={`rounded-card px-2 py-0.5 text-meta font-medium ${
                           revoked
-                            ? 'bg-neutral-200 text-neutral-600'
-                            : 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-surface-sunken text-secondary'
+                            : 'bg-success-bg text-success'
                         }`}
                       >
                         {revoked ? copy.revokedBadge : copy.activeBadge}
@@ -222,7 +222,7 @@ export function CredentialsClient({ initial, copy }: Props) {
                         <button
                           type="button"
                           onClick={() => void handleRevoke(item.id)}
-                          className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+                          className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-danger hover:bg-danger-bg"
                         >
                           {copy.revokeCta}
                         </button>

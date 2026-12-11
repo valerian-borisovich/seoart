@@ -33,13 +33,13 @@ export default async function UsagePage() {
   `;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 py-8">
+    <>
       <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{dictionary.usage.heading}</h1>
-        <p className="max-w-2xl text-neutral-600">{dictionary.usage.lead}</p>
+        <h1 className="text-title">{dictionary.usage.heading}</h1>
+        <p className="max-w-(--measure) text-body text-secondary">{dictionary.usage.lead}</p>
       </header>
 
       <UsageDashboard copy={dictionary.usage} projects={projects} />
-    </div>
+    </>
   );
 }

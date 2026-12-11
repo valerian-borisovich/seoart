@@ -170,24 +170,24 @@ export function LinkHubClient({ copy, projects }: Props) {
 
   if (projects.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">
+      <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
         {copy.projectsEmpty}
       </p>
     );
   }
 
   const switchClass =
-    'h-4 w-4 accent-neutral-900 disabled:opacity-50';
+    'h-4 w-4 accent-primary disabled:opacity-50';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="space-y-1 text-sm text-neutral-600">
+        <label className="space-y-1 text-control text-secondary">
           <span>{copy.projectLabel}</span>
           <select
             value={projectId}
             onChange={(event) => setProjectId(event.target.value)}
-            className="mt-1 block min-w-64 rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block min-w-64 h-10 rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
@@ -201,12 +201,12 @@ export function LinkHubClient({ copy, projects }: Props) {
           type="button"
           onClick={() => void importFromCrawl()}
           disabled={busy || crawlPages === 0}
-          className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
         >
           {copy.importCta}
           {crawlPages > 0 ? ` (${crawlPages})` : ''}
         </button>
-        <span className="pb-2 text-xs text-neutral-400">{copy.importHint}</span>
+        <span className="pb-2 text-meta text-tertiary">{copy.importHint}</span>
       </div>
 
       {notice !== null ? (
@@ -214,8 +214,8 @@ export function LinkHubClient({ copy, projects }: Props) {
           role="status"
           className={
             notice.tone === 'error'
-              ? 'rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-neutral-800'
-              : 'rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-neutral-800'
+              ? 'rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger'
+              : 'rounded-card border border-success-border bg-success-bg p-4 text-item-body text-success'
           }
         >
           {notice.text}
@@ -223,15 +223,15 @@ export function LinkHubClient({ copy, projects }: Props) {
       ) : null}
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">{copy.listHeading}</h2>
+        <h2 className="text-item-title font-semibold tracking-tight">{copy.listHeading}</h2>
         {pages.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">
+          <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
             {copy.listEmpty}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-neutral-200">
-            <table className="w-full border-collapse text-sm">
-              <thead className="bg-neutral-50 text-left text-neutral-500">
+          <div className="overflow-x-auto rounded-card border border-subtle">
+            <table className="w-full border-collapse text-item-body">
+              <thead className="bg-surface-sunken text-left text-secondary">
                 <tr>
                   <th className="px-4 py-3 font-medium">{copy.columns.page}</th>
                   <th className="px-4 py-3 font-medium">{copy.columns.source}</th>
@@ -241,26 +241,26 @@ export function LinkHubClient({ copy, projects }: Props) {
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-200">
+              <tbody className="divide-y divide-subtle">
                 {pages.map((page) => (
-                  <tr key={page.id} className="align-top">
+                  <tr key={page.id} className="align-top hover:bg-surface-hover">
                     <td className="max-w-md px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-neutral-900">{page.path}</span>
+                        <span className="font-medium text-primary">{page.path}</span>
                         {page.isKey ? (
-                          <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">
+                          <span className="rounded-card bg-accent-tint px-2 py-0.5 text-caption text-accent">
                             {copy.keyBadge}
                           </span>
                         ) : null}
                       </div>
                       {page.title !== null ? (
-                        <p className="truncate text-neutral-600">{page.title}</p>
+                        <p className="truncate text-secondary">{page.title}</p>
                       ) : null}
-                      <p className="truncate text-xs text-neutral-400">{page.url}</p>
+                      <p className="truncate text-meta text-tertiary">{page.url}</p>
                     </td>
-                    <td className="px-4 py-3 text-neutral-600">{copy.sourceLabel[page.source]}</td>
+                    <td className="px-4 py-3 text-secondary">{copy.sourceLabel[page.source]}</td>
                     <td className="px-4 py-3">
-                      <label className="flex items-center gap-2 text-neutral-600">
+                      <label className="flex items-center gap-2 text-secondary">
                         <input
                           type="checkbox"
                           className={switchClass}
@@ -268,11 +268,11 @@ export function LinkHubClient({ copy, projects }: Props) {
                           disabled={busy}
                           onChange={() => void patch(page, { isKey: !page.isKey })}
                         />
-                        <span className="text-xs">{page.isKey ? copy.toggleOn : copy.toggleOff}</span>
+                        <span className="text-caption">{page.isKey ? copy.toggleOn : copy.toggleOff}</span>
                       </label>
                     </td>
                     <td className="px-4 py-3">
-                      <label className="flex items-center gap-2 text-neutral-600">
+                      <label className="flex items-center gap-2 text-secondary">
                         <input
                           type="checkbox"
                           className={switchClass}
@@ -280,13 +280,13 @@ export function LinkHubClient({ copy, projects }: Props) {
                           disabled={busy}
                           onChange={() => void patch(page, { enabled: !page.enabled })}
                         />
-                        <span className="text-xs">
+                        <span className="text-caption">
                           {page.enabled ? copy.statusEnabled : copy.statusDisabled}
                         </span>
                       </label>
                     </td>
                     <td className="px-4 py-3">
-                      <label className="flex items-center gap-2 text-neutral-600">
+                      <label className="flex items-center gap-2 text-secondary">
                         <input
                           type="checkbox"
                           className={switchClass}
@@ -294,7 +294,7 @@ export function LinkHubClient({ copy, projects }: Props) {
                           disabled={busy}
                           onChange={() => void patch(page, { dofollow: !page.dofollow })}
                         />
-                        <span className="text-xs">
+                        <span className="text-caption">
                           {page.dofollow ? copy.statusDofollow : copy.statusNofollow}
                         </span>
                       </label>
@@ -304,7 +304,7 @@ export function LinkHubClient({ copy, projects }: Props) {
                         type="button"
                         onClick={() => void remove(page)}
                         disabled={busy}
-                        className="rounded-md border border-rose-200 bg-white px-3 py-1.5 text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center justify-center rounded-card border border-danger-border bg-danger px-4 text-control text-accent-contrast hover:bg-danger-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                       >
                         {copy.deleteCta}
                       </button>
@@ -318,12 +318,12 @@ export function LinkHubClient({ copy, projects }: Props) {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">{copy.formHeading}</h2>
+        <h2 className="text-item-title font-semibold tracking-tight">{copy.formHeading}</h2>
         <form
           onSubmit={(event) => void addPage(event)}
-          className="space-y-4 rounded-xl border border-neutral-200 p-6"
+          className="space-y-4 rounded-card border border-subtle p-6"
         >
-          <label className="block space-y-1 text-sm text-neutral-600">
+          <label className="block space-y-1 text-control text-secondary">
             <span>{copy.urlLabel} *</span>
             <input
               type="url"
@@ -332,11 +332,11 @@ export function LinkHubClient({ copy, projects }: Props) {
               maxLength={2048}
               required
               placeholder={copy.urlPlaceholder}
-              className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+              className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
           </label>
 
-          <label className="block space-y-1 text-sm text-neutral-600">
+          <label className="block space-y-1 text-control text-secondary">
             <span>{copy.titleLabel}</span>
             <input
               type="text"
@@ -344,11 +344,11 @@ export function LinkHubClient({ copy, projects }: Props) {
               onChange={(event) => setTitle(event.target.value)}
               maxLength={200}
               placeholder={copy.titlePlaceholder}
-              className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+              className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
           </label>
 
-          <label className="block space-y-1 text-sm text-neutral-600">
+          <label className="block space-y-1 text-control text-secondary">
             <span>{copy.descriptionLabel}</span>
             <textarea
               value={description}
@@ -356,12 +356,12 @@ export function LinkHubClient({ copy, projects }: Props) {
               maxLength={500}
               rows={3}
               placeholder={copy.descriptionPlaceholder}
-              className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+              className="mt-1 block min-h-10 w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
           </label>
 
           <div className="flex flex-wrap gap-6">
-            <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <label className="flex items-center gap-2 text-control text-secondary">
               <input
                 type="checkbox"
                 className={switchClass}
@@ -370,7 +370,7 @@ export function LinkHubClient({ copy, projects }: Props) {
               />
               {copy.isKeyFieldLabel}
             </label>
-            <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <label className="flex items-center gap-2 text-control text-secondary">
               <input
                 type="checkbox"
                 className={switchClass}
@@ -384,7 +384,7 @@ export function LinkHubClient({ copy, projects }: Props) {
           <button
             type="submit"
             disabled={busy}
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
           >
             {copy.addCta}
           </button>

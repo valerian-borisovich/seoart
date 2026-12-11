@@ -176,16 +176,16 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
   return (
     <div className="space-y-8">
       <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
-        <h2 className="text-lg font-semibold text-neutral-800">{copy.createTitle}</h2>
+        <h2 className="text-lede font-semibold text-primary">{copy.createTitle}</h2>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="block space-y-1 text-sm text-neutral-600">
-            <span className="font-medium text-neutral-800">{copy.projectLabel}</span>
+          <label className="block space-y-1 text-item-body text-secondary">
+            <span className="font-medium text-primary">{copy.projectLabel}</span>
             <select
               value={form.projectId}
               onChange={(e) => setField('projectId', e.target.value)}
               required
-              className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+              className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
@@ -193,21 +193,21 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
             </select>
           </label>
 
-          <label className="block space-y-1 text-sm text-neutral-600">
-            <span className="font-medium text-neutral-800">{copy.scheduledLabel}</span>
+          <label className="block space-y-1 text-item-body text-secondary">
+            <span className="font-medium text-primary">{copy.scheduledLabel}</span>
             <input
               type="datetime-local"
               value={form.scheduledFor}
               onChange={(e) => setField('scheduledFor', e.target.value)}
-              className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+              className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
           </label>
         </div>
 
-        <p className="text-xs text-neutral-400">{copy.scheduledHint}</p>
+        <p className="text-caption text-tertiary">{copy.scheduledHint}</p>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.titleLabel}</span>
+        <label className="block space-y-1 text-item-body text-secondary">
+          <span className="font-medium text-primary">{copy.titleLabel}</span>
           <input
             type="text"
             value={form.title}
@@ -216,25 +216,25 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
             minLength={TITLE_MIN_LENGTH}
             maxLength={TITLE_MAX_LENGTH}
             required
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
         </label>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.angleLabel}</span>
-          <p className="text-xs text-neutral-400">{copy.angleHint}</p>
+        <label className="block space-y-1 text-item-body text-secondary">
+          <span className="font-medium text-primary">{copy.angleLabel}</span>
+          <p className="text-caption text-tertiary">{copy.angleHint}</p>
           <textarea
             value={form.angle}
             onChange={(e) => setField('angle', e.target.value)}
             placeholder={copy.anglePlaceholder}
             maxLength={ANGLE_MAX_LENGTH}
             rows={3}
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
         </label>
 
         {error !== null ? (
-          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          <div role="alert" className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger">
             {error}
           </div>
         ) : null}
@@ -243,7 +243,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
           <button
             type="submit"
             disabled={busy}
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
           >
             {busy ? copy.creatingCta : copy.createCta}
           </button>
@@ -252,13 +252,13 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-neutral-800">{copy.heading}</h2>
-          <label className="flex items-center gap-2 text-sm text-neutral-600">
-            <span className="font-medium text-neutral-800">{copy.projectLabel}</span>
+          <h2 className="text-lede font-semibold text-primary">{copy.heading}</h2>
+          <label className="flex items-center gap-2 text-item-body text-secondary">
+            <span className="font-medium text-primary">{copy.projectLabel}</span>
             <select
               value={filterProject}
               onChange={(e) => setFilterProject(e.target.value)}
-              className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm text-neutral-900"
+              className="h-10 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             >
               <option value="all">{copy.projectAll}</option>
               {projects.map((p) => (
@@ -269,16 +269,16 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
         </div>
 
         {visible.length === 0 ? (
-          <p className="text-sm text-neutral-500">{copy.emptyList}</p>
+          <p className="text-item-body text-tertiary">{copy.emptyList}</p>
         ) : (
           <ul className="space-y-2">
             {visible.map((h) => (
-              <li key={h.id} className="rounded-xl border border-neutral-200 bg-white p-4 space-y-2">
+              <li key={h.id} className="rounded-card border border-subtle bg-surface p-4 space-y-2">
                 {editId === h.id ? (
                   <div className="space-y-3">
-                    <h3 className="text-sm font-semibold text-neutral-800">{copy.editTitle}</h3>
-                    <label className="block space-y-1 text-sm text-neutral-600">
-                      <span className="font-medium text-neutral-800">{copy.titleLabel}</span>
+                    <h3 className="text-item-body font-semibold text-primary">{copy.editTitle}</h3>
+                    <label className="block space-y-1 text-item-body text-secondary">
+                      <span className="font-medium text-primary">{copy.titleLabel}</span>
                       <input
                         type="text"
                         value={editForm.title}
@@ -286,35 +286,35 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
                         minLength={TITLE_MIN_LENGTH}
                         maxLength={TITLE_MAX_LENGTH}
                         required
-                        className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+                        className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                       />
                     </label>
-                    <label className="block space-y-1 text-sm text-neutral-600">
-                      <span className="font-medium text-neutral-800">{copy.angleLabel}</span>
+                    <label className="block space-y-1 text-item-body text-secondary">
+                      <span className="font-medium text-primary">{copy.angleLabel}</span>
                       <textarea
                         value={editForm.angle}
                         onChange={(e) => setEditForm((c) => ({ ...c, angle: e.target.value }))}
                         maxLength={ANGLE_MAX_LENGTH}
                         rows={2}
-                        className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+                        className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                       />
                     </label>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <label className="block space-y-1 text-sm text-neutral-600">
-                        <span className="font-medium text-neutral-800">{copy.scheduledLabel}</span>
+                      <label className="block space-y-1 text-item-body text-secondary">
+                        <span className="font-medium text-primary">{copy.scheduledLabel}</span>
                         <input
                           type="datetime-local"
                           value={editForm.scheduledFor}
                           onChange={(e) => setEditForm((c) => ({ ...c, scheduledFor: e.target.value }))}
-                          className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+                          className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                         />
                       </label>
-                      <label className="block space-y-1 text-sm text-neutral-600">
-                        <span className="font-medium text-neutral-800">{copy.statusPlanned}</span>
+                      <label className="block space-y-1 text-item-body text-secondary">
+                        <span className="font-medium text-primary">{copy.statusPlanned}</span>
                         <select
                           value={editStatus}
                           onChange={(e) => setEditStatus(e.target.value)}
-                          className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+                          className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                         >
                           <option value="planned">{copy.statusPlanned}</option>
                           <option value="used">{copy.statusUsed}</option>
@@ -324,7 +324,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
                     </div>
 
                     {editError !== null ? (
-                      <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+                      <div role="alert" className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger">
                         {editError}
                       </div>
                     ) : null}
@@ -334,7 +334,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
                         type="button"
                         onClick={() => void handleSaveEdit()}
                         disabled={editBusy}
-                        className="rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                       >
                         {editBusy ? copy.savingCta : copy.saveCta}
                       </button>
@@ -342,7 +342,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
                         type="button"
                         onClick={cancelEdit}
                         disabled={editBusy}
-                        className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs hover:bg-neutral-50 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                       >
                         {copy.deleteCta === 'Delete' ? 'Cancel' : 'Отмена'}
                       </button>
@@ -352,14 +352,14 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
                   <>
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1 min-w-0">
-                        <p className="break-words text-sm font-medium text-neutral-900">{h.title}</p>
+                        <p className="break-words text-item-body font-medium text-primary">{h.title}</p>
                         {h.angle !== null ? (
-                          <p className="whitespace-pre-wrap break-words text-xs text-neutral-500">{h.angle}</p>
+                          <p className="whitespace-pre-wrap break-words text-caption text-tertiary">{h.angle}</p>
                         ) : null}
-                        <p className="text-xs text-neutral-400">
-                          <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-neutral-700">{statusLabel(copy, h.status)}</span>
+                        <p className="text-meta text-tertiary">
+                          <span className="rounded-card bg-surface-sunken px-1.5 py-0.5 text-secondary">{statusLabel(copy, h.status)}</span>
                           {' · '}
-                          <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-800">{h.source}</span>
+                          <span className="rounded-card bg-accent-tint px-1.5 py-0.5 text-accent">{h.source}</span>
                           {h.scheduledFor !== null ? (
                             <>
                               {' · '}
@@ -372,14 +372,14 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
                         <button
                           type="button"
                           onClick={() => startEdit(h)}
-                          className="rounded-md border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
+                          className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
                         >
                           {copy.editTitle}
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleDelete(h.id)}
-                          className="rounded-md border border-rose-200 px-3 py-1 text-xs text-rose-700 hover:bg-rose-50"
+                          className="inline-flex min-h-11 items-center justify-center rounded-card border border-danger-border bg-surface px-4 text-control text-danger hover:bg-surface-hover focus-visible:outline-accent"
                         >
                           {copy.deleteCta}
                         </button>

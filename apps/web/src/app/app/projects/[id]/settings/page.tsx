@@ -83,8 +83,8 @@ export default async function ProjectSettingsPage({
   if (project === undefined) {
     return (
       <div className="space-y-4">
-        <p className="text-neutral-600">{copy.projectNotFound}</p>
-        <Link href="/app" className="text-sm underline">
+        <p className="text-secondary">{copy.projectNotFound}</p>
+        <Link href="/app" className="text-control text-secondary underline hover:text-primary">
           {copy.backCta}
         </Link>
       </div>
@@ -110,31 +110,31 @@ export default async function ProjectSettingsPage({
   };
 
   return (
-    <div className="space-y-8">
+    <>
       <div>
         <Link
           href={`/app/projects/${project.id}`}
-          className="text-sm text-neutral-500 underline"
+          className="text-control text-secondary underline hover:text-primary"
         >
           {copy.backCta}
         </Link>
       </div>
 
       <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          {copy.heading}: <span className="text-neutral-500">{project.name}</span>
+        <h1 className="text-title">
+          {copy.heading}: <span className="text-tertiary">{project.name}</span>
         </h1>
-        <p className="max-w-2xl text-neutral-600">{project.url}</p>
-        <p className="max-w-2xl text-sm text-neutral-500">{copy.lead}</p>
+        <p className="max-w-(--measure) text-body text-secondary">{project.url}</p>
+        <p className="max-w-(--measure) text-caption text-secondary">{copy.lead}</p>
       </header>
 
       <ProfileClient projectId={project.id} copy={copy} initial={initial} />
 
-      <section className="space-y-4 border-t border-neutral-200 pt-8">
-        <h2 className="text-xl font-semibold tracking-tight">
+      <section className="space-y-4 border-t border-subtle pt-8">
+        <h2 className="text-item-title">
           {scheduleCopy.heading}
         </h2>
-        <p className="max-w-2xl text-sm text-neutral-500">{scheduleCopy.lead}</p>
+        <p className="max-w-(--measure) text-caption text-secondary">{scheduleCopy.lead}</p>
         <ScheduleClient
           projectId={project.id}
           copy={scheduleCopy}
@@ -142,6 +142,6 @@ export default async function ProjectSettingsPage({
           locale={locale}
         />
       </section>
-    </div>
+    </>
   );
 }

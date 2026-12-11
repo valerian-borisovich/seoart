@@ -43,13 +43,13 @@ export function AutoScheduleToggle({ projectId, initialChecked, label, hint }: P
           checked={checked}
           disabled={busy}
           onChange={(e) => void handleChange(e.target.checked)}
-          className="h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-500"
+          className="h-4 w-4 rounded-card border-strong text-primary focus:ring-accent"
         />
-        <span className="text-sm font-medium text-neutral-800">{label}</span>
+        <span className="text-item-body font-medium text-primary">{label}</span>
       </label>
-      <span className="text-xs text-neutral-500">{hint}</span>
+      <span className="text-meta text-tertiary">{hint}</span>
       {error !== null ? (
-        <span role="alert" className="text-xs text-rose-600">
+        <span role="alert" className="text-meta text-danger">
           {error}
         </span>
       ) : null}

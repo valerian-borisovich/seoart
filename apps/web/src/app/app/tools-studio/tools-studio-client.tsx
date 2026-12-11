@@ -101,37 +101,37 @@ export function ToolsStudioClient({ initial, copy }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-6 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{copy.heading}</h1>
-      <p className="mt-1 text-sm text-neutral-500">{copy.lead}</p>
+      <h1 className="text-title text-primary">{copy.heading}</h1>
+      <p className="mt-1 text-item-body text-tertiary">{copy.lead}</p>
 
       {/* Форма создания */}
-      <section className="mt-8 rounded-lg border border-neutral-200 bg-white p-5">
-        <h2 className="text-base font-medium text-neutral-900">{copy.createTitle}</h2>
+      <section className="mt-8 rounded-card border border-subtle bg-surface p-5">
+        <h2 className="text-body text-primary">{copy.createTitle}</h2>
 
-        <label className="mt-4 block text-sm text-neutral-600">
+        <label className="mt-4 block text-item-body text-secondary">
           {copy.nameLabel}
           <input
-            className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+            className="mt-1 h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             value={title}
             placeholder={copy.namePlaceholder}
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
 
-        <label className="mt-3 block text-sm text-neutral-600">
+        <label className="mt-3 block text-item-body text-secondary">
           {copy.descLabel}
           <input
-            className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+            className="mt-1 h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             value={description}
             placeholder={copy.descPlaceholder}
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
 
-        <label className="mt-3 block text-sm text-neutral-600">
+        <label className="mt-3 block text-item-body text-secondary">
           {copy.kindLabel}
           <select
-            className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm"
+            className="mt-1 h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             value={kind}
             onChange={(e) => setKind(e.target.value as 'text' | 'number' | 'calculator')}
           >
@@ -143,24 +143,24 @@ export function ToolsStudioClient({ initial, copy }: Props) {
 
         {/* Поля */}
         <div className="mt-4">
-          <div className="text-sm font-medium text-neutral-700">{copy.fieldsTitle}</div>
+          <div className="text-item-title text-secondary">{copy.fieldsTitle}</div>
           <div className="mt-2 space-y-2">
             {fields.map((f, i) => (
               <div key={i} className="grid grid-cols-[1fr_1fr_90px_auto] gap-2">
                 <input
-                  className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
+                  className="h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                   placeholder={copy.fieldPlaceholder}
                   value={f.name}
                   onChange={(e) => updateField(i, { name: e.target.value })}
                 />
                 <input
-                  className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
+                  className="h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                   placeholder={copy.fieldLabelPlaceholder}
                   value={f.label}
                   onChange={(e) => updateField(i, { label: e.target.value })}
                 />
                 <select
-                  className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
+                  className="h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                   value={f.type}
                   onChange={(e) => updateField(i, { type: e.target.value as 'text' | 'number' })}
                 >
@@ -169,7 +169,7 @@ export function ToolsStudioClient({ initial, copy }: Props) {
                 </select>
                 <button
                   type="button"
-                  className="rounded border border-neutral-300 px-2 py-1.5 text-xs text-neutral-600 hover:bg-neutral-50"
+                  className="rounded-card border border-strong bg-surface px-3 py-1.5 text-caption text-secondary hover:bg-surface-hover"
                   onClick={() => setFields((prev) => prev.filter((_, idx) => idx !== i))}
                 >
                   ×
@@ -179,7 +179,7 @@ export function ToolsStudioClient({ initial, copy }: Props) {
           </div>
           <button
             type="button"
-            className="mt-2 rounded border border-dashed border-neutral-300 px-3 py-1.5 text-xs text-neutral-600 hover:bg-neutral-50"
+            className="mt-2 rounded-card border border-dashed border-strong px-3 py-1.5 text-caption text-secondary hover:bg-surface-hover"
             onClick={() =>
               setFields((prev) => [
                 ...prev,
@@ -193,10 +193,10 @@ export function ToolsStudioClient({ initial, copy }: Props) {
 
         {/* Формула или шаблон */}
         {kind === 'text' ? (
-          <label className="mt-4 block text-sm text-neutral-600">
+          <label className="mt-4 block text-item-body text-secondary">
             {copy.templateLabel}
             <textarea
-              className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
               rows={3}
               value={template}
               placeholder={copy.templatePlaceholder}
@@ -204,10 +204,10 @@ export function ToolsStudioClient({ initial, copy }: Props) {
             />
           </label>
         ) : (
-          <label className="mt-4 block text-sm text-neutral-600">
+          <label className="mt-4 block text-item-body text-secondary">
             {copy.formulaLabel}
             <input
-              className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm"
+              className="mt-1 h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
               value={formula}
               placeholder={copy.formulaPlaceholder}
               onChange={(e) => setFormula(e.target.value)}
@@ -216,14 +216,14 @@ export function ToolsStudioClient({ initial, copy }: Props) {
         )}
 
         {error !== null && (
-          <p className="mt-3 text-sm text-red-600">
-            {copy.errors[error] ?? error} <span className="text-neutral-400">({slugify(title || 'x')})</span>
+          <p className="mt-3 text-item-body text-danger">
+            {copy.errors[error] ?? error} <span className="text-tertiary">({slugify(title || 'x')})</span>
           </p>
         )}
 
         <button
           type="button"
-          className="mt-4 rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+          className="mt-4 inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
           disabled={busy}
           onClick={() => void onCreate()}
         >
@@ -233,27 +233,27 @@ export function ToolsStudioClient({ initial, copy }: Props) {
 
       {/* Список */}
       <section className="mt-8">
-        <h2 className="text-base font-medium text-neutral-900">{tools.length}</h2>
+        <h2 className="text-body text-primary">{tools.length}</h2>
         {tools.length === 0 ? (
-          <p className="mt-2 text-sm text-neutral-500">{copy.emptyList}</p>
+          <p className="mt-2 rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">{copy.emptyList}</p>
         ) : (
-          <ul className="mt-2 divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+          <ul className="mt-2 divide-y divide-subtle rounded-card border border-subtle bg-surface">
             {tools.map((t) => (
               <li key={t.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium text-neutral-900">{t.title}</span>
+                    <span className="truncate text-item-title text-primary">{t.title}</span>
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${
+                      className={`rounded-card px-1.5 py-0.5 text-meta-xs uppercase tracking-wide ${
                         t.isPublic
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-neutral-100 text-neutral-500'
+                          ? 'bg-success-bg text-success'
+                          : 'bg-surface-sunken text-tertiary'
                       }`}
                     >
                       {t.isPublic ? copy.publicBadge : copy.privateBadge}
                     </span>
                   </div>
-                  <div className="truncate text-xs text-neutral-400">
+                  <div className="truncate text-meta text-tertiary">
                     /tools/{t.slug} · {t.kind}
                   </div>
                 </div>
@@ -261,20 +261,20 @@ export function ToolsStudioClient({ initial, copy }: Props) {
                   href={`/tools/${t.slug}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-neutral-500 underline-offset-2 hover:underline"
+                  className="text-meta text-tertiary underline-offset-2 hover:underline"
                 >
                   {copy.publicLinkLabel}
                 </a>
                 <button
                   type="button"
-                  className="rounded border border-neutral-300 px-2.5 py-1 text-xs text-neutral-700 hover:bg-neutral-50"
+                  className="rounded-card border border-strong bg-surface px-3 py-1.5 text-caption text-secondary hover:bg-surface-hover"
                   onClick={() => void onTogglePublish(t)}
                 >
                   {t.isPublic ? copy.unpublishCta : copy.publishCta}
                 </button>
                 <button
                   type="button"
-                  className="rounded border border-red-200 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50"
+                  className="rounded-card border border-danger-border bg-surface px-3 py-1.5 text-caption text-danger hover:bg-danger-bg"
                   onClick={() => void onDelete(t)}
                 >
                   {copy.deleteCta}

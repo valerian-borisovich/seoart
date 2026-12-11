@@ -112,11 +112,11 @@ export function ScheduleClient({ projectId, copy, initial, locale }: Props) {
       {saved ? (
         <div
           role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+          className="rounded-card border border-success-border bg-success-bg p-4 text-item-body text-success"
         >
           {copy.savedBanner}
           {nextSlot !== null ? (
-            <span className="ml-2 text-emerald-700">
+            <span className="ml-2 text-success">
               {copy.nextSlotLabel}: {new Date(nextSlot).toLocaleString(tzLabel, { timeZone: form.timezone })}
             </span>
           ) : null}
@@ -126,15 +126,15 @@ export function ScheduleClient({ projectId, copy, initial, locale }: Props) {
       {error !== null ? (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+          className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger"
         >
           {error}
         </div>
       ) : null}
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.postsPerWeekLabel}</span>
+        <label className="block space-y-1 text-control text-secondary">
+          <span className="font-medium text-primary">{copy.postsPerWeekLabel}</span>
           <input
             type="number"
             name="postsPerWeek"
@@ -148,13 +148,13 @@ export function ScheduleClient({ projectId, copy, initial, locale }: Props) {
                 update('postsPerWeek', value);
               }
             }}
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-body text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
-          <span className="text-xs text-neutral-400">{copy.postsPerWeekHint}</span>
+          <span className="text-caption text-tertiary">{copy.postsPerWeekHint}</span>
         </label>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.weekdayLabel}</span>
+        <label className="block space-y-1 text-control text-secondary">
+          <span className="font-medium text-primary">{copy.weekdayLabel}</span>
           <select
             name="preferredWeekday"
             value={form.preferredWeekday === null ? '' : String(form.preferredWeekday)}
@@ -162,7 +162,7 @@ export function ScheduleClient({ projectId, copy, initial, locale }: Props) {
               const value = e.target.value;
               update('preferredWeekday', value === '' ? null : Number.parseInt(value, 10));
             }}
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-body text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             <option value="">{copy.weekdayAny}</option>
             {Object.entries(WEEKDAYS)
@@ -175,8 +175,8 @@ export function ScheduleClient({ projectId, copy, initial, locale }: Props) {
           </select>
         </label>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.hoursLabel}</span>
+        <label className="block space-y-1 text-control text-secondary">
+          <span className="font-medium text-primary">{copy.hoursLabel}</span>
           <select
             name="preferredHour"
             value={form.preferredHour === null ? '' : String(form.preferredHour)}
@@ -184,7 +184,7 @@ export function ScheduleClient({ projectId, copy, initial, locale }: Props) {
               const value = e.target.value;
               update('preferredHour', value === '' ? null : Number.parseInt(value, 10));
             }}
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-body text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             <option value="">{copy.hoursAny}</option>
             {Array.from({ length: 24 }, (_, i) => i).map((hour) => (
@@ -195,15 +195,15 @@ export function ScheduleClient({ projectId, copy, initial, locale }: Props) {
           </select>
         </label>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.timezoneLabel}</span>
+        <label className="block space-y-1 text-control text-secondary">
+          <span className="font-medium text-primary">{copy.timezoneLabel}</span>
           <input
             type="text"
             name="timezone"
             value={form.timezone}
             placeholder="Europe/Moscow"
             onChange={(e) => update('timezone', e.target.value)}
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-body text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
         </label>
       </div>
@@ -212,7 +212,7 @@ export function ScheduleClient({ projectId, copy, initial, locale }: Props) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
         >
           {busy ? copy.savingCta : copy.saveCta}
         </button>

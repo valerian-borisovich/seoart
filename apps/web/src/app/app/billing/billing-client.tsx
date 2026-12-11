@@ -70,9 +70,9 @@ export function BillingClient({
 
   const statusBanner =
     queryStatus === 'success'
-      ? { title: copy.paidTitle, text: copy.paidText, tone: 'emerald' as const }
+      ? { title: copy.paidTitle, text: copy.paidText, tone: 'success' as const }
       : queryStatus === 'cancelled'
-        ? { title: copy.cancelledTitle, text: copy.cancelledText, tone: 'amber' as const }
+        ? { title: copy.cancelledTitle, text: copy.cancelledText, tone: 'warning' as const }
         : null;
 
   return (
@@ -80,18 +80,18 @@ export function BillingClient({
       {statusBanner !== null ? (
         <div
           role="status"
-          className={`rounded-xl border p-4 ${
-            statusBanner.tone === 'emerald'
-              ? 'border-emerald-200 bg-emerald-50'
-              : 'border-amber-200 bg-amber-50'
+          className={`rounded-card border p-4 ${
+            statusBanner.tone === 'success'
+              ? 'border-success-border bg-success-bg'
+              : 'border-warning-border bg-warning-bg'
           }`}
         >
-          <p className="text-sm font-medium text-neutral-900">{statusBanner.title}</p>
-          <p className="mt-1 text-sm text-neutral-700">{statusBanner.text}</p>
+          <p className="text-item-body font-medium text-primary">{statusBanner.title}</p>
+          <p className="mt-1 text-item-body text-secondary">{statusBanner.text}</p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-3 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
+            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
           >
             {copy.refreshCta}
           </button>
@@ -99,47 +99,50 @@ export function BillingClient({
       ) : null}
 
       {!checkoutReady || !webhookReady ? (
-        <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm font-medium text-neutral-900">{copy.notConfiguredTitle}</p>
-          <p className="mt-1 text-sm text-neutral-700">{copy.notConfiguredText}</p>
+        <div
+          role="status"
+          className="rounded-card border border-warning-border bg-warning-bg p-4"
+        >
+          <p className="text-item-body font-medium text-primary">{copy.notConfiguredTitle}</p>
+          <p className="mt-1 text-item-body text-secondary">{copy.notConfiguredText}</p>
         </div>
       ) : null}
 
       <section className="grid gap-6 sm:grid-cols-2">
-        <div className="rounded-xl border border-neutral-200 p-6">
-          <p className="text-sm text-neutral-500">{copy.balanceLabel}</p>
-          <p className="mt-2 text-4xl font-semibold tracking-tight text-neutral-900">
+        <div className="rounded-card border border-subtle bg-surface p-6">
+          <p className="text-caption text-secondary">{copy.balanceLabel}</p>
+          <p className="mt-2 text-title tabular-nums text-primary">
             {billing.credits}
           </p>
         </div>
 
-        <div className="rounded-xl border border-neutral-200 p-6">
-          <h2 className="text-sm font-semibold text-neutral-800">{copy.subscriptionHeading}</h2>
+        <div className="rounded-card border border-subtle bg-surface p-6">
+          <h2 className="text-item-title text-primary">{copy.subscriptionHeading}</h2>
           {billing.subscription === null ? (
-            <p className="mt-2 text-sm text-neutral-600">{copy.noSubscription}</p>
+            <p className="mt-2 text-item-body text-secondary">{copy.noSubscription}</p>
           ) : (
-            <dl className="mt-3 space-y-2 text-sm">
+            <dl className="mt-3 space-y-2 text-item-body">
               <div className="flex justify-between gap-4">
-                <dt className="text-neutral-500">{copy.subscriptionPlanLabel}</dt>
-                <dd className="font-medium text-neutral-900">
+                <dt className="text-secondary">{copy.subscriptionPlanLabel}</dt>
+                <dd className="font-medium text-primary">
                   {billing.subscription.planId ?? '—'}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-neutral-500">{copy.subscriptionStatusLabel}</dt>
-                <dd className="font-medium text-neutral-900">
+                <dt className="text-secondary">{copy.subscriptionStatusLabel}</dt>
+                <dd className="font-medium text-primary">
                   {copy.statuses[billing.subscription.status]}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-neutral-500">{copy.subscriptionPeriodEndLabel}</dt>
-                <dd className="font-medium text-neutral-900">
+                <dt className="text-secondary">{copy.subscriptionPeriodEndLabel}</dt>
+                <dd className="font-medium text-primary">
                   {formatDateTime(billing.subscription.currentPeriodEnd, locale) || '—'}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-neutral-500">{copy.subscriptionSnapshotLabel}</dt>
-                <dd className="font-medium text-neutral-900">
+                <dt className="text-secondary">{copy.subscriptionSnapshotLabel}</dt>
+                <dd className="font-medium text-primary">
                   {billing.subscription.creditsSnapshot ?? '—'}
                 </dd>
               </div>
@@ -149,11 +152,14 @@ export function BillingClient({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-neutral-800">{copy.plansHeading}</h2>
+        <h2 className="text-lede font-semibold text-primary">{copy.plansHeading}</h2>
 
         {error !== null ? (
-          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4">
-            <p className="text-sm text-red-900">{error}</p>
+          <div
+            role="alert"
+            className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger"
+          >
+            {error}
           </div>
         ) : null}
 
@@ -166,24 +172,28 @@ export function BillingClient({
             return (
               <article
                 key={plan.id}
-                className="flex flex-col justify-between gap-4 rounded-xl border border-neutral-200 p-6"
+                className={`flex flex-col justify-between gap-4 rounded-card border p-6 ${
+                  current
+                    ? 'border-subtle bg-surface-key shadow-[inset_0_2px_0_var(--color-accent)]'
+                    : 'border-subtle bg-surface'
+                }`}
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-base font-semibold text-neutral-900">{plan.name}</h3>
+                    <h3 className="text-item-title text-primary">{plan.name}</h3>
                     {current ? (
-                      <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+                      <span className="rounded-card bg-surface-sunken px-2 py-0.5 text-meta font-medium text-secondary">
                         {copy.currentPlanBadge}
                       </span>
                     ) : null}
                   </div>
-                  <p className="text-2xl font-semibold tracking-tight text-neutral-900">
+                  <p className="text-title tabular-nums text-primary">
                     {price === '' ? copy.priceUnknown : price}
                     {free ? null : (
-                      <span className="text-sm font-normal text-neutral-500">{copy.perMonth}</span>
+                      <span className="text-item-body font-normal text-tertiary">{copy.perMonth}</span>
                     )}
                   </p>
-                  <ul className="space-y-1 text-sm text-neutral-600">
+                  <ul className="space-y-1 text-item-body text-secondary">
                     <li>
                       {plan.creditsPerPeriod} {copy.creditsUnit}
                     </li>
@@ -194,7 +204,7 @@ export function BillingClient({
                 </div>
 
                 {free ? (
-                  <span className="rounded-md border border-neutral-200 px-3 py-2 text-center text-sm text-neutral-600">
+                  <span className="flex min-h-11 items-center justify-center rounded-card border border-subtle px-3 text-center text-item-body text-secondary">
                     {copy.freeBadge}
                   </span>
                 ) : (
@@ -202,7 +212,7 @@ export function BillingClient({
                     type="button"
                     onClick={() => void subscribe(plan.id)}
                     disabled={pendingPlan !== null}
-                    className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                   >
                     {pendingPlan === plan.id ? copy.processingCta : copy.chooseCta}
                   </button>
@@ -214,28 +224,30 @@ export function BillingClient({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-neutral-800">{copy.historyHeading}</h2>
+        <h2 className="text-lede font-semibold text-primary">{copy.historyHeading}</h2>
         {billing.transactions.length === 0 ? (
-          <p className="text-sm text-neutral-600">{copy.historyEmpty}</p>
+          <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
+            {copy.historyEmpty}
+          </p>
         ) : (
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="divide-y divide-subtle rounded-card border border-subtle bg-surface">
             {billing.transactions.map((transaction) => (
               <li
                 key={transaction.id}
-                className="flex items-center justify-between gap-4 px-4 py-3 text-sm"
+                className="flex items-center justify-between gap-4 px-4 py-3 text-item-body"
               >
-                <span className="text-neutral-600">
+                <span className="text-secondary">
                   {copy.historyReasons[
                     transaction.reason as keyof BillingCopy['historyReasons']
                   ] ?? transaction.reason}
-                  <span className="text-neutral-400">
+                  <span className="text-tertiary">
                     {' · '}
                     {formatDateTime(transaction.createdAt, locale)}
                   </span>
                 </span>
                 <span
-                  className={`font-medium ${
-                    transaction.delta >= 0 ? 'text-emerald-700' : 'text-neutral-900'
+                  className={`font-medium tabular-nums ${
+                    transaction.delta >= 0 ? 'text-success' : 'text-primary'
                   }`}
                 >
                   {transaction.delta >= 0 ? `+${transaction.delta}` : transaction.delta}

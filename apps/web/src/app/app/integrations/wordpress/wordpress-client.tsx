@@ -95,13 +95,13 @@ export function WordPressClient({ articles, credentials, copy }: Props) {
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5">
       <div className="space-y-4">
         {/* Статья */}
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.articleLabel}</span>
+        <label className="block space-y-1 text-item-body text-secondary">
+          <span className="text-item-title">{copy.articleLabel}</span>
           <select
             value={articleId}
             onChange={(e) => setArticleId(e.target.value)}
             disabled={busy}
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900 disabled:opacity-50"
+            className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
           >
             <option value="">{copy.articlePlaceholder}</option>
             {articles.map((a) => (
@@ -111,18 +111,18 @@ export function WordPressClient({ articles, credentials, copy }: Props) {
             ))}
           </select>
           {articles.length === 0 ? (
-            <p className="text-xs text-amber-700">{copy.errors.notFound}</p>
+            <p className="text-caption text-warning">{copy.errors.notFound}</p>
           ) : null}
         </label>
 
         {/* Credential */}
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.credentialLabel}</span>
+        <label className="block space-y-1 text-item-body text-secondary">
+          <span className="text-item-title">{copy.credentialLabel}</span>
           <select
             value={credentialId}
             onChange={(e) => setCredentialId(e.target.value)}
             disabled={busy}
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900 disabled:opacity-50"
+            className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
           >
             <option value="">{copy.credentialPlaceholder}</option>
             {credentials.map((c) => (
@@ -132,7 +132,7 @@ export function WordPressClient({ articles, credentials, copy }: Props) {
             ))}
           </select>
           {credentials.length === 0 ? (
-            <p className="text-xs text-amber-700">
+            <p className="text-caption text-warning">
               {copy.errors.badProvider}{' '}
               <a href="/app/credentials" className="underline">
                 /app/credentials
@@ -142,8 +142,8 @@ export function WordPressClient({ articles, credentials, copy }: Props) {
         </label>
 
         {/* Site URL */}
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">Site URL</span>
+        <label className="block space-y-1 text-item-body text-secondary">
+          <span className="text-item-title">Site URL</span>
           <input
             type="url"
             value={siteUrl}
@@ -151,21 +151,21 @@ export function WordPressClient({ articles, credentials, copy }: Props) {
             disabled={busy}
             placeholder="https://yourblog.com"
             required
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900 disabled:opacity-50"
+            className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
           />
         </label>
       </div>
 
       {/* Result */}
       {result !== null && result.ok ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-1">
-          <p className="text-sm font-medium text-emerald-800">{copy.successTitle}</p>
+        <div role="status" className="rounded-card border border-success-border bg-success-bg p-4 space-y-1">
+          <p className="text-item-body text-success">{copy.successTitle}</p>
           {result.link !== '' ? (
             <a
               href={result.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-emerald-700 underline"
+              className="text-item-body text-success underline"
             >
               {copy.successLinkLabel}
             </a>
@@ -176,7 +176,7 @@ export function WordPressClient({ articles, credentials, copy }: Props) {
       {result !== null && !result.ok ? (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+          className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger"
         >
           {errorText(result.code, copy)}
         </div>
@@ -186,7 +186,7 @@ export function WordPressClient({ articles, credentials, copy }: Props) {
         <button
           type="submit"
           disabled={busy || !canSubmit}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
         >
           {busy ? copy.publishingCta : copy.publishCta}
         </button>

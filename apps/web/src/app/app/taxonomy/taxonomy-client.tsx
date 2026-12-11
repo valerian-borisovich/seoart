@@ -206,7 +206,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
 
   if (projectsList.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">
+      <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
         {copy.projectsEmpty}
       </p>
     );
@@ -215,12 +215,12 @@ export function TaxonomyClient({ copy, projects }: Props) {
   return (
     <div className="space-y-6">
       <div className="flex items-end gap-3">
-        <label className="space-y-1 text-sm text-neutral-600">
+        <label className="space-y-1 text-item-body text-secondary">
           <span>{copy.projectLabel}</span>
           <select
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
-            className="mt-1 block min-w-64 rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block h-10 min-w-64 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             {projectsList.map((p) => (
               <option key={p.id} value={p.id}>
@@ -232,26 +232,26 @@ export function TaxonomyClient({ copy, projects }: Props) {
       </div>
 
       {error !== null ? (
-        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-neutral-800">
+        <div role="alert" className="rounded-card border border-warning-border bg-warning-bg p-4 text-item-body text-warning">
           {error.text}
         </div>
       ) : null}
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">{copy.listHeading}</h2>
+        <h2 className="text-item-title text-primary">{copy.listHeading}</h2>
         {categories.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">
+          <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
             {copy.listEmpty}
           </p>
         ) : (
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="divide-y divide-subtle rounded-card border border-subtle bg-surface">
             {categories.map((c) =>
               editingId === c.id ? (
                 <li key={c.id} className="space-y-4 p-4">
-                  <h3 className="text-sm font-semibold text-neutral-700">
-                    {copy.editHeading}: <span className="font-normal text-neutral-500">/{c.slug}</span>
+                  <h3 className="text-item-body font-semibold text-primary">
+                    {copy.editHeading}: <span className="font-normal text-tertiary">/{c.slug}</span>
                   </h3>
-                  <label className="block space-y-1 text-sm text-neutral-600">
+                  <label className="block space-y-1 text-item-body text-secondary">
                     <span>{copy.titleLabel} *</span>
                     <input
                       type="text"
@@ -260,20 +260,20 @@ export function TaxonomyClient({ copy, projects }: Props) {
                       minLength={2}
                       maxLength={80}
                       required
-                      className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+                      className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                     />
                   </label>
-                  <label className="block space-y-1 text-sm text-neutral-600">
+                  <label className="block space-y-1 text-item-body text-secondary">
                     <span>{copy.descriptionLabel}</span>
                     <textarea
                       value={editDescription}
                       onChange={(e) => setEditDescription(e.target.value)}
                       maxLength={500}
                       rows={3}
-                      className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+                      className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                     />
                   </label>
-                  <label className="block space-y-1 text-sm text-neutral-600">
+                  <label className="block space-y-1 text-item-body text-secondary">
                     <span>{copy.priorityLabel}</span>
                     <input
                       type="number"
@@ -282,7 +282,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
                       min={-100}
                       max={100}
                       step={1}
-                      className="mt-1 block w-32 rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+                      className="mt-1 block h-10 w-32 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                     />
                   </label>
                   <div className="flex gap-2">
@@ -290,7 +290,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
                       type="button"
                       onClick={() => void saveEdit(c)}
                       disabled={busy}
-                      className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                     >
                       {copy.editSaveCta}
                     </button>
@@ -298,7 +298,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
                       type="button"
                       onClick={cancelEdit}
                       disabled={busy}
-                      className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                     >
                       {copy.editCancelCta}
                     </button>
@@ -308,30 +308,30 @@ export function TaxonomyClient({ copy, projects }: Props) {
                 <li key={c.id} className="flex flex-wrap items-center gap-3 p-4">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate font-medium text-neutral-900">{c.title}</span>
+                      <span className="truncate font-medium text-primary">{c.title}</span>
                       <span
                         className={
                           c.enabled
-                            ? 'rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700'
-                            : 'rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-500'
+                            ? 'rounded-card bg-success-bg px-2 py-0.5 text-meta text-success'
+                            : 'rounded-card bg-surface-sunken px-2 py-0.5 text-meta text-secondary'
                         }
                       >
                         {c.enabled ? copy.statusEnabled : copy.statusDisabled}
                       </span>
                     </div>
-                    <p className="truncate text-sm text-neutral-500">/{c.slug}</p>
+                    <p className="truncate text-caption text-tertiary">/{c.slug}</p>
                     {c.description !== null ? (
-                      <p className="truncate text-sm text-neutral-500">{c.description}</p>
+                      <p className="truncate text-caption text-tertiary">{c.description}</p>
                     ) : null}
                   </div>
-                  <span className="text-sm text-neutral-500">
+                  <span className="text-caption text-tertiary">
                     {formatPriority(copy, priorityLabel(c.priority))}
                   </span>
                   <button
                     type="button"
                     onClick={() => startEdit(c)}
                     disabled={busy}
-                    className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                   >
                     {copy.editCta}
                   </button>
@@ -339,7 +339,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
                     type="button"
                     onClick={() => void toggleEnabled(c)}
                     disabled={busy}
-                    className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                   >
                     {c.enabled ? copy.toggleEnabled : copy.toggleDisabled}
                   </button>
@@ -347,7 +347,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
                     type="button"
                     onClick={() => void remove(c)}
                     disabled={busy}
-                    className="rounded-md border border-rose-200 bg-white px-3 py-1.5 text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-card border border-danger-border bg-surface px-4 text-control text-danger hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                   >
                     {copy.deleteCta}
                   </button>
@@ -359,9 +359,9 @@ export function TaxonomyClient({ copy, projects }: Props) {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">{copy.formHeading}</h2>
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 rounded-xl border border-neutral-200 p-6">
-          <label className="block space-y-1 text-sm text-neutral-600">
+        <h2 className="text-item-title text-primary">{copy.formHeading}</h2>
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 rounded-card border border-subtle bg-surface p-6">
+          <label className="block space-y-1 text-item-body text-secondary">
             <span>{copy.titleLabel} *</span>
             <input
               type="text"
@@ -371,11 +371,11 @@ export function TaxonomyClient({ copy, projects }: Props) {
               maxLength={80}
               required
               placeholder={copy.titlePlaceholder}
-              className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+              className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
           </label>
 
-          <label className="block space-y-1 text-sm text-neutral-600">
+          <label className="block space-y-1 text-item-body text-secondary">
             <span>{copy.slugLabel}</span>
             <input
               type="text"
@@ -383,12 +383,12 @@ export function TaxonomyClient({ copy, projects }: Props) {
               onChange={(e) => setSlug(e.target.value)}
               maxLength={64}
               placeholder={copy.slugPlaceholder}
-              className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+              className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
-            <span className="block text-xs text-neutral-400">{copy.slugHint}</span>
+            <span className="block text-caption text-tertiary">{copy.slugHint}</span>
           </label>
 
-          <label className="block space-y-1 text-sm text-neutral-600">
+          <label className="block space-y-1 text-item-body text-secondary">
             <span>{copy.descriptionLabel}</span>
             <textarea
               value={description}
@@ -396,11 +396,11 @@ export function TaxonomyClient({ copy, projects }: Props) {
               maxLength={500}
               rows={3}
               placeholder={copy.descriptionPlaceholder}
-              className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+              className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
           </label>
 
-          <label className="block space-y-1 text-sm text-neutral-600">
+          <label className="block space-y-1 text-item-body text-secondary">
             <span>{copy.priorityLabel}</span>
             <input
               type="number"
@@ -409,14 +409,14 @@ export function TaxonomyClient({ copy, projects }: Props) {
               min={-100}
               max={100}
               step={1}
-              className="mt-1 block w-32 rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+              className="mt-1 block h-10 w-32 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
           </label>
 
           <button
             type="submit"
             disabled={busy}
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
           >
             {copy.addCta}
           </button>

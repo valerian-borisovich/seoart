@@ -110,8 +110,8 @@ export default async function ProjectPage({
   if (project === undefined) {
     return (
       <div className="space-y-4">
-        <p className="text-neutral-600">{dictionary.auth.errors.not_found}</p>
-        <Link href="/app" className="text-sm underline">
+        <p className="text-secondary">{dictionary.auth.errors.not_found}</p>
+        <Link href="/app" className="text-control text-secondary underline hover:text-primary">
           {copy.back}
         </Link>
       </div>
@@ -152,9 +152,9 @@ export default async function ProjectPage({
     project.mode in copy.modes ? (project.mode as keyof typeof copy.modes) : 'review';
 
   return (
-    <div className="space-y-8">
+    <>
       <div>
-        <Link href="/app" className="text-sm text-neutral-500 underline">
+        <Link href="/app" className="text-control text-secondary underline hover:text-primary">
           {copy.back}
         </Link>
       </div>
@@ -163,14 +163,16 @@ export default async function ProjectPage({
         <div
           className={
             successBanner
-              ? 'rounded-xl border border-emerald-200 bg-emerald-50 p-4'
-              : 'rounded-xl border border-amber-200 bg-amber-50 p-4'
+              ? 'rounded-card border border-success-border bg-success-bg p-4'
+              : 'rounded-card border border-warning-border bg-warning-bg p-4'
           }
           role="status"
         >
-          <p className="text-sm text-neutral-800">{banner}</p>
+          <p className={successBanner ? 'text-item-body text-success' : 'text-item-body text-warning'}>
+            {banner}
+          </p>
           {bannerKey === 'started' || bannerKey === 'approved' ? (
-            <a href="#articles" className="mt-1 inline-block text-sm font-medium text-emerald-700 underline">
+            <a href="#articles" className="mt-1 inline-block text-control text-success underline">
               {copy.banners.viewArticles}
             </a>
           ) : null}
@@ -178,27 +180,27 @@ export default async function ProjectPage({
       ) : null}
 
       <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{project.name}</h1>
-        <p className="max-w-2xl text-neutral-600">{project.url}</p>
+        <h1 className="text-title">{project.name}</h1>
+        <p className="max-w-(--measure) text-body text-secondary">{project.url}</p>
       </header>
 
-      <dl className="grid gap-6 rounded-xl border border-neutral-200 p-6 sm:grid-cols-3">
+      <dl className="grid gap-6 rounded-card border border-subtle bg-surface p-6 sm:grid-cols-3">
         <div className="space-y-1">
-          <dt className="text-sm text-neutral-500">{copy.languageLabel}</dt>
-          <dd className="font-medium text-neutral-900">{project.language}</dd>
+          <dt className="text-caption text-tertiary">{copy.languageLabel}</dt>
+          <dd className="font-medium text-primary">{project.language}</dd>
         </div>
         <div className="space-y-1">
-          <dt className="text-sm text-neutral-500">{copy.modeLabel}</dt>
-          <dd className="font-medium text-neutral-900">{copy.modes[modeKey]}</dd>
+          <dt className="text-caption text-tertiary">{copy.modeLabel}</dt>
+          <dd className="font-medium text-primary">{copy.modes[modeKey]}</dd>
         </div>
         <div className="space-y-1">
-          <dt className="text-sm text-neutral-500">{copy.statusLabel}</dt>
-          <dd className="font-medium text-neutral-900">
+          <dt className="text-caption text-tertiary">{copy.statusLabel}</dt>
+          <dd className="font-medium text-primary">
             {copy.projectStatuses[projectStatusKey]}
           </dd>
         </div>
         <div className="space-y-1">
-          <dt className="text-sm text-neutral-500">{copy.nextRunLabel}</dt>
+          <dt className="text-caption text-tertiary">{copy.nextRunLabel}</dt>
           {/* Две строки: слот статьи (с обратным отсчётом) и ближайший тик
               планировщика — из `scheduler_state`, не из округлённого интервала. */}
           <dd>
@@ -211,17 +213,17 @@ export default async function ProjectPage({
           </dd>
         </div>
         <div className="space-y-1">
-          <dt className="text-sm text-neutral-500">{copy.creditsLabel}</dt>
-          <dd className="font-medium text-neutral-900">{actor.account.credits}</dd>
+          <dt className="text-caption text-tertiary">{copy.creditsLabel}</dt>
+          <dd className="font-medium text-primary">{actor.account.credits}</dd>
         </div>
       </dl>
 
-      <div className="space-y-3 rounded-xl border border-neutral-200 p-6">
+      <div className="space-y-3 rounded-card border border-subtle bg-surface p-6">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <form method="post" action={`/api/projects/${project.id}/generate`}>
             <button
               type="submit"
-              className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+              className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent"
             >
               {copy.generateCta}
             </button>
@@ -233,27 +235,30 @@ export default async function ProjectPage({
             hint={copy.autoScheduleHint}
           />
         </div>
-        <p className="max-w-2xl text-sm text-neutral-500">{copy.generateHint}</p>
+        <p className="max-w-(--measure) text-caption text-secondary">{copy.generateHint}</p>
       </div>
 
       <EstimateBlock projectId={project.id} copy={dictionary.estimate} />
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">{copy.ideasHeading}</h2>
+        <h2 className="text-item-title">{copy.ideasHeading}</h2>
         {ideas.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">
+          <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
             {copy.ideasEmpty}
           </p>
         ) : (
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="divide-y divide-subtle rounded-card border border-subtle bg-surface">
             {ideas.map((idea, index) => {
               const statusKey = ideaStatusKey(idea.status);
               return (
-                <li key={`${idea.title}-${index}`} className="flex items-baseline justify-between gap-4 p-4">
-                  <span className="min-w-0 truncate font-medium text-neutral-900">
+                <li
+                  key={`${idea.title}-${index}`}
+                  className="flex items-baseline justify-between gap-4 px-4 py-3 hover:bg-surface-hover"
+                >
+                  <span className="min-w-0 truncate font-medium text-primary">
                     {idea.title}
                   </span>
-                  <span className="shrink-0 text-sm text-neutral-500">
+                  <span className="shrink-0 text-caption text-tertiary">
                     <span className="sr-only">{copy.ideasStatusLabel}: </span>
                     {copy.ideaStatuses[statusKey]}
                   </span>
@@ -265,29 +270,32 @@ export default async function ProjectPage({
       </section>
 
       <section id="articles" className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">{copy.articlesHeading}</h2>
+        <h2 className="text-item-title">{copy.articlesHeading}</h2>
         {articles.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">
+          <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
             {copy.articlesEmpty}
           </p>
         ) : (
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="divide-y divide-subtle rounded-card border border-subtle bg-surface">
             {articles.map((article) => {
               const statusKey = articleStatusKey(article.status);
               return (
-                <li key={article.slug} className="grid gap-2 p-4 sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-baseline">
+                <li
+                  key={article.slug}
+                  className="grid gap-2 px-4 py-3 hover:bg-surface-hover sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-baseline"
+                >
                   <div className="min-w-0 space-y-1">
-                    <p className="truncate font-medium text-neutral-900">
+                    <p className="truncate font-medium text-primary">
                       <Link
                         href={`/app/projects/${project.id}/articles/${article.id}`}
-                        className="underline decoration-neutral-300 underline-offset-2 hover:text-neutral-700"
+                        className="underline decoration-strong underline-offset-2 hover:text-secondary"
                       >
                         {article.title}
                       </Link>
                     </p>
-                    <p className="truncate text-sm text-neutral-500">/{article.slug}</p>
+                    <p className="truncate text-caption text-tertiary">/{article.slug}</p>
                   </div>
-                  <span className="text-sm text-neutral-500">
+                  <span className="text-caption text-tertiary">
                     <span className="sr-only">{copy.articlesStatusLabel}: </span>
                     {copy.articleStatuses[statusKey]}
                   </span>
@@ -295,17 +303,17 @@ export default async function ProjectPage({
                     <form method="post" action={`/api/articles/${article.id}/approve`}>
                       <button
                         type="submit"
-                        className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700"
+                        className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
                       >
                         {copy.approveCta}
                       </button>
                     </form>
                   ) : null}
-                  <span className="text-sm text-neutral-500">
+                  <span className="text-caption text-tertiary">
                     <span className="sr-only">{copy.articlesDateLabel}: </span>
                     {formatDate(article.published_at)}
                   </span>
-                  <span className="text-sm text-neutral-500">
+                  <span className="text-caption text-tertiary">
                     <span className="sr-only">{copy.articlesCostLabel}: </span>
                     {formatUsd(article.cost_usd)}
                   </span>
@@ -315,6 +323,6 @@ export default async function ProjectPage({
           </ul>
         )}
       </section>
-    </div>
+    </>
   );
 }

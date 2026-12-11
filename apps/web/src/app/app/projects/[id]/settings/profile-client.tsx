@@ -78,7 +78,7 @@ export function ProfileClient({ projectId, copy, initial }: Props) {
       {saved ? (
         <div
           role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+          className="rounded-card border border-success-border bg-success-bg p-4 text-item-body text-success"
         >
           {copy.savedBanner}
         </div>
@@ -87,13 +87,13 @@ export function ProfileClient({ projectId, copy, initial }: Props) {
       {error !== null ? (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+          className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger"
         >
           {error}
         </div>
       ) : null}
 
-      <p className="max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-neutral-800">
+      <p className="max-w-2xl rounded-card border border-warning-border bg-warning-bg p-4 text-item-body text-warning">
         {copy.blogThemeHint}
       </p>
 
@@ -102,8 +102,8 @@ export function ProfileClient({ projectId, copy, initial }: Props) {
           const field = copy.fields[key];
           const value = values[key] ?? '';
           return (
-            <label key={key} className="block space-y-1 text-sm text-neutral-600">
-              <span className="font-medium text-neutral-800">{field.label}</span>
+            <label key={key} className="block space-y-1 text-control text-secondary">
+              <span className="font-medium text-primary">{field.label}</span>
               <textarea
                 name={key}
                 value={value}
@@ -111,9 +111,9 @@ export function ProfileClient({ projectId, copy, initial }: Props) {
                 maxLength={PROFILE_FIELD_MAX_LENGTH}
                 placeholder={field.placeholder}
                 onChange={(event) => setValue(key, event.target.value)}
-                className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+                className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-body text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
               />
-              <span className="flex flex-wrap justify-between gap-2 text-xs text-neutral-400">
+              <span className="flex flex-wrap justify-between gap-2 text-caption text-tertiary">
                 <span>
                   {field.hint} {maxHint}
                 </span>
@@ -128,7 +128,7 @@ export function ProfileClient({ projectId, copy, initial }: Props) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
         >
           {busy ? copy.savingCta : copy.saveCta}
         </button>

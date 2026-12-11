@@ -42,69 +42,72 @@ export default async function AppPage({
   `;
 
   return (
-    <div className="space-y-8">
+    <>
       {projectNotFound ? (
         <div
           role="status"
-          className="rounded-xl border border-amber-200 bg-amber-50 p-4"
+          className="rounded-card border border-warning-border bg-warning-bg p-4"
         >
-          <p className="text-sm text-neutral-800">{dictionary.auth.project.banners.projectNotFound}</p>
+          <p className="text-item-body text-warning">{dictionary.auth.project.banners.projectNotFound}</p>
         </div>
       ) : null}
 
       <section className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{dictionary.auth.app.heading}</h1>
-        <p className="max-w-2xl text-neutral-600">{dictionary.auth.app.lead}</p>
+        <h1 className="text-title">{dictionary.auth.app.heading}</h1>
+        <p className="max-w-(--measure) text-body text-secondary">{dictionary.auth.app.lead}</p>
       </section>
 
-      <dl className="grid gap-6 rounded-xl border border-neutral-200 p-6 sm:grid-cols-2">
+      <dl className="grid gap-6 rounded-card border border-subtle bg-surface p-6 sm:grid-cols-2">
         <div className="space-y-1">
-          <dt className="text-sm text-neutral-500">{dictionary.auth.app.emailLabel}</dt>
-          <dd className="font-medium text-neutral-900">{actor.user.email}</dd>
+          <dt className="text-caption text-tertiary">{dictionary.auth.app.emailLabel}</dt>
+          <dd className="font-medium text-primary">{actor.user.email}</dd>
         </div>
         <div className="space-y-1">
-          <dt className="text-sm text-neutral-500">{dictionary.auth.app.accountLabel}</dt>
-          <dd className="font-medium text-neutral-900">{actor.account.name}</dd>
+          <dt className="text-caption text-tertiary">{dictionary.auth.app.accountLabel}</dt>
+          <dd className="font-medium text-primary">{actor.account.name}</dd>
         </div>
         <div className="space-y-1">
-          <dt className="text-sm text-neutral-500">{dictionary.auth.app.creditsLabel}</dt>
-          <dd className="font-medium text-neutral-900">{actor.account.credits}</dd>
+          <dt className="text-caption text-tertiary">{dictionary.auth.app.creditsLabel}</dt>
+          <dd className="font-medium text-primary">{actor.account.credits}</dd>
         </div>
         <div className="space-y-1">
-          <dt className="text-sm text-neutral-500">{dictionary.auth.app.roleLabel}</dt>
-          <dd className="font-medium text-neutral-900">{actor.user.role}</dd>
+          <dt className="text-caption text-tertiary">{dictionary.auth.app.roleLabel}</dt>
+          <dd className="font-medium text-primary">{actor.user.role}</dd>
         </div>
       </dl>
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold tracking-tight">{copy.heading}</h2>
+          <h2 className="text-item-title">{copy.heading}</h2>
           <Link
             href="/app/projects/new"
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+            className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent"
           >
             {copy.addCta}
           </Link>
         </div>
 
         {rows.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">{copy.empty}</p>
+          <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">{copy.empty}</p>
         ) : (
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ul className="divide-y divide-subtle rounded-card border border-subtle bg-surface">
             {rows.map((row) => {
               const statusKey = row.status in copy.status ? (row.status as keyof typeof copy.status) : 'new';
               return (
-                <li key={row.id} className="grid gap-2 p-4 sm:grid-cols-[1fr_auto] sm:items-baseline">
+                <li
+                  key={row.id}
+                  className="grid gap-2 px-4 py-3 hover:bg-surface-hover sm:grid-cols-[1fr_auto] sm:items-baseline"
+                >
                   <div className="min-w-0 space-y-1">
                     <Link
                       href={`/app/projects/${row.id}`}
-                      className="truncate font-medium text-neutral-900 underline hover:text-neutral-700"
+                      className="truncate font-medium text-primary underline hover:text-secondary"
                     >
                       {row.name}
                     </Link>
-                    <p className="truncate text-sm text-neutral-500">{row.url}</p>
+                    <p className="truncate text-caption text-tertiary">{row.url}</p>
                   </div>
-                  <span className="text-sm text-neutral-500">
+                  <span className="text-caption text-tertiary">
                     <span className="sr-only">{copy.statusLabel}: </span>
                     {copy.status[statusKey]}
                   </span>
@@ -115,21 +118,21 @@ export default async function AppPage({
         )}
       </section>
 
-      <div className="flex items-center gap-4">
-        <Link href="/app/settings" className="text-sm text-neutral-500 underline">
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/app/settings" className="text-control text-secondary underline hover:text-primary">
           {dictionary.auth.keys.heading}
         </Link>
 
-        <Link href="/app/usage" className="text-sm text-neutral-500 underline">
+        <Link href="/app/usage" className="text-control text-secondary underline hover:text-primary">
           {dictionary.auth.app.statisticsLabel}
         </Link>
 
         {actor.user.role === 'admin' ? (
-          <Link href="/admin" className="text-sm text-neutral-500 underline">
+          <Link href="/admin" className="text-control text-secondary underline hover:text-primary">
             {dictionary.auth.app.adminLabel}
           </Link>
         ) : null}
       </div>
-    </div>
+    </>
   );
 }

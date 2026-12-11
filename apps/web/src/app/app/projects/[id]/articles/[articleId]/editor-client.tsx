@@ -24,6 +24,10 @@ interface EditorClientProps {
   initialPreviewHtml: string;
   status: string;
   versions: Version[];
+  /** Локаль интерфейса: от неё зависит порядок частей даты. */
+  locale: 'en' | 'ru';
+  /** Часовой пояс проекта из `projects.timezone` — общий для сервера и браузера. */
+  timeZone: string;
 }
 
 type Tone = 'idle' | 'busy' | 'ok' | 'error';
@@ -41,17 +45,42 @@ async function postJson<T>(
   return { ok: res.ok, status: res.status, data };
 }
 
-function formatDateShort(value: string | null): string {
+/**
+ * Дата версии без расхождения сервер/браузер.
+ *
+ * `toLocaleString` без `timeZone` берёт зону того, кто рендерит: сервер даёт
+ * UTC, браузер — свой пояс. Разный текст ломает гидратацию React и роняет
+ * дерево в клиентский пересбор. Поэтому пояс приходит из `projects.timezone`
+ * и одинаков на обеих сторонах; локаль — из интерфейса, а не жёстко «ru-RU».
+ */
+function formatVersionDate(
+  value: string | null,
+  locale: 'en' | 'ru',
+  timeZone: string,
+): string {
   if (value === null) return '—';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const ms = Date.parse(value);
+  if (Number.isNaN(ms)) return '—';
+  try {
+    return new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone,
+    }).format(ms);
+  } catch {
+    // Невалидный пояс в базе не должен ронять страницу: показываем UTC.
+    return new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'UTC',
+    }).format(ms);
+  }
 }
 
 /**
@@ -70,6 +99,8 @@ export default function EditorClient(props: EditorClientProps) {
     initialPreviewHtml,
     status,
     versions,
+    locale,
+    timeZone,
   } = props;
 
   const [markdown, setMarkdown] = useState<string>(initialMarkdown);
@@ -187,9 +218,9 @@ export default function EditorClient(props: EditorClientProps) {
 
   const toneClass = (tone: Tone): string => {
     if (tone === 'ok')
-      return 'border-green-200 bg-green-50 text-green-700';
-    if (tone === 'error') return 'border-red-200 bg-red-50 text-red-700';
-    if (tone === 'busy') return 'border-neutral-200 bg-neutral-50 text-neutral-600';
+      return 'border-success-border bg-success-bg text-success';
+    if (tone === 'error') return 'border-danger-border bg-danger-bg text-danger';
+    if (tone === 'busy') return 'border-subtle bg-surface-hover text-secondary';
     return 'border-transparent bg-transparent text-transparent';
   };
 
@@ -197,12 +228,12 @@ export default function EditorClient(props: EditorClientProps) {
     <div className="space-y-8">
       {/* Правка markdown */}
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold tracking-tight">
+        <h2 className="text-item-title text-primary">
           {editorCopy.editHeading}
         </h2>
         <label
           htmlFor="article-markdown"
-          className="block text-sm font-medium text-neutral-700"
+          className="block text-item-body font-medium text-primary"
         >
           {editorCopy.markdownLabel}
         </label>
@@ -214,7 +245,7 @@ export default function EditorClient(props: EditorClientProps) {
           placeholder={editorCopy.markdownPlaceholder}
           rows={18}
           spellCheck={false}
-          className="w-full rounded-xl border border-neutral-300 bg-white p-4 font-mono text-sm leading-relaxed text-neutral-900 outline-none focus:border-neutral-500 focus:ring-2 focus:ring-neutral-200"
+          className="block min-h-96 w-full rounded-field border border-field bg-surface p-4 font-mono text-item-body text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
         />
 
         <div className="flex items-center gap-3">
@@ -222,14 +253,14 @@ export default function EditorClient(props: EditorClientProps) {
             type="button"
             onClick={handleSave}
             disabled={saveState.tone === 'busy' || !canSave.ok}
-            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
           >
             {saveState.tone === 'busy'
               ? editorCopy.savingLabel
               : editorCopy.saveLabel}
           </button>
           {!canSave.ok && canSave.error === 'no_changes' ? (
-            <span className="text-sm text-neutral-500">
+            <span className="text-caption text-tertiary">
               нет изменений
             </span>
           ) : null}
@@ -238,7 +269,7 @@ export default function EditorClient(props: EditorClientProps) {
         <div
           role="status"
           aria-live="polite"
-          className={`rounded-lg border p-3 text-sm ${toneClass(saveState.tone)}`}
+          className={`rounded-card border p-4 text-item-body ${toneClass(saveState.tone)}`}
         >
           {saveState.message}
         </div>
@@ -246,11 +277,11 @@ export default function EditorClient(props: EditorClientProps) {
 
       {/* Превью */}
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold tracking-tight">
+        <h2 className="text-item-title text-primary">
           {editorCopy.previewHeading}
         </h2>
         <div
-          className="prose-preview max-w-none overflow-x-auto rounded-xl border border-neutral-200 bg-white p-6 text-sm leading-relaxed text-neutral-800 [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_p]:mb-2 [&_ul]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_a]:text-blue-700 [&_a]:underline"
+          className="max-w-none overflow-x-auto rounded-card border border-subtle bg-surface p-6 text-item-body text-primary [&_h1]:mb-3 [&_h1]:text-subhead [&_h2]:mb-2 [&_h2]:text-item-title [&_h3]:mb-2 [&_h3]:text-item-title [&_h3]:text-secondary [&_p]:mb-2 [&_ul]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_a]:text-accent [&_a]:underline"
           // Превью собирается только из escapeHtml + собственных тегов
           // (h1–h6, p, ul, li, strong, a), так что это безопасно.
           dangerouslySetInnerHTML={{ __html: previewHtml }}
@@ -259,15 +290,15 @@ export default function EditorClient(props: EditorClientProps) {
 
       {/* Версии */}
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold tracking-tight">
+        <h2 className="text-item-title text-primary">
           {editorCopy.versionsHeading}
         </h2>
         {versions.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">
+          <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
             {editorCopy.noVersions}
           </p>
         ) : (
-          <ol className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+          <ol className="divide-y divide-subtle rounded-card border border-subtle bg-surface">
             {versions.map((v) => {
               const isCurrent = v.version === currentVersion;
               return (
@@ -276,23 +307,23 @@ export default function EditorClient(props: EditorClientProps) {
                   className="flex items-center justify-between gap-4 p-4"
                 >
                   <div className="space-y-1">
-                    <p className="font-medium text-neutral-900">
+                    <p className="font-medium text-primary">
                       v{v.version}{' '}
                       {isCurrent ? (
-                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+                        <span className="rounded-card bg-surface-sunken px-2 py-0.5 text-meta font-medium text-secondary">
                           {editorCopy.currentVersionBadge}
                         </span>
                       ) : null}
                     </p>
-                    <p className="text-xs text-neutral-500">
-                      {formatDateShort(v.createdAt)}
+                    <p className="text-meta text-tertiary">
+                      {formatVersionDate(v.createdAt, locale, timeZone)}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleRollback(v)}
                     disabled={isCurrent || rollbackState.tone === 'busy'}
-                    className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                   >
                     {editorCopy.rollbackLabel}
                   </button>
@@ -304,7 +335,7 @@ export default function EditorClient(props: EditorClientProps) {
         <div
           role="status"
           aria-live="polite"
-          className={`rounded-lg border p-3 text-sm ${toneClass(rollbackState.tone)}`}
+          className={`rounded-card border p-4 text-item-body ${toneClass(rollbackState.tone)}`}
         >
           {rollbackState.message}
         </div>
@@ -312,14 +343,14 @@ export default function EditorClient(props: EditorClientProps) {
 
       {/* Отказ */}
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold tracking-tight">
+        <h2 className="text-item-title text-primary">
           {editorCopy.declineHeading}
         </h2>
         {status === 'review' ? (
           <div className="space-y-3">
             <label
               htmlFor="decline-reason"
-              className="block text-sm font-medium text-neutral-700"
+              className="block text-item-body font-medium text-primary"
             >
               {editorCopy.declineLabel}
             </label>
@@ -329,13 +360,13 @@ export default function EditorClient(props: EditorClientProps) {
               onChange={(e) => setDeclineReason(e.target.value)}
               placeholder={editorCopy.declinePlaceholder}
               rows={3}
-              className="w-full rounded-xl border border-neutral-300 bg-white p-3 text-sm text-neutral-900 outline-none focus:border-neutral-500 focus:ring-2 focus:ring-neutral-200"
+              className="block min-h-24 w-full rounded-field border border-field bg-surface px-3 py-2 text-item-body text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setDeclineOpen((v) => !v)}
-                className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-card border border-danger-border bg-surface px-4 text-control text-danger hover:bg-surface-hover focus-visible:outline-accent"
               >
                 {declineOpen ? 'Скрыть' : 'Показать'}
               </button>
@@ -344,7 +375,7 @@ export default function EditorClient(props: EditorClientProps) {
                   type="button"
                   onClick={handleDecline}
                   disabled={declineState.tone === 'busy'}
-                  className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center rounded-card bg-danger px-4 text-control text-accent-contrast hover:bg-danger-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                 >
                   {declineState.tone === 'busy'
                     ? '…'
@@ -354,14 +385,14 @@ export default function EditorClient(props: EditorClientProps) {
             </div>
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">
+          <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
             отказ доступен только когда статус — review
           </p>
         )}
         <div
           role="status"
           aria-live="polite"
-          className={`rounded-lg border p-3 text-sm ${toneClass(declineState.tone)}`}
+          className={`rounded-card border p-4 text-item-body ${toneClass(declineState.tone)}`}
         >
           {declineState.message}
         </div>

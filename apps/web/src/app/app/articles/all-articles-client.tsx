@@ -38,7 +38,7 @@ type ProjectFilter = string; // 'all' или uuid проекта
 const EMPTY_PAGE: ArticlePage = { articles: [], total: 0, page: 1, limit: 20, pages: 1 };
 
 const inputClass =
-  'mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900';
+  'mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2';
 
 /**
  * Клиентская часть /app/articles: поиск, фильтры по проекту и статусу,
@@ -188,11 +188,11 @@ export function AllArticlesClient({ copy, projects }: Props) {
 
   if (projects.length === 0) {
     return (
-      <div className="space-y-4 rounded-xl border border-dashed border-neutral-300 p-6">
-        <p className="text-sm text-neutral-500">{copy.projectsEmpty}</p>
+      <div className="space-y-4 rounded-card border border-dashed border-strong p-8">
+        <p className="text-item-body text-secondary">{copy.projectsEmpty}</p>
         <Link
           href="/app/projects/new"
-          className="inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+          className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent"
         >
           {copy.projectsCta}
         </Link>
@@ -207,7 +207,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
         <form onSubmit={applySearch} className="flex flex-wrap items-end gap-3">
-          <label className="space-y-1 text-sm text-neutral-600">
+          <label className="space-y-1 text-item-body text-secondary">
             <span>{copy.searchLabel}</span>
             <input
               type="search"
@@ -215,18 +215,18 @@ export function AllArticlesClient({ copy, projects }: Props) {
               onChange={(event) => setSearch(event.target.value)}
               placeholder={copy.searchPlaceholder}
               aria-label={copy.searchLabel}
-              className="mt-1 block w-64 rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+              className="mt-1 block h-10 w-64 rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
           </label>
           <button
             type="submit"
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+            className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
           >
             {copy.searchCta}
           </button>
         </form>
 
-        <label className="space-y-1 text-sm text-neutral-600">
+        <label className="space-y-1 text-item-body text-secondary">
           <span>{copy.projectLabel}</span>
           <select
             value={project}
@@ -236,7 +236,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
               setPage(1);
               setNotice(null);
             }}
-            className="mt-1 block min-w-56 rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block h-10 min-w-56 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             <option value="all">{copy.projectAll}</option>
             {projects.map((option) => (
@@ -247,7 +247,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
           </select>
         </label>
 
-        <label className="space-y-1 text-sm text-neutral-600">
+        <label className="space-y-1 text-item-body text-secondary">
           <span>{copy.statusLabel}</span>
           <select
             value={status}
@@ -257,7 +257,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
               setPage(1);
               setNotice(null);
             }}
-            className="mt-1 block min-w-40 rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block h-10 min-w-40 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             <option value="all">{copy.statusAll}</option>
             {ARTICLE_STATUSES.map((value) => (
@@ -272,7 +272,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
           <button
             type="button"
             onClick={resetFilters}
-            className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
           >
             {copy.clearFilters}
           </button>
@@ -282,7 +282,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
           type="button"
           onClick={openForm}
           disabled={formOpen}
-          className="ml-auto rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+          className="ml-auto inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
         >
           {copy.createCta}
         </button>
@@ -293,8 +293,8 @@ export function AllArticlesClient({ copy, projects }: Props) {
           role="status"
           className={
             notice.tone === 'error'
-              ? 'rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-neutral-800'
-              : 'rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-neutral-800'
+              ? 'rounded-card border border-warning-border bg-warning-bg p-4 text-item-body text-warning'
+              : 'rounded-card border border-success-border bg-success-bg p-4 text-item-body text-success'
           }
         >
           {notice.text}
@@ -302,11 +302,11 @@ export function AllArticlesClient({ copy, projects }: Props) {
       ) : null}
 
       {formOpen ? (
-        <section className="space-y-4 rounded-xl border border-neutral-200 p-6">
-          <h2 className="text-xl font-semibold tracking-tight">{copy.createHeading}</h2>
-          <p className="text-sm text-neutral-500">{copy.createHint}</p>
+        <section className="space-y-4 rounded-card border border-subtle bg-surface p-6">
+          <h2 className="text-item-title text-primary">{copy.createHeading}</h2>
+          <p className="text-caption text-tertiary">{copy.createHint}</p>
           <form onSubmit={(event) => void createArticle(event)} className="space-y-4">
-            <label className="block space-y-1 text-sm text-neutral-600">
+            <label className="block space-y-1 text-item-body text-secondary">
               <span>{copy.formProjectLabel}</span>
               <select
                 value={formProject}
@@ -321,7 +321,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
               </select>
             </label>
 
-            <label className="block space-y-1 text-sm text-neutral-600">
+            <label className="block space-y-1 text-item-body text-secondary">
               <span>{copy.formTitleLabel} *</span>
               <input
                 type="text"
@@ -335,7 +335,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
               />
             </label>
 
-            <label className="block space-y-1 text-sm text-neutral-600">
+            <label className="block space-y-1 text-item-body text-secondary">
               <span>{copy.formSlugLabel}</span>
               <input
                 type="text"
@@ -351,14 +351,14 @@ export function AllArticlesClient({ copy, projects }: Props) {
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
               >
                 {copy.formSubmit}
               </button>
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
               >
                 {copy.cancelCta}
               </button>
@@ -369,67 +369,67 @@ export function AllArticlesClient({ copy, projects }: Props) {
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-xl font-semibold tracking-tight">
+          <h2 className="text-item-title text-primary">
             {copy.heading}
-            <span className="ml-2 text-base font-normal text-neutral-500">({data.total})</span>
+            <span className="ml-2 text-body font-normal text-tertiary">({data.total})</span>
           </h2>
-          <span className="text-sm text-neutral-500">
+          <span className="text-caption text-tertiary">
             {loading ? copy.loading : fill(copy.summary, { from, to, total: data.total })}
           </span>
         </div>
 
         {data.articles.length === 0 && !loading ? (
-          <div className="space-y-3 rounded-xl border border-dashed border-neutral-300 p-6">
-            <p className="text-sm text-neutral-500">
+          <div className="space-y-3 rounded-card border border-dashed border-strong p-8">
+            <p className="text-item-body text-secondary">
               {filtersActive ? copy.listEmptyFiltered : copy.listEmpty}
             </p>
             {filtersActive ? (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
               >
                 {copy.clearFilters}
               </button>
             ) : null}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-neutral-200">
-            <table className="w-full border-collapse text-sm">
-              <thead className="bg-neutral-50 text-left text-neutral-500">
+          <div className="overflow-x-auto rounded-card border border-subtle">
+            <table className="w-full border-collapse text-caption">
+              <thead className="bg-surface-sunken text-left text-secondary">
                 <tr>
-                  <th className="px-4 py-3 font-medium">{copy.columns.article}</th>
-                  <th className="px-4 py-3 font-medium">{copy.columns.project}</th>
-                  <th className="px-4 py-3 font-medium">{copy.columns.status}</th>
-                  <th className="px-4 py-3 font-medium">{copy.columns.created}</th>
-                  <th className="px-4 py-3 font-medium">{copy.columns.published}</th>
-                  <th className="px-4 py-3" />
+                  <th scope="col" className="px-4 py-3 font-medium">{copy.columns.article}</th>
+                  <th scope="col" className="px-4 py-3 font-medium">{copy.columns.project}</th>
+                  <th scope="col" className="px-4 py-3 font-medium">{copy.columns.status}</th>
+                  <th scope="col" className="px-4 py-3 font-medium">{copy.columns.created}</th>
+                  <th scope="col" className="px-4 py-3 font-medium">{copy.columns.published}</th>
+                  <th scope="col" className="px-4 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-200">
+              <tbody className="divide-y divide-subtle">
                 {data.articles.map((article) => (
-                  <tr key={article.id} className="align-top">
+                  <tr key={article.id} className="align-top hover:bg-surface-hover">
                     <td className="max-w-md px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/app/projects/${article.projectId}/articles/${article.id}`}
-                          className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-700"
+                          className="font-medium text-primary underline decoration-strong underline-offset-2 hover:text-secondary"
                           title={copy.openArticle}
                         >
                           {article.title}
                         </Link>
                         {article.isManual ? (
-                          <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">
+                          <span className="rounded-card bg-accent-tint px-2 py-0.5 text-meta text-accent">
                             {copy.manualBadge}
                           </span>
                         ) : null}
                       </div>
-                      <p className="truncate text-xs text-neutral-400">/{article.slug}</p>
+                      <p className="truncate text-meta text-tertiary">/{article.slug}</p>
                     </td>
-                    <td className="px-4 py-3 text-neutral-600">{article.projectName}</td>
-                    <td className="px-4 py-3 text-neutral-600">{copy.status[article.status]}</td>
-                    <td className="px-4 py-3 text-neutral-600">{formatDate(article.createdAt)}</td>
-                    <td className="px-4 py-3 text-neutral-600">
+                    <td className="px-4 py-3 text-secondary">{article.projectName}</td>
+                    <td className="px-4 py-3 text-secondary">{copy.status[article.status]}</td>
+                    <td className="px-4 py-3 text-secondary">{formatDate(article.createdAt)}</td>
+                    <td className="px-4 py-3 text-secondary">
                       {formatDate(article.publishedAt)}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -438,12 +438,12 @@ export function AllArticlesClient({ copy, projects }: Props) {
                           type="button"
                           onClick={() => void removeArticle(article)}
                           disabled={busy}
-                          className="rounded-md border border-rose-200 bg-white px-3 py-1.5 text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center justify-center rounded-card border border-danger-border bg-surface px-4 text-control text-danger hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
                         >
                           {copy.deleteCta}
                         </button>
                       ) : (
-                        <span className="text-xs text-neutral-400">—</span>
+                        <span className="text-meta text-tertiary">—</span>
                       )}
                     </td>
                   </tr>
@@ -459,13 +459,13 @@ export function AllArticlesClient({ copy, projects }: Props) {
               type="button"
               onClick={() => setPage(Math.max(1, data.page - 1))}
               disabled={data.page <= 1 || busy}
-              className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
             >
               {copy.prevPage}
             </button>
             {pageWindow(data.page, data.pages).map((slot, index) =>
               slot === 'gap' ? (
-                <span key={`gap-${String(index)}`} className="px-1 text-sm text-neutral-400">
+                <span key={`gap-${String(index)}`} className="px-1 text-caption text-tertiary">
                   …
                 </span>
               ) : (
@@ -477,8 +477,8 @@ export function AllArticlesClient({ copy, projects }: Props) {
                   aria-current={slot === data.page ? 'page' : undefined}
                   className={
                     slot === data.page
-                      ? 'rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white'
-                      : 'rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50'
+                      ? 'inline-flex min-h-11 items-center justify-center rounded-card border border-subtle bg-surface-key px-3 text-control text-primary shadow-[inset_0_2px_0_var(--color-accent)] focus-visible:outline-accent'
+                      : 'inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-3 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent'
                   }
                 >
                   {slot}
@@ -489,14 +489,14 @@ export function AllArticlesClient({ copy, projects }: Props) {
               type="button"
               onClick={() => setPage(Math.min(data.pages, data.page + 1))}
               disabled={data.page >= data.pages || busy}
-              className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
             >
               {copy.nextPage}
             </button>
           </nav>
         ) : null}
 
-        <p className="text-xs text-neutral-400">{copy.deleteHint}</p>
+        <p className="text-caption text-tertiary">{copy.deleteHint}</p>
       </section>
     </div>
   );

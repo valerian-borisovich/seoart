@@ -88,14 +88,14 @@ export function YoutubeStudioClient({ initial, projects, copy }: Props) {
 
   return (
     <div className="space-y-8">
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5">
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.projectLabel}</span>
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 rounded-card border border-subtle bg-surface p-5">
+        <label className="block space-y-1 text-item-body text-secondary">
+          <span className="font-medium text-primary">{copy.projectLabel}</span>
           <select
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
             required
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block h-10 w-full rounded-card border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
@@ -103,30 +103,30 @@ export function YoutubeStudioClient({ initial, projects, copy }: Props) {
           </select>
         </label>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.urlLabel}</span>
+        <label className="block space-y-1 text-item-body text-secondary">
+          <span className="font-medium text-primary">{copy.urlLabel}</span>
           <input
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={copy.urlPlaceholder}
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block h-10 w-full rounded-card border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
         </label>
 
         {error !== null ? (
-          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          <div role="alert" className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger">
             {error}
           </div>
         ) : null}
 
         {result !== null ? (
-          <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <div className="space-y-1 rounded-card border border-success-border bg-success-bg p-4 text-item-body text-success">
             <p>
               {copy.successTitle}
               <span className="font-medium">{result.title}</span>
             </p>
-            <p className="text-emerald-700">
+            <p className="text-success">
               {result.hasTranscript ? copy.subtitlesYes : copy.subtitlesNo}
             </p>
           </div>
@@ -135,23 +135,23 @@ export function YoutubeStudioClient({ initial, projects, copy }: Props) {
         <button
           type="submit"
           disabled={busy || url.trim() === ''}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
         >
           {busy ? copy.queueingCta : copy.queueCta}
         </button>
       </form>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-neutral-900">{copy.recentTitle}</h2>
+        <h2 className="text-lede font-semibold text-primary">{copy.recentTitle}</h2>
         {headlines.length === 0 ? (
-          <p className="text-sm text-neutral-500">{copy.emptyList}</p>
+          <p className="text-item-body text-tertiary">{copy.emptyList}</p>
         ) : (
           <ul className="space-y-2">
             {headlines.map((h) => (
-              <li key={h.id} className="rounded-xl border border-neutral-200 bg-white p-4">
+              <li key={h.id} className="rounded-card border border-subtle bg-surface p-4">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-sm font-medium text-neutral-900">{h.title}</span>
-                  <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+                  <span className="text-item-body font-medium text-primary">{h.title}</span>
+                  <span className="shrink-0 rounded-card bg-surface-sunken px-2 py-0.5 text-meta text-secondary">
                     {copy.sourceApi}
                   </span>
                 </div>

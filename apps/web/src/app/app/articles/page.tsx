@@ -37,13 +37,13 @@ export default async function AllArticlesPage() {
   `;
 
   return (
-    <div className="space-y-8">
+    <>
       <section className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{copy.heading}</h1>
-        <p className="max-w-2xl text-neutral-600">{copy.lead}</p>
+        <h1 className="text-title">{copy.heading}</h1>
+        <p className="max-w-(--measure) text-body text-secondary">{copy.lead}</p>
       </section>
 
       <AllArticlesClient copy={copy} projects={projects} />
-    </div>
+    </>
   );
 }

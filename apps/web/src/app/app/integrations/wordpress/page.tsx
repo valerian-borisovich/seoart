@@ -70,13 +70,13 @@ export default async function WordPressIntegrationsPage(): Promise<React.ReactNo
   }));
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8 py-8">
+    <>
       <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{copy.heading}</h1>
-        <p className="max-w-2xl text-neutral-600">{copy.lead}</p>
+        <h1 className="text-title">{copy.heading}</h1>
+        <p className="max-w-(--measure) text-body text-secondary">{copy.lead}</p>
       </header>
 
       <WordPressClient articles={articles} credentials={credentials} copy={copy} />
-    </div>
+    </>
   );
 }

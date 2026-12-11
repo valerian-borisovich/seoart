@@ -57,10 +57,10 @@ export default async function ReferralDashboardPage(): Promise<React.ReactNode> 
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 py-8">
+    <>
       <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{copy.heading}</h1>
-        <p className="max-w-2xl text-neutral-600">
+        <h1 className="text-title">{copy.heading}</h1>
+        <p className="max-w-(--measure) text-body text-secondary">
           {fillTemplate(copy.lead, { bonus: REFERRAL_BONUS_CREDITS })}
         </p>
       </header>
@@ -73,7 +73,7 @@ export default async function ReferralDashboardPage(): Promise<React.ReactNode> 
         copy={copy}
       />
 
-      <p className="max-w-2xl text-sm leading-relaxed text-neutral-500">{copy.footnote}</p>
-    </div>
+      <p className="max-w-(--measure) text-caption leading-relaxed text-tertiary">{copy.footnote}</p>
+    </>
   );
 }

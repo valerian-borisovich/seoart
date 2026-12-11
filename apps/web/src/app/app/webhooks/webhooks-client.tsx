@@ -143,42 +143,42 @@ export function WebhooksClient({ initial, copy }: Props) {
   return (
     <div className="space-y-8">
       {secretBox !== null ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
-          <p className="text-sm font-medium text-emerald-900">{copy.secretTitle}</p>
-          <code className="block break-all rounded bg-white p-3 text-xs text-neutral-800">
+        <div className="rounded-card border border-success-border bg-success-bg p-4 space-y-2">
+          <p className="text-item-body font-medium text-success">{copy.secretTitle}</p>
+          <code className="block break-all rounded-card bg-surface p-3 text-meta text-secondary">
             {secretBox}
           </code>
-          <p className="text-xs text-emerald-800">{copy.secretOneTime}</p>
+          <p className="text-meta text-success">{copy.secretOneTime}</p>
         </div>
       ) : null}
 
       <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
-        <h2 className="text-lg font-semibold text-neutral-800">{copy.createTitle}</h2>
+        <h2 className="text-lede font-semibold text-primary">{copy.createTitle}</h2>
 
-        <label className="block space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.urlLabel}</span>
+        <label className="block space-y-1 text-item-body text-secondary">
+          <span className="font-medium text-primary">{copy.urlLabel}</span>
           <input
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={copy.urlPlaceholder}
             required
-            className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-neutral-900"
+            className="mt-1 block h-10 w-full rounded-card border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
         </label>
 
-        <div className="space-y-1 text-sm text-neutral-600">
-          <span className="font-medium text-neutral-800">{copy.eventsLabel}</span>
-          <p className="text-xs text-neutral-400">{copy.eventsHint}</p>
+        <div className="space-y-1 text-item-body text-secondary">
+          <span className="font-medium text-primary">{copy.eventsLabel}</span>
+          <p className="text-meta text-tertiary">{copy.eventsHint}</p>
           <div className="mt-2 flex flex-wrap gap-3">
             {KNOWN_EVENTS.map((name) => (
-              <label key={name} className="flex items-center gap-2 text-sm">
+              <label key={name} className="flex items-center gap-2 text-item-body">
                 <input
                   type="checkbox"
                   checked={events[name] ?? false}
                   onChange={() => toggleEvent(name)}
                 />
-                <code className="text-xs">{name}</code>
+                <code className="text-meta">{name}</code>
               </label>
             ))}
           </div>
@@ -187,7 +187,7 @@ export function WebhooksClient({ initial, copy }: Props) {
         {error !== null ? (
           <div
             role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+            className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger"
           >
             {error}
           </div>
@@ -197,7 +197,7 @@ export function WebhooksClient({ initial, copy }: Props) {
           <button
             type="submit"
             disabled={busy}
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled"
           >
             {busy ? copy.creatingCta : copy.createCta}
           </button>
@@ -205,20 +205,20 @@ export function WebhooksClient({ initial, copy }: Props) {
       </form>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-neutral-800">{copy.heading}</h2>
+        <h2 className="text-lede font-semibold text-primary">{copy.heading}</h2>
         {webhooks.length === 0 ? (
-          <p className="text-sm text-neutral-500">{copy.emptyList}</p>
+          <p className="text-item-body text-tertiary">{copy.emptyList}</p>
         ) : (
           <ul className="space-y-2">
             {webhooks.map((w) => (
               <li
                 key={w.id}
-                className="rounded-xl border border-neutral-200 bg-white p-4 space-y-2"
+                className="rounded-card border border-subtle bg-surface p-4 space-y-2"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
-                    <code className="block break-all text-sm text-neutral-800">{w.url}</code>
-                    <p className="text-xs text-neutral-500">
+                    <code className="block break-all text-item-body text-secondary">{w.url}</code>
+                    <p className="text-meta text-tertiary">
                       {w.projectName} · {w.events.join(', ')}
                     </p>
                   </div>
@@ -226,14 +226,14 @@ export function WebhooksClient({ initial, copy }: Props) {
                     <button
                       type="button"
                       onClick={() => handleToggleDeliveries(w.id)}
-                      className="rounded-md border border-neutral-300 px-3 py-1 text-xs hover:bg-neutral-50"
+                      className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
                     >
                       {copy.deliveriesTitle}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDelete(w.id)}
-                      className="rounded-md border border-rose-200 px-3 py-1 text-xs text-rose-700 hover:bg-rose-50"
+                      className="inline-flex min-h-11 items-center justify-center rounded-card border border-danger-border bg-surface px-4 text-control text-danger hover:bg-surface-hover focus-visible:outline-accent"
                     >
                       {copy.deleteCta}
                     </button>
@@ -241,23 +241,23 @@ export function WebhooksClient({ initial, copy }: Props) {
                 </div>
 
                 {openId === w.id ? (
-                  <div className="space-y-2 border-t border-neutral-100 pt-2">
+                  <div className="space-y-2 border-t border-subtle pt-2">
                     {deliveriesLoading ? (
-                      <p className="text-xs text-neutral-400">…</p>
+                      <p className="text-meta text-tertiary">…</p>
                     ) : deliveries.length === 0 ? (
-                      <p className="text-xs text-neutral-500">{copy.deliveryNoData}</p>
+                      <p className="text-meta text-tertiary">{copy.deliveryNoData}</p>
                     ) : (
                       <ul className="space-y-1">
                         {deliveries.map((d) => (
                           <li
                             key={d.id}
-                            className="flex flex-wrap items-center gap-2 text-xs text-neutral-600"
+                            className="flex flex-wrap items-center gap-2 text-meta text-secondary"
                           >
                             <span
                               className={
                                 d.ok
-                                  ? 'rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-800'
-                                  : 'rounded bg-rose-100 px-1.5 py-0.5 text-rose-800'
+                                  ? 'rounded-card bg-success-bg px-1.5 py-0.5 text-success'
+                                  : 'rounded-card bg-danger-bg px-1.5 py-0.5 text-danger'
                               }
                             >
                               {d.ok ? copy.deliveryOk : copy.deliveryFailed}
@@ -267,7 +267,7 @@ export function WebhooksClient({ initial, copy }: Props) {
                             <span>
                               {d.attempts} {copy.deliveryAttempts}
                             </span>
-                            {d.error !== null ? <span className="text-rose-600">{d.error}</span> : null}
+                            {d.error !== null ? <span className="text-danger">{d.error}</span> : null}
                           </li>
                         ))}
                       </ul>

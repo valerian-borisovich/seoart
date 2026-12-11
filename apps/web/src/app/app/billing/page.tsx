@@ -61,10 +61,10 @@ export default async function BillingPage({
   const provider = createBillingProvider();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 py-8">
+    <>
       <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{copy.heading}</h1>
-        <p className="max-w-2xl text-neutral-600">{copy.lead}</p>
+        <h1 className="text-title">{copy.heading}</h1>
+        <p className="max-w-(--measure) text-body text-secondary">{copy.lead}</p>
       </header>
 
       <BudgetBlock budget={budget} copy={copy} locale={locale} />
@@ -78,6 +78,6 @@ export default async function BillingPage({
         queryStatus={parseQueryStatus(query.status)}
         locale={locale}
       />
-    </div>
+    </>
   );
 }
