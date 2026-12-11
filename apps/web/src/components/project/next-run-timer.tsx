@@ -111,10 +111,10 @@ export function NextRunTimer({ nextRunAt, nextTickAt, nowIso, copy }: NextRunTim
 
   return (
     <div className="space-y-1" data-testid="next-run-timer">
-      <p className="font-medium text-neutral-900" data-testid="next-article-line">
+      <p className="text-body text-primary" data-testid="next-article-line">
         {`${copy.nextArticleLabel}: ${article}`}
       </p>
-      <p className="text-sm text-neutral-500" data-testid="next-tick-line">
+      <p className="text-caption text-tertiary" data-testid="next-tick-line">
         {`${copy.nextTickLabel}: ${tick}`}
       </p>
     </div>

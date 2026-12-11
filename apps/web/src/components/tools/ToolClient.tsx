@@ -252,7 +252,7 @@ export function ToolClient({ slug, fields, runLabel, resultLabel, disclaimer }: 
   return (
     <div className="space-y-6">
       {disclaimer !== undefined ? (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <p className="rounded-card border border-warning-border bg-warning-bg px-4 py-3 text-item-body text-warning">
           {disclaimer}
         </p>
       ) : null}
@@ -266,13 +266,13 @@ export function ToolClient({ slug, fields, runLabel, resultLabel, disclaimer }: 
       >
         {fields.map((field, index) => (
           <label key={field.label} className="block space-y-1">
-            <span className="text-sm font-medium text-neutral-900">{field.label}</span>
+            <span className="text-caption text-secondary">{field.label}</span>
             <textarea
               value={values[index] ?? ''}
               onChange={(event) => onChange(index, event.target.value)}
               placeholder={field.placeholder}
               rows={field.placeholder.includes('\n') ? 5 : 2}
-              className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 shadow-sm focus:border-neutral-500 focus:outline-none"
+              className="w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
             />
           </label>
         ))}
@@ -280,20 +280,20 @@ export function ToolClient({ slug, fields, runLabel, resultLabel, disclaimer }: 
         <button
           type="submit"
           disabled={running}
-          className="inline-flex rounded-md bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-5 text-control text-accent-contrast hover:bg-accent-hover active:bg-accent-active focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-disabled"
         >
           {running ? '…' : runLabel}
         </button>
       </form>
 
       {error !== null ? (
-        <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
+        <p className="rounded-card border border-danger-border bg-danger-bg px-4 py-3 text-item-body text-danger">{error}</p>
       ) : null}
 
       {resultText !== '' ? (
         <div className="space-y-2">
-          <h2 className="text-sm font-medium text-neutral-900">{resultLabel}</h2>
-          <pre className="overflow-auto rounded-md border border-neutral-200 bg-neutral-50 p-4 text-xs leading-relaxed text-neutral-900">
+          <h2 className="text-caption text-secondary">{resultLabel}</h2>
+          <pre className="overflow-auto rounded-card border border-subtle bg-surface-sunken p-4 font-mono text-caption text-primary">
             {resultText}
           </pre>
         </div>

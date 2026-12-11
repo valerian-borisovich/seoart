@@ -19,6 +19,14 @@ interface Template {
   readonly createdAt: string;
 }
 
+/** Класс поля по §6.3: высота 40 px, `border-field`, кольцо фокуса акцентом. */
+const FIELD =
+  'h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2';
+
+/** Кнопка-призрак (§6.1): акцент — одна на экран, поэтому действия в списке тихие. */
+const BTN_GHOST =
+  'inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled';
+
 export function PseoClient({ locale, projects }: { locale: PseoLocale; projects: Project[] }) {
   const copy = pseoCopy[locale];
 
@@ -101,28 +109,28 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{copy.heading}</h1>
-        <p className="max-w-2xl text-neutral-600">{copy.subheading}</p>
+        <h1 className="text-title">{copy.heading}</h1>
+        <p className="max-w-2xl text-lede text-secondary">{copy.subheading}</p>
       </header>
 
       {error !== null ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <p role="alert" className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger">
           {error}
         </p>
       ) : null}
       {message !== null ? (
-        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+        <p role="status" className="rounded-card border border-success-border bg-success-bg p-4 text-item-body text-success">
           {message}
         </p>
       ) : null}
 
-      <section className="max-w-2xl space-y-4 rounded-xl border border-neutral-200 p-6">
-        <h2 className="text-lg font-medium">{copy.newTemplate}</h2>
+      <section className="max-w-2xl space-y-4 rounded-card border border-subtle p-6">
+        <h2 className="text-item-title">{copy.newTemplate}</h2>
         <form onSubmit={createTemplate} className="space-y-4">
           <label className="block space-y-1">
-            <span className="text-sm text-neutral-700">{copy.fields.name}</span>
+            <span className="text-caption text-secondary">{copy.fields.name}</span>
             <input
-              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+              className={FIELD}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={copy.fields.namePlaceholder}
@@ -131,9 +139,9 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
           </label>
 
           <label className="block space-y-1">
-            <span className="text-sm text-neutral-700">{copy.fields.project}</span>
+            <span className="text-caption text-secondary">{copy.fields.project}</span>
             <select
-              className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+              className={FIELD}
               value={projectId}
               onChange={(e) => setProjectId(e.target.value)}
             >
@@ -146,32 +154,32 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
           </label>
 
           <label className="block space-y-1">
-            <span className="text-sm text-neutral-700">{copy.fields.template}</span>
+            <span className="text-caption text-secondary">{copy.fields.template}</span>
             <textarea
-              className="min-h-32 w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm focus:border-neutral-500 focus:outline-none"
+              className="min-h-32 w-full rounded-field border border-field bg-surface px-3 py-2 font-mono text-control hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
               value={template}
               onChange={(e) => setTemplate(e.target.value)}
               placeholder={copy.fields.templatePlaceholder}
               required
             />
-            <span className="text-xs text-neutral-500">{copy.hints.placeholders}</span>
+            <span className="text-caption text-tertiary">{copy.hints.placeholders}</span>
           </label>
 
           <label className="block space-y-1">
-            <span className="text-sm text-neutral-700">{copy.fields.rows}</span>
+            <span className="text-caption text-secondary">{copy.fields.rows}</span>
             <textarea
-              className="min-h-24 w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm focus:border-neutral-500 focus:outline-none"
+              className="min-h-24 w-full rounded-field border border-field bg-surface px-3 py-2 font-mono text-control hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
               value={rowsText}
               onChange={(e) => setRowsText(e.target.value)}
               placeholder={copy.fields.rowsPlaceholder}
             />
-            <span className="text-xs text-neutral-500">{copy.hints.rowsFormat}</span>
+            <span className="text-caption text-tertiary">{copy.hints.rowsFormat}</span>
           </label>
 
           <button
             type="submit"
             disabled={busy || projectId === ''}
-            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-5 text-control text-accent-contrast transition hover:bg-accent-hover active:bg-accent-active focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-disabled"
           >
             {copy.fields.create}
           </button>
@@ -180,24 +188,24 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
 
       <section className="space-y-4">
         {templates === null ? (
-          <p className="text-sm text-neutral-500">…</p>
+          <p className="text-item-body text-secondary">…</p>
         ) : templates.length === 0 ? (
-          <p className="text-sm text-neutral-500">{copy.list.empty}</p>
+          <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">{copy.list.empty}</p>
         ) : (
           <ul className="space-y-4">
             {templates.map((t) => (
-              <li key={t.id} className="rounded-xl border border-neutral-200 p-5">
+              <li key={t.id} className="rounded-card border border-subtle p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-medium text-neutral-900">{t.name}</p>
-                    <p className="text-sm text-neutral-500">{copy.list.rows(t.rows.length)}</p>
+                    <p className="text-item-title">{t.name}</p>
+                    <p className="text-caption text-tertiary">{copy.list.rows(t.rows.length)}</p>
                   </div>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => generate(t.id)}
-                      className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:opacity-50"
+                      className={BTN_GHOST}
                     >
                       {copy.list.generate}
                     </button>
@@ -205,7 +213,7 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
                       type="button"
                       disabled={busy}
                       onClick={() => remove(t.id)}
-                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 transition hover:border-neutral-500 disabled:opacity-50"
+                      className={BTN_GHOST}
                     >
                       {copy.list.delete}
                     </button>

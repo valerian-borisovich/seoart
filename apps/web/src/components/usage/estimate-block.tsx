@@ -28,6 +28,9 @@ const FALLBACK_BASES = new Set(['fallback', 'default', 'flat', 'global']);
  * Прогноз токенов и стоимости рядом с кнопкой «Generate now».
  * Данные — из /api/usage/estimate?project=…; при любой ошибке блок просто
  * не появляется, страница проекта не ломается.
+ *
+ * Блок — «колодец» (§2.1, `bg-surface-sunken`), поэтому подписи в нём
+ * `text-secondary`: `text-tertiary` на утопленном фоне запрещён (§2.4).
  */
 export function EstimateBlock({ projectId, copy }: { projectId: string; copy: EstimateCopy }) {
   const [estimate, setEstimate] = useState<EstimateData | null>(null);
@@ -63,15 +66,15 @@ export function EstimateBlock({ projectId, copy }: { projectId: string; copy: Es
   const fallback = FALLBACK_BASES.has(String(estimate.basis).toLowerCase());
 
   return (
-    <div className="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-      <p className="text-sm font-medium text-neutral-900">
+    <div className="mt-3 rounded-card border border-subtle bg-surface-sunken p-3">
+      <p className="text-item-body text-primary">
         {copy.title}: ≈ {formatTokens(estimate.perArticle.totalTokens)} {copy.tokensWord} · ≈ {formatCostUsd(estimate.perArticle.clientCostUsd)} · {copy.credits}
       </p>
-      <p className="mt-1 text-xs text-neutral-500">{copy.costNote}</p>
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-caption text-secondary">{copy.costNote}</p>
+      <p className="mt-1 text-caption text-secondary">
         {fallback ? copy.basisFallback : copy.basisMedian}
       </p>
-      <p className="mt-1 text-xs text-neutral-500">{copy.onboarding}</p>
+      <p className="mt-1 text-caption text-secondary">{copy.onboarding}</p>
     </div>
   );
 }

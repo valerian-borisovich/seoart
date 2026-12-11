@@ -46,19 +46,19 @@ export function CustomToolClient({ title: _title, description: _description, con
     <div className="max-w-2xl">
       <div className="space-y-4">
         {config.fields.map((f: FieldDef) => (
-          <label key={f.name} className="block text-sm text-neutral-700">
+          <label key={f.name} className="block text-caption text-secondary">
             {f.label}
             {f.type === 'number' ? (
               <input
                 type="number"
-                className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+                className="mt-1 h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                 value={values[f.name] ?? ''}
                 onChange={(e) => onChange(f.name, e.target.value)}
               />
             ) : (
               <input
                 type="text"
-                className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+                className="mt-1 h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                 value={values[f.name] ?? ''}
                 onChange={(e) => onChange(f.name, e.target.value)}
               />
@@ -69,17 +69,17 @@ export function CustomToolClient({ title: _title, description: _description, con
 
       <button
         type="button"
-        className="mt-4 rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
+        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-5 text-control text-accent-contrast hover:bg-accent-hover active:bg-accent-active focus-visible:outline-accent"
         onClick={onRun}
       >
         {runLabel}
       </button>
 
-      {error !== null && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error !== null && <p className="mt-3 text-item-body text-danger">{error}</p>}
       {result !== null && (
-        <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
-          <div className="text-xs uppercase tracking-wide text-neutral-500">{resultLabel}</div>
-          <div className="mt-1 whitespace-pre-wrap break-words text-lg font-medium text-neutral-900">
+        <div className="mt-4 rounded-card border border-subtle bg-surface-sunken px-4 py-3">
+          <div className="font-mono text-meta uppercase text-secondary">{resultLabel}</div>
+          <div className="mt-1 whitespace-pre-wrap break-words text-item-title text-primary">
             {result}
           </div>
         </div>

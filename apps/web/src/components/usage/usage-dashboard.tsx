@@ -139,7 +139,7 @@ export function UsageDashboard({ copy, projects }: Props) {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-6">
         <div className="space-y-1">
-          <p className="text-sm text-neutral-500">{copy.periodLabel}</p>
+          <p className="text-caption text-secondary">{copy.periodLabel}</p>
           <div className="flex gap-1" role="group" aria-label={copy.periodLabel}>
             {PERIODS.map((value) => (
               <button
@@ -149,8 +149,8 @@ export function UsageDashboard({ copy, projects }: Props) {
                 aria-pressed={days === value}
                 className={
                   days === value
-                    ? 'rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white'
-                    : 'rounded-md border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100'
+                    ? 'inline-flex min-h-11 items-center justify-center rounded-card border border-subtle bg-surface-key px-4 text-control text-primary shadow-[inset_0_2px_0_var(--color-accent)] focus-visible:outline-accent'
+                    : 'inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent'
                 }
               >
                 {copy.periods[String(value) as '7' | '30' | '90']}
@@ -160,14 +160,14 @@ export function UsageDashboard({ copy, projects }: Props) {
         </div>
 
         <div className="space-y-1">
-          <label className="text-sm text-neutral-500" htmlFor="usage-project">
+          <label className="text-caption text-secondary" htmlFor="usage-project">
             {copy.projectLabel}
           </label>
           <select
             id="usage-project"
             value={project}
             onChange={(event) => setProject(event.target.value)}
-            className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900"
+            className="h-10 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             <option value="all">{copy.projectAll}</option>
             {projects.map((item) => (
@@ -180,9 +180,9 @@ export function UsageDashboard({ copy, projects }: Props) {
       </div>
 
       {loading ? (
-        <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">…</p>
+        <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">…</p>
       ) : failed || data === null ? (
-        <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">{copy.empty}</p>
+        <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">{copy.empty}</p>
       ) : null}
 
       {data !== null && totals !== null ? (
@@ -200,28 +200,28 @@ export function UsageDashboard({ copy, projects }: Props) {
               )}
             />
           </dl>
-          <p className="-mt-2 text-xs text-neutral-500">{copy.costNote}</p>
+          <p className="-mt-2 text-caption text-secondary">{copy.costNote}</p>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold tracking-tight">{copy.byDay.heading}</h2>
+            <h2 className="text-item-title">{copy.byDay.heading}</h2>
             {data.byDay.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">—</p>
+              <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">—</p>
             ) : (
-              <div className="rounded-xl border border-neutral-200 p-4">
+              <div className="rounded-card border border-subtle p-4">
                 <div className="flex h-40 items-end gap-[3px]">
                   {data.byDay.map((row) => {
                     const tokens = row.promptTokens + row.completionTokens;
                     return (
                       <div
                         key={row.date}
-                        className="group relative flex-1 rounded-t-sm bg-neutral-800"
+                        className="group relative flex-1 rounded-t-card bg-primary"
                         style={{ height: `${Math.max(barPercent(tokens, maxDayTokens), tokens > 0 ? 4 : 0)}%` }}
                         title={`${formatDay(row.date)} — ${formatTokens(tokens)} ${copy.byDay.tokens} · ${formatCostUsd(row.clientCostUsd)}`}
                       />
                     );
                   })}
                 </div>
-                <div className="mt-2 flex justify-between text-xs text-neutral-500">
+                <div className="mt-2 flex justify-between font-mono text-meta text-tertiary">
                   <span>{formatDay(data.byDay[0]?.date)}</span>
                   <span>{formatDay(data.byDay[data.byDay.length - 1]?.date)}</span>
                 </div>
@@ -254,29 +254,29 @@ export function UsageDashboard({ copy, projects }: Props) {
           />
 
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold tracking-tight">{copy.articles.heading}</h2>
+            <h2 className="text-item-title">{copy.articles.heading}</h2>
             {data.articles.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">
+              <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">
                 {copy.articles.empty}
               </p>
             ) : (
-              <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
+              <ul className="divide-y divide-subtle rounded-card border border-subtle">
                 {data.articles.map((article) => (
                   <li key={article.id} className="grid gap-2 p-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-baseline">
                     <div className="min-w-0 space-y-0.5">
-                      <p className="truncate font-medium text-neutral-900">
+                      <p className="truncate text-item-body text-primary">
                         <Link
                           href={`/app/projects/${article.projectId}/articles/${article.id}`}
-                          className="underline decoration-neutral-300 underline-offset-2 hover:text-neutral-700"
+                          className="underline decoration-strong underline-offset-2 hover:text-secondary"
                         >
                           {article.title}
                         </Link>
                       </p>
-                      <p className="truncate text-sm text-neutral-500">{article.projectName}</p>
+                      <p className="truncate text-caption text-tertiary">{article.projectName}</p>
                     </div>
-                    <span className="text-sm text-neutral-500">{formatTokens(article.promptTokens + article.completionTokens)}</span>
-                    <span className="text-sm text-neutral-500">{formatCostUsd(article.clientCostUsd)}</span>
-                    <span className="text-sm text-neutral-500">{formatDay(article.publishedAt)}</span>
+                    <span className="text-caption text-tertiary">{formatTokens(article.promptTokens + article.completionTokens)}</span>
+                    <span className="text-caption text-tertiary">{formatCostUsd(article.clientCostUsd)}</span>
+                    <span className="text-caption text-tertiary">{formatDay(article.publishedAt)}</span>
                   </li>
                 ))}
               </ul>
@@ -290,9 +290,9 @@ export function UsageDashboard({ copy, projects }: Props) {
 
 function KpiCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-neutral-200 p-4">
-      <dt className="text-sm text-neutral-500">{label}</dt>
-      <dd className="mt-1 text-lg font-semibold text-neutral-900">{value}</dd>
+    <div className="rounded-card border border-subtle p-4">
+      <dt className="text-caption text-secondary">{label}</dt>
+      <dd className="mt-1 text-item-title text-primary">{value}</dd>
     </div>
   );
 }
@@ -321,33 +321,33 @@ function BreakdownTable({
   if (rows.length === 0) {
     return (
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">{heading}</h2>
-        <p className="rounded-xl border border-dashed border-neutral-300 p-6 text-sm text-neutral-500">{empty}</p>
+        <h2 className="text-item-title">{heading}</h2>
+        <p className="rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">{empty}</p>
       </section>
     );
   }
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold tracking-tight">{heading}</h2>
-      <div className="overflow-x-auto rounded-xl border border-neutral-200">
-        <table className="w-full text-sm">
+      <h2 className="text-item-title">{heading}</h2>
+      <div className="overflow-x-auto rounded-card border border-subtle">
+        <table className="w-full text-caption">
           <thead>
-            <tr className="border-b border-neutral-200 text-left text-neutral-500">
-              <th className="px-4 py-2 font-medium">{nameLabel}</th>
-              <th className="px-4 py-2 text-right font-medium">{promptLabel}</th>
-              <th className="px-4 py-2 text-right font-medium">{completionLabel}</th>
-              <th className="px-4 py-2 text-right font-medium">{costLabel}</th>
-              <th className="px-4 py-2 text-right font-medium">{callsLabel}</th>
+            <tr className="border-b border-strong bg-surface-sunken text-left text-secondary">
+              <th className="px-4 py-3">{nameLabel}</th>
+              <th className="px-4 py-3 text-right">{promptLabel}</th>
+              <th className="px-4 py-3 text-right">{completionLabel}</th>
+              <th className="px-4 py-3 text-right">{costLabel}</th>
+              <th className="px-4 py-3 text-right">{callsLabel}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row, index) => (
-              <tr key={`${nameOf(row)}-${index}`} className="border-b border-neutral-100 last:border-0">
-                <td className="px-4 py-2 font-medium text-neutral-900">{nameOf(row)}</td>
-                <td className="px-4 py-2 text-right text-neutral-700">{formatTokens(row.promptTokens)}</td>
-                <td className="px-4 py-2 text-right text-neutral-700">{formatTokens(row.completionTokens)}</td>
-                <td className="px-4 py-2 text-right text-neutral-700">{formatCostUsd(row.clientCostUsd)}</td>
-                <td className="px-4 py-2 text-right text-neutral-700">{row.calls}</td>
+              <tr key={`${nameOf(row)}-${index}`} className="border-b border-subtle last:border-0 hover:bg-surface-hover">
+                <td className="px-4 py-3 text-primary">{nameOf(row)}</td>
+                <td className="px-4 py-3 text-right text-secondary">{formatTokens(row.promptTokens)}</td>
+                <td className="px-4 py-3 text-right text-secondary">{formatTokens(row.completionTokens)}</td>
+                <td className="px-4 py-3 text-right text-secondary">{formatCostUsd(row.clientCostUsd)}</td>
+                <td className="px-4 py-3 text-right text-secondary">{row.calls}</td>
               </tr>
             ))}
           </tbody>

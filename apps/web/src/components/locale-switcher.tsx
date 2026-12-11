@@ -4,6 +4,9 @@
  * Форма уходит POST'ом на `/api/locale`, тот пишет cookie `seobot_locale` и
  * возвращает 303 на ту же страницу — HTML перерисовывается из другого словаря.
  * Подписей в компоненте нет: их приносит словарь, коды языков одинаковы в обоих.
+ *
+ * Оформление — `meta-xs` mono с вложенным радиусом `rounded-marker` (§5.1):
+ * кнопки стоят внутри общей рамки, поэтому радиус меньше карточного.
  */
 
 import { LOCALES, type Dictionary, type Locale } from '@/lib/i18n';
@@ -25,8 +28,8 @@ export function LocaleSwitcher({
             aria-pressed={code === active}
             className={
               code === active
-                ? 'rounded-md bg-neutral-900 px-2 py-1 text-xs font-medium text-white'
-                : 'rounded-md px-2 py-1 text-xs font-medium text-neutral-500 hover:text-neutral-900'
+                ? 'rounded-marker bg-primary px-2 py-1 font-mono text-meta-xs text-surface'
+                : 'rounded-marker px-2 py-1 font-mono text-meta-xs text-secondary hover:text-primary'
             }
           >
             {dictionary.nav.localeNames[code]}

@@ -16,7 +16,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { getDictionary } from '@/lib/i18n';
-import { NEWS_LIMIT, fetchLatestPublicArticleCards } from '@/lib/public-articles';
+import {
+  NEWS_LIMIT,
+  dedupeCardsBySlug,
+  fetchLatestPublicArticleCards,
+} from '@/lib/public-articles';
 import type { SearchParams } from '@/lib/search-params';
 
 import { ArticleCardList } from '@/app/blog/article-card';
@@ -39,7 +43,10 @@ export async function generateMetadata({
 export default async function NewsPage({ searchParams }: { readonly searchParams: SearchParams }) {
   const dictionary = await getDictionary(await searchParams);
   const copy = dictionary.news;
-  const cards = await fetchLatestPublicArticleCards(NEWS_LIMIT);
+  // slug уникален только внутри проекта, а витрина показывает все проекты:
+  // дубль-карточка вела бы на ту же статью `/news/[slug]` (там первая по
+  // свежести) — убираем её, иначе React получает два одинаковых ключа `card.slug`.
+  const cards = dedupeCardsBySlug(await fetchLatestPublicArticleCards(NEWS_LIMIT));
 
   return (
     <div className="space-y-10">

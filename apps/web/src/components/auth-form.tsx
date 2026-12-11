@@ -1,7 +1,7 @@
 /**
  * Минимальный набор элементов форм входа: заголовок страницы, поле, кнопка,
- * плашка результата. Классы те же, что на лендинге и в /pricing, — отдельной
- * дизайн-системы пока нет.
+ * плашка результата. Классы — токены дизайн-системы
+ * (docs/design/design-system.md: §6.1 кнопка, §6.3 поле, §6.5 баннер).
  *
  * Формы отправляются нативным `method="post"`: работать должно и без JavaScript,
  * а state на клиенте здесь не для чего — состояние живёт в БД и в cookie.
@@ -22,8 +22,8 @@ export function AuthShell({
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-8">
       <section className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-neutral-600">{lead}</p>
+        <h1 className="text-headline">{title}</h1>
+        <p className="text-lede text-secondary">{lead}</p>
       </section>
       {children}
     </div>
@@ -34,10 +34,10 @@ export function AuthShell({
 export function Alert({ tone, children }: { readonly tone: 'success' | 'error'; readonly children: ReactNode }) {
   const classes =
     tone === 'success'
-      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-      : 'border-red-200 bg-red-50 text-red-900';
+      ? 'border-success-border bg-success-bg text-success'
+      : 'border-danger-border bg-danger-bg text-danger';
   return (
-    <p role={tone === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-4 py-3 text-sm ${classes}`}>
+    <p role={tone === 'error' ? 'alert' : 'status'} className={`rounded-card border px-4 py-3 text-item-body ${classes}`}>
       {children}
     </p>
   );
@@ -67,7 +67,7 @@ export function Field({
 }) {
   return (
     <label className="block space-y-2">
-      <span className="block text-sm font-medium text-neutral-900">{label}</span>
+      <span className="block text-caption text-secondary">{label}</span>
       <input
         name={name}
         type={type}
@@ -76,10 +76,10 @@ export function Field({
         autoComplete={autoComplete}
         required={required}
         minLength={minLength}
-        className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 shadow-sm outline-none focus:border-neutral-900"
+        className="h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
       />
       {hint === undefined ? null : (
-        <span className="block text-sm text-neutral-500">{hint}</span>
+        <span className="block text-caption text-secondary">{hint}</span>
       )}
     </label>
   );
@@ -95,7 +95,7 @@ export function SubmitButton({ label }: { readonly label: string }) {
   return (
     <button
       type="submit"
-      className="w-full rounded-md bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-700"
+      className="inline-flex min-h-11 w-full items-center justify-center rounded-card bg-accent px-5 text-control text-accent-contrast hover:bg-accent-hover active:bg-accent-active focus-visible:outline-accent"
     >
       {label}
     </button>

@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { getDictionary } from '@/lib/i18n';
 import {
   countPublicArticles,
+  dedupeCardsBySlug,
   fetchPublicArticleCards,
   parsePublicListQuery,
   publicPageCount,
@@ -46,6 +47,10 @@ export default async function BlogPage({ searchParams }: { readonly searchParams
     fetchPublicArticleCards(query),
     countPublicArticles(),
   ]);
+  // slug уникален только внутри проекта, а витрина показывает все проекты:
+  // дубль-карточка вела бы на `/blog/[slug]` (там первая по свежести) —
+  // убираем её, иначе React получает два одинаковых ключа `card.slug`.
+  const uniqueCards = dedupeCardsBySlug(cards);
   const pages = publicPageCount(total, query.limit);
   const isPaged = pages > 1;
 
@@ -56,7 +61,7 @@ export default async function BlogPage({ searchParams }: { readonly searchParams
         <p className="max-w-2xl text-lg text-neutral-600">{copy.subheading}</p>
       </section>
 
-      {cards.length === 0 ? (
+      {uniqueCards.length === 0 ? (
         <section className="rounded-xl border border-dashed border-neutral-300 p-8">
           <p className="text-neutral-600">{copy.empty}</p>
           <Link
@@ -68,7 +73,7 @@ export default async function BlogPage({ searchParams }: { readonly searchParams
         </section>
       ) : (
         <>
-          <ArticleCardList cards={cards} basePath="/blog" copy={common} />
+          <ArticleCardList cards={uniqueCards} basePath="/blog" copy={common} />
 
           {isPaged ? (
             <nav className="flex flex-wrap items-center justify-between gap-4 text-sm text-neutral-500">
