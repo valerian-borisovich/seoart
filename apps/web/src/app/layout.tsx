@@ -33,32 +33,51 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang={locale} className="h-full">
-      <body className="flex min-h-full flex-col bg-white font-sans text-neutral-900 antialiased">
-        <header className="border-b border-neutral-200">
-          <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-4 px-6 py-5">
-            <Link href={homeHref} className="text-lg font-semibold tracking-tight">
+      {/* Фон и цвет текста приходят из @layer base (globals.css), поэтому здесь
+          ни bg-*, ни text-* для них не нужно. */}
+      <body className="flex min-h-full flex-col font-sans antialiased">
+        <header className="border-b border-subtle bg-canvas">
+          <div className="mx-auto flex w-full max-w-wrap flex-wrap items-center justify-between gap-4 px-(--wrap-pad) py-5">
+            {/* Название продукта целиком берётся из словаря: резать строку на
+                «SEO» и «Art» нельзя — в другой локали другие слова. */}
+            <Link href={homeHref} className="text-item-title hover:text-primary">
               {dictionary.product.name}
             </Link>
-            <nav className="flex items-center gap-6 text-sm text-neutral-600">
+            <nav className="flex items-center gap-6 text-caption text-secondary">
               {actor !== null ? (
-                <Link href="/app" className="hover:text-neutral-900">
+                <Link
+                  href="/app"
+                  className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"
+                >
                   {dictionary.nav.dashboard}
                 </Link>
               ) : (
-                <Link href="/" className="hover:text-neutral-900">
+                <Link href="/" className="py-[0.3rem] hover:text-primary focus-visible:outline-accent">
                   {dictionary.nav.home}
                 </Link>
               )}
-              <Link href="/pricing" className="hover:text-neutral-900">
+              <Link
+                href="/pricing"
+                className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"
+              >
                 {dictionary.nav.pricing}
               </Link>
-              <Link href="/blog" className="hover:text-neutral-900">
+              <Link
+                href="/blog"
+                className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"
+              >
                 {dictionary.nav.blog}
               </Link>
-              <Link href="/news" className="hover:text-neutral-900">
+              <Link
+                href="/news"
+                className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"
+              >
                 {dictionary.nav.news}
               </Link>
-              <Link href="/faq" className="hover:text-neutral-900">
+              <Link
+                href="/faq"
+                className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"
+              >
                 {dictionary.nav.faq}
               </Link>
             </nav>
@@ -66,21 +85,25 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <LocaleSwitcher dictionary={dictionary} active={locale} />
               {actor !== null ? (
                 <form action="/api/auth/logout" method="post">
+                  {/* Кнопка-призрак: рамка + вторичный текст, высота 44 px. */}
                   <button
                     type="submit"
-                    className="cursor-pointer rounded-md border border-neutral-300 px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
+                    className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-card border border-subtle px-4 text-control text-secondary hover:bg-surface hover:text-primary focus-visible:outline-accent"
                   >
                     {dictionary.nav.logout}
                   </button>
                 </form>
               ) : (
                 <>
-                  <Link href="/login" className="text-sm text-neutral-600 hover:text-neutral-900">
+                  <Link
+                    href="/login"
+                    className="text-control text-secondary underline-offset-4 hover:text-primary hover:underline focus-visible:outline-accent"
+                  >
                     {dictionary.nav.login}
                   </Link>
                   <Link
                     href="/register"
-                    className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-700"
+                    className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent"
                   >
                     {dictionary.nav.register}
                   </Link>
@@ -90,25 +113,41 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-16">{children}</main>
+        <main className="mx-auto w-full max-w-wrap flex-1 px-(--wrap-pad) py-16">{children}</main>
 
-        <footer className="border-t border-neutral-200">
-          <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 px-6 py-8 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="border-t border-subtle bg-canvas">
+          <div className="mx-auto flex w-full max-w-wrap flex-col gap-3 px-(--wrap-pad) py-8 text-caption text-secondary md:flex-row md:items-center md:justify-between">
             <p>{dictionary.footer.rights}</p>
-            <nav className="flex items-center gap-6">
-              <Link href="/tools" className="hover:text-neutral-900">
+            {/* flex-wrap — на 360 px пять ссылок в одну строку не влезают. */}
+            <nav className="flex flex-wrap items-center gap-6">
+              <Link
+                href="/tools"
+                className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"
+              >
                 {dictionary.footer.tools}
               </Link>
-              <Link href="/faq" className="hover:text-neutral-900">
+              <Link
+                href="/faq"
+                className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"
+              >
                 {dictionary.footer.faq}
               </Link>
-              <Link href="/referral" className="hover:text-neutral-900">
+              <Link
+                href="/referral"
+                className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"
+              >
                 {dictionary.footer.referral}
               </Link>
-              <Link href="/terms" className="hover:text-neutral-900">
+              <Link
+                href="/terms"
+                className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"
+              >
                 {dictionary.footer.terms}
               </Link>
-              <Link href="/privacy" className="hover:text-neutral-900">
+              <Link
+                href="/privacy"
+                className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"
+              >
                 {dictionary.footer.privacy}
               </Link>
             </nav>

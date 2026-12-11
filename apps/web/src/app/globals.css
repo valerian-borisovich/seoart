@@ -1,11 +1,181 @@
 @import "tailwindcss";
 
-/* Светлая тема: тёмный вариант экрана завозим отдельно, когда дойдём до него. */
-:root {
-  color-scheme: light;
+/* Тема дизайн-системы (docs/design/design-system.md, §8.1). Единственный источник
+   токенов: здесь цвет, гарнитуры, кегли, радиусы, тени, контейнер и гуттер.
+   Дефолтная палитра Tailwind сознательно не очищается (`--color-*: initial`
+   не применяется): админка apps/web/src/app/admin/** остаётся на нейтральной
+   шкале по умолчанию. */
+@theme {
+  /* цвет: поверхности */
+  --color-canvas: #FAFAF9;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #FFFFFF;
+  --color-surface-hover: #FCFCFB;
+  --color-surface-sunken: #F5F5F4;
+  --color-surface-key: #F7F8FE;
+  /* цвет: границы */
+  --color-subtle: #E7E5E4;          /* border-subtle */
+  --color-strong: #D6D3D1;          /* border-strong */
+  --color-field: #8B857E;           /* border-field */
+  /* цвет: текст */
+  --color-primary: #0A0A0A;         /* text-primary */
+  --color-secondary: #57534E;       /* text-secondary */
+  --color-tertiary: #78716C;        /* text-tertiary */
+  --color-disabled: #A8A29E;        /* text-disabled */
+  /* цвет: акцент */
+  --color-accent: #1D4ED8;
+  --color-accent-hover: #1E40AF;
+  --color-accent-active: #1E3A8A;
+  --color-accent-contrast: #FFFFFF;
+  --color-accent-tint: #F7F8FE;
+  --color-accent-tint-border: #C7D2FE;
+  /* цвет: статусы */
+  --color-danger: #B42318;
+  --color-danger-hover: #9A1F14;
+  --color-danger-bg: #FEF2F2;
+  --color-danger-border: #FECACA;
+  --color-success: #166534;
+  --color-success-bg: #F0FDF4;
+  --color-success-border: #BBF7D0;
+  --color-warning: #92400E;
+  --color-warning-bg: #FFFBEB;
+  --color-warning-border: #FDE68A;
+  /* цвет: инверсная полоса */
+  --color-band: #0A0A0A;
+  --color-band-hairline: #2E2C2A;
+  --color-band-foreground: #FAFAF9;
+  --color-band-muted: #A8A29E;
+
+  /* гарнитуры */
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* кегли: базовый шаг и всё, что через clamp */
+  --text-display: clamp(2.375rem, 8.5vw, 6.75rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.04em;
+  --text-display--font-weight: 620;
+  --text-display-alt: clamp(2.25rem, 5.5vw, 4rem);
+  --text-display-alt--line-height: 1;
+  --text-display-alt--letter-spacing: -0.035em;
+  --text-display-alt--font-weight: 620;
+  --text-metric: clamp(2.5rem, 5vw, 3.75rem);
+  --text-metric--line-height: 1;
+  --text-metric--letter-spacing: -0.04em;
+  --text-metric--font-weight: 500;
+  --text-headline: clamp(1.75rem, 3.4vw, 2.5rem);
+  --text-headline--line-height: 1.1;
+  --text-headline--letter-spacing: -0.025em;
+  --text-headline--font-weight: 600;
+
+  /* кегли: фиксированные шаги */
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 600;
+  --text-lead-title: 1.75rem;
+  --text-lead-title--line-height: 1.2;
+  --text-lead-title--letter-spacing: -0.03em;
+  --text-lead-title--font-weight: 600;
+  --text-subhead: 1.5rem;
+  --text-subhead--line-height: 1.25;
+  --text-subhead--letter-spacing: -0.02em;
+  --text-subhead--font-weight: 600;
+  --text-lede: 1.1875rem;
+  --text-lede--line-height: 1.6;
+  --text-lede--letter-spacing: -0.01em;
+  --text-item-lead: 1.0625rem;
+  --text-item-lead--line-height: 1.6;
+  --text-body: 1rem;
+  --text-body--line-height: 1.65;
+  --text-body--letter-spacing: -0.005em;
+  --text-item-title: 1.125rem;
+  --text-item-title--line-height: 1.35;
+  --text-item-title--letter-spacing: -0.015em;
+  --text-item-title--font-weight: 600;
+  --text-item-body: 0.9375rem;
+  --text-item-body--line-height: 1.6;
+  --text-item-body--letter-spacing: -0.005em;
+  --text-control: 0.9375rem;
+  --text-control--line-height: 1;
+  --text-control--font-weight: 500;
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.55;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.5;
+  --text-meta--letter-spacing: 0.08em;
+  --text-meta-tight: 0.75rem;
+  --text-meta-tight--line-height: 1.5;
+  --text-meta-tight--letter-spacing: 0.12em;
+  --text-meta-xs: 0.6875rem;
+  --text-meta-xs--line-height: 1.4;
+  --text-meta-xs--letter-spacing: 0.08em;
+  --text-meta-xs--font-weight: 500;
+
+  /* радиусы */
+  --radius-card: 3px;
+  --radius-field: 3px;
+  --radius-marker: 2px;
+
+  /* тени */
+  --shadow-lift: 0 1px 0 rgb(10 10 10 / 0.03), 0 24px 48px -36px rgb(10 10 10 / 0.3);
+  --shadow-overlay: 0 24px 48px -12px rgb(10 10 10 / 0.18), 0 8px 16px -12px rgb(10 10 10 / 0.1);
+
+  /* контейнер и гуттер */
+  --container-wrap: 1240px;
+  --spacing-gutter: 2.5rem;
+
+  /* точки перелома: используем md / lg / 2xl, sm не трогаем */
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-2xl: 90rem;
 }
 
-body {
-  background-color: #ffffff;
-  color: #171717;
+/* Вертикальный ритм секций: desktop / mobile. Применяется через
+   mt-(--section-…), потому что clamp() и отрицательные величины
+   удобнее держать как переменные. */
+:root {
+  --wrap-pad: clamp(1.125rem, 4vw, 3.5rem);      /* 18px … 56px */
+  --measure: 62ch;
+  --rail: 4.5rem;                                  /* 72px, на md — 3.25rem */
+  --section-stats: -6rem;   --section-stats-sm: -2rem;
+  --section-how: 12rem;     --section-how-sm: 4.5rem;
+  --section-run: 6rem;      --section-run-sm: 3rem;
+  --section-integrations: 13rem; --section-integrations-sm: 5rem;
+  --section-languages: 6rem; --section-languages-sm: 3rem;
+  --section-examples: 12rem;  --section-examples-sm: 4.5rem;
+  --section-faq: 5rem;      --section-faq-sm: 2.5rem;
+  --section-final: 16rem;   --section-final-sm: 6rem;
+}
+
+/* Полоса от края до края экрана (инверсная секция финального CTA).
+   `<main>` уже даёт контейнер max-w-wrap с px-(--wrap-pad), поэтому секция
+   выезжает за него на половину разницы «вьюпорт − контейнер», а контент внутри
+   полосы выравнивается контейнером заново. */
+@utility bleed {
+  margin-inline: calc((100% - 100vw) / 2);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+    /* 100vw в bleed включает ширину вертикального скроллбара, поэтому полоса
+       выступает за видимый край на эти пиксели. clip нужен на обоих: только на
+       html страница всё равно сдвигалась вбок на 8 px (проверено — scrollX
+       становился 8), только на body — тоже; вместе дают scrollWidth = clientWidth. */
+    overflow-x: clip;
+  }
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
+    overflow-x: clip;
+  }
+  /* Кольцо фокуса по §6.1: 2 px акцентом со смещением 3 px. Радиус не задаём —
+     outline сам повторяет радиус элемента. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
 }

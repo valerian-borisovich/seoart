@@ -222,6 +222,29 @@ export function latestPublicCards(
 }
 
 /**
+ * Карточки с одинаковым slug -> одна, первая по свежести; порядок сохраняется.
+ *
+ * Slug уникален только внутри проекта (`articles_project_id_slug_key` в
+ * packages/db/src/schema/articles.ts): две статьи из разных проектов могут
+ * лежать по одному адресу. Страница `/blog/[slug]` (`fetchPublicArticleBySlug`)
+ * отдаёт первую по свежести статью с этим адресом, поэтому вторая карточка с
+ * тем же слагом ведёт ровно в ту же статью — на витрине ей места нет. Заодно
+ * после дедупликации `key={card.slug}` в списках снова честно уникален.
+ */
+export function dedupeCardsBySlug(cards: PublicArticleCard[]): PublicArticleCard[] {
+  const seen = new Set<string>();
+  const unique: PublicArticleCard[] = [];
+  for (const card of cards) {
+    if (seen.has(card.slug)) {
+      continue;
+    }
+    seen.add(card.slug);
+    unique.push(card);
+  }
+  return unique;
+}
+
+/**
  * `?page=` и `?limit=` списка.
  *
  * Мусор в URL — не ошибка пользователя, а повод показать первую страницу:

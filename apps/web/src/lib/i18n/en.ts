@@ -49,6 +49,18 @@ export const en = {
       'Give the agent one URL. It studies your site, decides which topics deserve an article and writes them — you take the finished text through the API.',
     /** Кнопка «в кабинет» для авторизованного: вместо Login/Register. */
     openDashboard: 'Open dashboard',
+    /**
+     * Строка спецификации под главной кнопкой hero: три пары «число + подпись».
+     * Значения — проверяемые свойства продукта: один URL в форме добавления
+     * сайта, восемь шагов `PIPELINE_STEPS`, один кредит за готовую статью.
+     */
+    specs: {
+      items: [
+        { value: '1', label: 'URL' },
+        { value: '8', label: 'steps' },
+        { value: '1', label: 'credit' },
+      ],
+    },
     howItWorksHeading: 'How it works',
     steps: [
       {

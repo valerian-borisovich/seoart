@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<!--
+SEOArt · макет лендинга A — «Светлый инженерный»
+
+ПАЛИТРА
+  --bg               #FAFAF9  фон страницы (почти белый)
+  --surface          #FFFFFF  поверхность карточек и панелей
+  --ink              #0A0A0A  основной текст (почти чёрный)
+  --muted            #57534E  вторичный текст, контраст 7.3:1 на --bg
+  --accent           #1D4ED8  единственный акцент: электрик-синий, 6.1:1 на --bg
+  --accent-ink       #FFFFFF  текст на акценте, 6.4:1
+  --hairline         #E7E5E4  все рамки и разделители, 1px
+  --hairline-strong  #D6D3D1  разделители плотных сеток, 1px
+  --band             #0A0A0A  инверсная полоса финального CTA
+  --band-hairline    #2E2C2A  hairline внутри инверсной полосы
+
+ТИПОГРАФИКА (две семьи)
+  --font-sans  ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif
+  --font-mono  ui-monospace, "SF Mono", Menlo, Consolas, monospace  (номера секций, мета)
+  Шкала кеглей:
+    дисплей      clamp(3.25rem, 8.5vw, 6.75rem) = 52…108px, lh .95, ls -.04em
+    h2 секции    clamp(1.75rem, 3.4vw, 2.5rem)  = 28…40px, lh 1.1, ls -.025em
+    h3           1.125rem, у ведущей карточки 1.75rem
+    lede         1.1875rem / lh 1.6
+    текст        1rem / lh 1.65
+    лейбл, мета  .75rem, mono, ls .08em
+  Мера текста: max-width 62ch = 66–69 знаков кириллицей в строке (плотные
+  ячейки справочника CMS нарочно уже — это не наборный текст).
+
+ФОРМЫ
+  --radius        3px — почти прямоугольник (кнопки, карточки)
+  --shadow-lift   0 1px 0 rgba(10,10,10,.03), 0 24px 48px -36px rgba(10,10,10,.30)
+                  тень одна-единственная: у панели статистики, она лежит поверх hero
+
+РИТМ (margin-top секции: десктоп → мобильный)
+  статистика  -6rem наезд на hero  → -2rem
+  как работает 12rem               → 4.5rem
+  прогон        6rem               → 3rem
+  интеграции   13rem               → 5rem
+  языки         6rem               → 3rem
+  примеры      12rem               → 4.5rem
+  faq           5rem               → 2.5rem
+  финал        16rem               → 6rem
+
+СОСТОЯНИЯ
+  hover  --btn-hover вместо --ink, подъём translateY(-1px), подчёркивание ссылок,
+         в «журнале» прогона строка получает подсветку фона
+  focus-visible  outline 2px solid var(--accent), offset 3px (в инверсной полосе — #FFFFFF)
+
+ДИЗАЙН-ПРАВИЛА, СОБЛЮДЁННЫЕ ЗДЕСЬ
+  1) контраст размеров: дисплей до 108px против текста 16px;
+  2) неравномерный ритм: 5rem / 6rem / 12rem / 13rem / 16rem между секциями;
+  3) ограниченная палитра: фон + текст + один акцент + два hairline-оттенка;
+  4) две гарнитуры: системный sans и системный mono;
+  5) живые состояния: hover и focus-visible видны на всех интерактивных элементах;
+  6) слоистость: белая панель статистики с единственной тенью наезжает на hero;
+  7) мера текста 66ch, выравнивание по левому краю, никаких центрированных цитат.
+
+Плейсхолдер: число «63» в полосе статистики — на странице подставляется реальное
+количество готовых статей из базы, в макете оно фиктивное.
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SEOArt — вариант A «Светлый инженерный»</title>
+<style>
+:root {
+  --bg: #FAFAF9;
+  --surface: #FFFFFF;
+  --ink: #0A0A0A;
+  --muted: #57534E;
+  --accent: #1D4ED8;
+  --accent-ink: #FFFFFF;
+  --hairline: #E7E5E4;
+  --hairline-strong: #D6D3D1;
+  --band: #0A0A0A;
+  --band-hairline: #2E2C2A;
+  --btn-hover: #262523;
+  --radius: 3px;
+  --shadow-lift: 0 1px 0 rgba(10,10,10,.03), 0 24px 48px -36px rgba(10,10,10,.30);
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --wrap: 1240px;
+  --pad: clamp(1.125rem, 4vw, 3.5rem);
+  --measure: 62ch;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.65;
+  letter-spacing: -.005em;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3, p, dl, dd, dt, ol, ul, figure { margin: 0; }
+ol, ul { list-style: none; padding: 0; }
+a { color: inherit; }
+
+.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--pad); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 1px; }
+
+.idx {
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  letter-spacing: .12em;
+  color: var(--muted);
+}
+
+.arrow { font-family: var(--font-mono); transition: transform .18s ease; }
+a:hover .arrow { transform: translateX(3px); }
+
+/* ---------- кнопки ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .65em;
+  padding: .9em 1.35em;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: .9375rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color .18s ease, border-color .18s ease, transform .18s ease, color .18s ease;
+}
+.btn-accent { background: var(--accent); color: var(--accent-ink); }
+.btn-accent:hover { background: #1E40AF; transform: translateY(-1px); }
+.btn-ghost { border-color: var(--hairline-strong); background: var(--surface); color: var(--ink); }
+.btn-ghost:hover { border-color: var(--ink); transform: translateY(-1px); }
+.btn-lg { padding: 1.1em 1.7em; font-size: 1rem; }
+
+.link-quiet { font-size: .9375rem; color: var(--muted); text-decoration: none; }
+.link-quiet:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------- шапка ---------- */
+.site-head { border-bottom: 1px solid var(--hairline); background: var(--bg); }
+.head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .85rem 2rem;
+  padding-block: 1.1rem;
+}
+.logo { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.02em; text-decoration: none; }
+.logo em { font-family: var(--font-mono); font-style: normal; color: var(--accent); }
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1.5rem; margin-inline-start: auto; }
+.nav a {
+  position: relative;
+  padding-block: .3rem;
+  font-size: .875rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+.nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .2s ease;
+}
+.nav a:hover { color: var(--ink); }
+.nav a:hover::after { transform: scaleX(1); }
+.head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.locale { display: flex; align-items: center; gap: .25rem; border: 1px solid var(--hairline); border-radius: var(--radius); padding: 2px; }
+.locale button {
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  padding: .3em .55em;
+  font-family: var(--font-mono);
+  font-size: .6875rem;
+  letter-spacing: .08em;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color .18s ease, color .18s ease;
+}
+.locale button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.locale button:hover { color: var(--ink); }
+.locale button[aria-pressed="true"]:hover { color: var(--surface); }
+
+/* ---------- ритм секций: намеренно неравномерный ---------- */
+.main > :where(section) { margin-top: 12rem; }
+.main > :where(section:first-child) { margin-top: 0; }
+.s-stats { margin-top: -6rem; }
+.s-how { margin-top: 12rem; }
+.s-run { margin-top: 6rem; }
+.s-integrations { margin-top: 13rem; }
+.s-languages { margin-top: 6rem; }
+.s-examples { margin-top: 12rem; }
+.s-faq { margin-top: 5rem; }
+.s-final { margin-top: 16rem; }
+
+.sec-head {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  column-gap: 2.5rem;
+  align-items: baseline;
+  margin-bottom: 3rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--ink);
+}
+.sec-head h2 {
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+}
+.sec-note {
+  max-width: var(--measure);
+  color: var(--muted);
+  margin: -1.25rem 0 3rem 7rem;
+}
+
+/* ---------- hero ---------- */
+.hero { padding-top: clamp(3.5rem, 9vw, 8rem); padding-bottom: 9rem; }
+.hero-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 2.5rem; }
+.hero h1 {
+  grid-column: 1 / span 10;
+  font-size: clamp(3.25rem, 8.5vw, 6.75rem);
+  font-weight: 620;
+  line-height: .95;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.hero .lede {
+  grid-column: 1 / span 8;
+  margin-top: 2.25rem;
+  max-width: var(--measure);
+  font-size: 1.1875rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.hero-cta { grid-column: 1 / span 7; margin-top: 2.5rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.spec-line {
+  grid-column: 1 / -1;
+  margin-top: 4.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+.spec-line b { color: var(--ink); font-weight: 500; }
+.spec-line span + span::before { content: "·"; margin-inline: .9em; color: var(--hairline-strong); }
+
+/* ---------- статистика: белая панель с единственной тенью поверх hero ---------- */
+.stats-panel {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+  gap: 1px;
+  background: var(--hairline);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+  position: relative;
+  z-index: 1;
+}
+.stat { background: var(--surface); padding: clamp(1.5rem, 2.5vw, 2.25rem); display: flex; flex-direction: column; gap: .9rem; }
+.stat dt {
+  font-family: var(--font-mono);
+  font-size: clamp(2.5rem, 5vw, 3.75rem);
+  line-height: 1;
+  letter-spacing: -.04em;
+  font-weight: 500;
+}
+.stat dd { color: var(--muted); font-size: .9375rem; line-height: 1.6; }
+.stat-key dd { color: var(--ink); }
+.stat-key dt { color: var(--accent); }
+
+/* ---------- как это работает ---------- */
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); }
+.step {
+  border-top: 1px solid var(--hairline-strong);
+  padding-block: 2rem 2.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+}
+.step h3 { font-size: 1.125rem; font-weight: 600; letter-spacing: -.015em; }
+.step p { color: var(--muted); font-size: .9375rem; max-width: var(--measure); }
+.step-1 { border-top-color: var(--accent); }
+
+/* ---------- журнал прогона: строки, а не одинаковые карточки ---------- */
+.ledger { border-bottom: 1px solid var(--hairline); }
+.lrow {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  column-gap: 2.5rem;
+  padding: 2.1rem 0;
+  border-top: 1px solid var(--hairline);
+  transition: background-color .18s ease;
+}
+.lrow:hover { background: var(--surface); }
+.lrow h3 { font-size: 1.125rem; font-weight: 600; letter-spacing: -.015em; }
+.lrow p { grid-column: 2; margin-top: .75rem; color: var(--muted); font-size: .9375rem; max-width: var(--measure); }
+.lrow-lead { padding-block: 2.75rem; }
+.lrow-lead .idx { color: var(--accent); }
+.lrow-lead h3 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -.03em; }
+.lrow-lead p { font-size: 1.0625rem; }
+
+/* ---------- интеграции: плотная сетка с hairline-швами ---------- */
+.igrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--hairline);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.ig { background: var(--surface); padding: 1.5rem 1.6rem; display: flex; flex-direction: column; gap: .6rem; transition: background-color .18s ease; }
+.ig:hover { background: #FCFCFB; }
+.ig h3 { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+.ig p { color: var(--muted); font-size: .875rem; line-height: 1.55; }
+.ig-key { background: #F7F8FE; box-shadow: inset 0 2px 0 var(--accent); }
+.ig-key h3 { color: var(--accent); }
+.footnote { margin-top: 1.5rem; max-width: var(--measure); color: var(--muted); font-size: .875rem; }
+
+/* ---------- языки ---------- */
+.lang-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+.lang-intro { color: var(--muted); max-width: var(--measure); }
+.lang-list { display: grid; gap: 1px; background: var(--hairline); border-block: 1px solid var(--hairline); }
+.lang { background: var(--bg); padding: 1.5rem .25rem; display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: 1.5rem; }
+.lang h3 { font-family: var(--font-mono); font-size: .8125rem; letter-spacing: .08em; font-weight: 500; padding-top: .25rem; }
+.lang p { color: var(--muted); font-size: .9375rem; max-width: var(--measure); }
+
+/* ---------- примеры статей ---------- */
+.ex-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+.ex-aside { display: flex; flex-direction: column; gap: 1.75rem; }
+.ex-list { display: grid; gap: 0; border-top: 1px solid var(--hairline); }
+.ex { padding: 1.75rem 0; border-bottom: 1px solid var(--hairline); display: flex; flex-direction: column; gap: .6rem; }
+.ex a { text-decoration: none; font-weight: 600; letter-spacing: -.015em; }
+.ex a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
+.ex-1 a { font-size: 1.5rem; line-height: 1.25; }
+.ex-2 a, .ex-3 a { font-size: 1.125rem; }
+.ex-meta { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .06em; color: var(--muted); }
+.ex-note { font-size: 1rem; line-height: 1.65; color: var(--muted); max-width: var(--measure); }
+.sec-head-sm { margin-bottom: 0; border-top-color: var(--hairline-strong); }
+.ex-links { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+/* ---------- заголовок полосы статистики (узлы без обычной шапки секции) ---------- */
+.band-head {
+  margin-bottom: 1.25rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.idx-block { display: block; grid-column: 1 / -1; margin-bottom: 2.5rem; }
+
+/* ---------- подводка к FAQ ---------- */
+.faq-panel {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  column-gap: 2.5rem;
+}
+.faq-body { display: flex; flex-direction: column; gap: 1.25rem; align-items: flex-start; }
+.faq-body h2 { font-size: clamp(1.75rem, 3.4vw, 2.5rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.1; }
+.faq-body p { color: var(--muted); max-width: var(--measure); }
+.topics { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-family: var(--font-mono); font-size: .75rem; letter-spacing: .06em; color: var(--muted); }
+.topics li::before { content: "—"; margin-inline-end: .7em; color: var(--hairline-strong); }
+
+/* ---------- финальный CTA: инверсная полоса ---------- */
+.s-final { padding-block: clamp(3.5rem, 7vw, 6.5rem); background: var(--band); color: #FAFAF9; }
+.final-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 2.5rem; align-items: end; }
+.final-grid h2 {
+  grid-column: 1 / span 7;
+  font-size: clamp(2.25rem, 5.5vw, 4rem);
+  font-weight: 620;
+  line-height: 1;
+  letter-spacing: -.035em;
+}
+.final-grid p { grid-column: 1 / span 9; color: #A8A29E; max-width: var(--measure); }
+.final-actions { grid-column: 1 / -1; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--band-hairline); display: flex; flex-wrap: wrap; gap: 1rem; }
+.s-final :focus-visible { outline-color: #FFFFFF; }
+.btn-onband { border-color: var(--band-hairline); background: transparent; color: #FAFAF9; }
+.btn-onband:hover { border-color: #FAFAF9; transform: translateY(-1px); }
+.idx-onband { color: #78716C; }
+
+/* ---------- подвал ---------- */
+.site-foot { border-top: 1px solid var(--hairline); padding-block: 2.25rem; }
+.foot-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+.foot-row p { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .04em; color: var(--muted); }
+.foot-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.foot-nav a { font-size: .875rem; color: var(--muted); text-decoration: none; }
+.foot-nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------- анимации: только transform/opacity ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @supports (animation-timeline: view()) {
+    .lrow, .ig, .step, .ex { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 32%; }
+  }
+}
+
+/* ---------- адаптив: 360px без горизонтального скролла ---------- */
+@media (max-width: 1000px) {
+  .hero-grid { column-gap: 1.5rem; }
+  .stats-panel, .igrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps { gap: 0; }
+  .lrow { grid-template-columns: 3.25rem minmax(0, 1fr); row-gap: .75rem; }
+  .lrow p { grid-column: 2; }
+  .lang-grid, .ex-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero h1 { grid-column: 1 / -1; }
+  .hero .lede, .hero-cta { grid-column: 1 / -1; }
+  .final-grid h2, .final-grid p { grid-column: 1 / -1; }
+  .final-grid p { margin-top: 1.5rem; }
+}
+
+@media (max-width: 640px) {
+  .main > :where(section) { margin-top: 4.5rem; }
+  .s-stats { margin-top: -2rem; }
+  .s-final { margin-top: 6rem; }
+  .hero { padding-bottom: 4.5rem; }
+  .sec-head, .faq-panel { grid-template-columns: minmax(0, 1fr); row-gap: .75rem; }
+  .sec-note { margin-inline: 0; }
+  .stats-panel, .igrid { grid-template-columns: minmax(0, 1fr); }
+  .lang { grid-template-columns: minmax(0, 1fr); row-gap: .35rem; }
+  .hero-grid, .final-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero-grid > *, .final-grid > * { grid-column: 1 / -1; }
+  .head-row { gap: .75rem 1rem; }
+  .nav { margin-inline-start: 0; order: 3; width: 100%; padding-top: .75rem; border-top: 1px solid var(--hairline); }
+  .head-actions { margin-inline-start: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="logo" href="#">SEO<em>Art</em></a>
+    <nav class="nav" aria-label="Основная навигация">
+      <a href="#">Тарифы</a>
+      <a href="#">Блог</a>
+      <a href="#">Новости</a>
+      <a href="#">FAQ</a>
+      <a href="#">Инструменты</a>
+      <a href="#">Рефералы</a>
+    </nav>
+    <div class="head-actions">
+      <div class="locale" role="group" aria-label="Язык">
+        <button type="button" aria-pressed="true">RU</button>
+        <button type="button" aria-pressed="false">EN</button>
+      </div>
+      <a class="link-quiet" href="#">Войти</a>
+      <a class="btn btn-accent" href="#">Создать аккаунт</a>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <h1>Ваш SEO-блог работает сам</h1>
+      <p class="lede">Дайте агенту один URL. Он изучит сайт, решит, какие темы заслуживают статьи, и напишет их — готовый текст вы забираете через API.</p>
+      <div class="hero-cta">
+        <a class="btn btn-accent btn-lg" href="#">Создать аккаунт <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+      <p class="spec-line"><span><b>1</b> URL</span><span><b>8</b> шагов</span><span><b>1</b> кредит</span></p>
+    </div>
+  </section>
+
+  <section class="s-stats" aria-labelledby="h-stats">
+    <div class="wrap">
+      <h2 id="h-stats" class="band-head"><span class="idx">01 /</span> За что вы платите</h2>
+      <dl class="stats-panel">
+        <div class="stat">
+          <dt>1</dt>
+          <dd>URL вместо брифа: агент сам читает сайт</dd>
+        </div>
+        <div class="stat">
+          <dt>8</dt>
+          <dd>шагов на статью — обход, ресёрч, план, текст, фактчек, ссылки, обложка, мета</dd>
+        </div>
+        <div class="stat">
+          <dt>1</dt>
+          <dd>кредит за готовую статью, при сбое он возвращается</dd>
+        </div>
+        <div class="stat stat-key">
+          <dt>63</dt>
+          <dd>готовых статей нашего агента, которые можно прочитать прямо здесь</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="s-how" aria-labelledby="h-how">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="idx">02</span>
+        <h2 id="h-how">Как это работает</h2>
+      </div>
+      <ol class="steps">
+        <li class="step step-1">
+          <h3>1. Обход сайта</h3>
+          <p>Агент проходит по вашим страницам, понимает, что вы предлагаете, какими словами пользуетесь и где не хватает контента.</p>
+        </li>
+        <li class="step">
+          <h3>2. Контент-план</h3>
+          <p>Идеи и ключевые слова складываются в упорядоченный план: какая статья закрывает какой вопрос и в каком порядке её публиковать.</p>
+        </li>
+        <li class="step">
+          <h3>3. Статьи через API</h3>
+          <p>Готовые статьи приходят со слагом, заголовками, таблицами и перелинковкой. Забирайте их по REST и публикуйте где удобно.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="s-run" aria-labelledby="h-run">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="idx">03</span>
+        <h2 id="h-run">Что агент делает на каждом прогоне</h2>
+      </div>
+      <p class="sec-note">Одна генерация — это восемь осознанных шагов, а не один промпт. После каждого шага остаётся артефакт, который видно в кабинете.</p>
+      <div class="ledger">
+        <article class="lrow lrow-lead">
+          <span class="idx" aria-hidden="true">01</span>
+          <h3>Сначала ресёрч, потом текст</h3>
+          <p>Обход читает ваши настоящие страницы, а ресёрч добавляет вопросы, которые люди действительно ищут. Темы получаются из этого смешения, а не из таблицы ключевиков, которую вы вставите.</p>
+        </article>
+        <article class="lrow">
+          <span class="idx" aria-hidden="true">02</span>
+          <h3>Упорядоченный план</h3>
+          <p>В каждой идее записано, какой вопрос она закрывает, и её место в очереди: следующая статья опирается на уже опубликованные, а не повторяет их.</p>
+        </article>
+        <article class="lrow">
+          <span class="idx" aria-hidden="true">03</span>
+          <h3>Отдельный фактчек</h3>
+          <p>После черновика отдельный проход перечитывает текст: неподтверждённые утверждения переписываются, а ссылки остаются только на те адреса, которые агент реально загружал. Выжившее складывается в блок «Источники».</p>
+        </article>
+        <article class="lrow">
+          <span class="idx" aria-hidden="true">04</span>
+          <h3>Внутренние ссылки</h3>
+          <p>Отдельный шаг вставляет в текст ссылки на страницы, которые нашёл обход вашего сайта, пропускает саму статью и ограничивает число ссылок в одном тексте.</p>
+        </article>
+        <article class="lrow">
+          <span class="idx" aria-hidden="true">05</span>
+          <h3>Текст, готовый к рендеру</h3>
+          <p>Вы получаете markdown и HTML с заголовками, таблицами и списками, плюс meta title, meta description и время чтения. Обложка генерируется, когда генерация картинок включена.</p>
+        </article>
+        <article class="lrow">
+          <span class="idx" aria-hidden="true">06</span>
+          <h3>Отдача по API</h3>
+          <p>Создайте ключ в настройках, вызовите эндпоинт статей и забирайте JSON. Ключ показывается один раз, помнит, когда им пользовались в последний раз, и отзывается в один клик.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="s-integrations" aria-labelledby="h-int">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="idx">04</span>
+        <h2 id="h-int">Куда попадают статьи</h2>
+      </div>
+      <p class="sec-note">Пайплайн всегда отдаёт текст одним и тем же способом; публикация в конкретную систему — это адаптер поверх него.</p>
+      <ul class="igrid">
+        <li class="ig ig-key">
+          <h3>Любой сайт — REST API</h3>
+          <p>Работает уже сегодня. Забирайте список или одну статью по слагу с API-ключом и публикуйте где удобно.</p>
+        </li>
+        <li class="ig">
+          <h3>WordPress</h3>
+          <p>Планируемый адаптер: публикация статьи со слагом, метами и обложкой.</p>
+        </li>
+        <li class="ig">
+          <h3>Ghost</h3>
+          <p>Планируемый адаптер: публикация прямо в коллекцию Ghost.</p>
+        </li>
+        <li class="ig">
+          <h3>Webflow</h3>
+          <p>Планируемый адаптер: запись в элементы вашей CMS-коллекции.</p>
+        </li>
+        <li class="ig">
+          <h3>Shopify</h3>
+          <p>Планируемый адаптер: записи блога магазина Shopify.</p>
+        </li>
+        <li class="ig">
+          <h3>Notion</h3>
+          <p>Планируемый адаптер: страницы и базы как место для черновиков.</p>
+        </li>
+        <li class="ig">
+          <h3>HubSpot</h3>
+          <p>Планируемый адаптер: записи блога в HubSpot CMS.</p>
+        </li>
+        <li class="ig">
+          <h3>Framer</h3>
+          <p>Планируемый адаптер: опубликованные страницы блога Framer.</p>
+        </li>
+        <li class="ig">
+          <h3>Wix</h3>
+          <p>Планируемый адаптер: записи блога через content API Wix.</p>
+        </li>
+      </ul>
+      <p class="footnote">Пока адаптера под вашу CMS нет, в ответе API уже есть всё, что нужно редактору: слаг, заголовок, meta title и description, HTML, markdown и дата публикации.</p>
+    </div>
+  </section>
+
+  <section class="s-languages" aria-labelledby="h-lang">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="idx">05</span>
+        <h2 id="h-lang">Языки</h2>
+      </div>
+      <div class="lang-grid">
+        <p class="lang-intro">Язык контента вы выбираете при добавлении сайта, и весь пайплайн пишет на нём. Интерфейс переключается одной кнопкой в шапке и запоминает выбор.</p>
+        <div>
+          <div class="lang-list">
+            <div class="lang">
+              <h3>Английский</h3>
+              <p>Заголовки, таблицы, источники и meta description на английском.</p>
+            </div>
+            <div class="lang">
+              <h3>Русский</h3>
+              <p>Тот же пайплайн на русском, включая даты и подписи времени чтения на этом сайте.</p>
+            </div>
+          </div>
+          <p class="footnote">Новые языки контента в планах. Мы обещаем только те, которые работают сегодня, — лучше два доведенных, чем пятьдесят «примерно».</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s-examples" aria-labelledby="h-ex">
+    <div class="wrap ex-grid">
+      <div class="ex-aside">
+        <div class="sec-head sec-head-sm">
+          <span class="idx">06</span>
+          <h2 id="h-ex">Статьи, которые написал наш агент</h2>
+        </div>
+        <p class="ex-note">Этот блог работает на том же пайплайне, который мы продаём: тема из плана, черновик, фактчек, перелинковка и источники. Ни один текст здесь не написан руками для демо.</p>
+        <div class="ex-links">
+          <a class="btn btn-ghost" href="#">Читать блог <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#">Самое свежее</a>
+        </div>
+      </div>
+      <ol class="ex-list">
+        <li class="ex ex-1">
+          <a href="#">Как распределить ключевые слова по кластерам и не каннибализировать страницы</a>
+          <p class="ex-meta"><time datetime="2026-10-05">5 октября 2026</time> · 9 мин чтения</p>
+        </li>
+        <li class="ex ex-2">
+          <a href="#">Внутренняя перелинковка: какие ссылки действительно влияют на индексацию</a>
+          <p class="ex-meta"><time datetime="2026-09-28">28 сентября 2026</time> · 7 мин чтения</p>
+        </li>
+        <li class="ex ex-3">
+          <a href="#">Технический аудит поддомена: что проверять перед переездом</a>
+          <p class="ex-meta"><time datetime="2026-09-16">16 сентября 2026</time> · 11 мин чтения</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="s-faq" aria-labelledby="h-faq">
+    <div class="wrap">
+      <div class="faq-panel">
+        <span class="idx">07</span>
+        <div class="faq-body">
+          <h2 id="h-faq">Вопросы, которые нам задают</h2>
+          <p>Сколько агент делает сам, что вы одобряете перед публикацией, как списываются кредиты, на каких языках он пишет — и что мы ещё не сделали.</p>
+          <ul class="topics">
+            <li>Автономность и контроль</li>
+            <li>Кредиты и аккаунт</li>
+            <li>Публикация, API и CMS</li>
+          </ul>
+          <a class="btn btn-ghost" href="#">Открыть FAQ <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s-final" aria-labelledby="h-final">
+    <div class="wrap final-grid">
+      <span class="idx idx-onband idx-block">08</span>
+      <h2 id="h-final">Начните с одной статьи</h2>
+      <p>Один URL, один кредит, без карты: пробный прогон идёт по тому же пайплайну, что и платный, — от обхода сайта до ответа API.</p>
+      <div class="final-actions">
+        <a class="btn btn-accent btn-lg" href="#">Создать аккаунт <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-onband btn-lg" href="#">Посмотреть примеры</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-row">
+    <p>© 2026 SEOArt. Все права защищены.</p>
+    <nav class="foot-nav" aria-label="Дополнительная навигация">
+      <a href="#">Инструменты</a>
+      <a href="#">FAQ</a>
+      <a href="#">Рефералы</a>
+      <a href="#">Условия</a>
+      <a href="#">Конфиденциальность</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

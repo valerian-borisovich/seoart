@@ -5,6 +5,7 @@ import {
   MAX_LIST_LIMIT,
   NEWS_LIMIT,
   countPublicArticles,
+  dedupeCardsBySlug,
   formatPublicDate,
   formatReadingTime,
   isPublicStatus,
@@ -19,6 +20,7 @@ import {
   toPublicArticle,
   toPublicArticleCard,
   type DateFormatCopy,
+  type PublicArticleCard,
   type PublicArticleDbRow,
 } from './public-articles';
 
@@ -164,6 +166,49 @@ describe('sortPublicCards', () => {
     const before = cards.map((card) => card.slug);
     sortPublicCards(cards);
     expect(cards.map((card) => card.slug)).toEqual(before);
+  });
+});
+
+/** Карточка для тестов дедупликации: важны slug и узнаваемый заголовок. */
+function card(slug: string, title = `title-${slug}`): PublicArticleCard {
+  return {
+    slug,
+    title,
+    headline: title,
+    metaDescription: null,
+    publishedAt: '2026-11-23T00:00:00.000Z',
+    readingTime: 5,
+    image: null,
+  };
+}
+
+describe('dedupeCardsBySlug', () => {
+  it('дубли подряд схлопываются в первое вхождение', () => {
+    const first = card('a', 'первая');
+    const result = dedupeCardsBySlug([first, card('a', 'дубль'), card('b')]);
+    expect(result.map((item) => item.title)).toEqual(['первая', 'title-b']);
+    expect(result[0]).toBe(first);
+  });
+
+  it('дубли вразбивку схлопываются в первое вхождение, порядок остальных сохраняется', () => {
+    const a1 = card('a', 'a-первая');
+    const items = [a1, card('b'), card('c'), card('a', 'a-дубль'), card('b', 'b-дубль'), card('d')];
+    const result = dedupeCardsBySlug(items);
+    expect(result.map((item) => item.slug)).toEqual(['a', 'b', 'c', 'd']);
+    expect(result[0]).toBe(a1);
+    expect(result[1]?.title).toBe('title-b');
+  });
+
+  it('пустой массив и массив без дублей возвращаются без изменений содержимого', () => {
+    expect(dedupeCardsBySlug([])).toEqual([]);
+    const items = [card('a'), card('b'), card('c')];
+    expect(dedupeCardsBySlug(items)).toEqual(items);
+  });
+
+  it('не мутирует входной массив', () => {
+    const items = [card('a'), card('a'), card('b')];
+    dedupeCardsBySlug(items);
+    expect(items).toHaveLength(3);
   });
 });
 
