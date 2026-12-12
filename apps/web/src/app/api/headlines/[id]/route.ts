@@ -17,7 +17,7 @@
  *   404 { error }    — не найден / чужой
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { isUuid, parseUpdateHeadline, patchIsEmpty } from '@/lib/headlines';
 

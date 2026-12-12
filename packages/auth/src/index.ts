@@ -7,7 +7,7 @@
  */
 
 /** Тип подключения: ради него вызывающему не нужно импортировать весь пакет db. */
-export type { Db } from '@seobot/db';
+export type { Db } from '@seoart/db';
 
 export * from './login';
 export * from './notifications';

@@ -5,7 +5,7 @@
  * Тело PATCH: любое подмножество { postsPerWeek, preferredWeekday,
  * preferredHour, timezone, autoSchedule }. Отсутствующее поле не трогаем.
  *
- * Валидация — `parseScheduleSettings` из `@seobot/shared`;
+ * Валидация — `parseScheduleSettings` из `@seoart/shared`;
  * ошибка → 400 с кодом первого невалидного поля.
  * Чужой проект → 404 (как в profile-роуте).
  *
@@ -24,8 +24,8 @@ import {
   slotOrigin,
   slotPlanFrom,
   type ScheduleSettings,
-} from '@seobot/shared';
-import { getDb } from '@seobot/db';
+} from '@seoart/shared';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

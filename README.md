@@ -59,10 +59,10 @@ read -rs OPENROUTER_API_KEY && export OPENROUTER_API_KEY
 docker compose -f docker-compose.dev.yml up -d postgres redis mailpit web \
   && docker compose -f docker-compose.dev.yml stop worker scheduler \
   && docker compose -f docker-compose.dev.yml run -d --name seobot-worker \
-       -e OPENROUTER_API_KEY worker pnpm --filter @seobot/worker dev \
+       -e OPENROUTER_API_KEY worker pnpm --filter @seoart/worker dev \
   && docker compose -f docker-compose.dev.yml run -d --name seobot-scheduler \
        -e OPENROUTER_API_KEY -e SCHEDULER_TICK_MS=60000 \
-       scheduler pnpm --filter @seobot/worker scheduler
+       scheduler pnpm --filter @seoart/worker scheduler
 ```
 
 Три тонкости, без которых команда не работает так, как ожидается:

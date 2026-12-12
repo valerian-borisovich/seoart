@@ -304,7 +304,7 @@ export const ru: Dictionary = {
    *
    * Программа работает: код выдаётся при создании аккаунта, приглашение
    * считается по колонке `accounts.referred_by`, награда — константа
-   * `REFERRAL_BONUS_CREDITS` из `@seobot/auth`. Числа в тексты не вписываем:
+   * `REFERRAL_BONUS_CREDITS` из `@seoart/auth`. Числа в тексты не вписываем:
    * где сумма нужна, там стоит токен `{{bonus}}`, а его подставляет
    * `fillTemplate` в `lib/referral.ts`.
    */

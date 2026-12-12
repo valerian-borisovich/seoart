@@ -21,8 +21,8 @@
  * одном месте — в запросе `fetchLatestPublicArticleCards` ниже.
  */
 
-import { SLUG_MAX_LENGTH, SLUG_PATTERN } from '@seobot/shared';
-import { getDb, type Db } from '@seobot/db';
+import { SLUG_MAX_LENGTH, SLUG_PATTERN } from '@seoart/shared';
+import { getDb, type Db } from '@seoart/db';
 
 /** Статусы статьи, которые видит публичная витрина (те же, что у REST API). */
 export const PUBLIC_STATUSES = ['ready', 'published'] as const;
@@ -39,7 +39,7 @@ export const MAX_LIST_LIMIT = 50;
 /**
  * Строка `articles` с LEFT JOIN текущей версии — ровно то, что читает
  * postgres.js (snake_case). Тип локальный, как в `api/v1/articles/route.ts`:
- * `@seobot/web` не зависит от `drizzle-orm`, поэтому схему сюда не тянем.
+ * `@seoart/web` не зависит от `drizzle-orm`, поэтому схему сюда не тянем.
  */
 export type PublicArticleDbRow = {
   id: string;

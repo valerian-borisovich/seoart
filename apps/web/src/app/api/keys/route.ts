@@ -18,7 +18,7 @@
  *   401 { error }          — нет сессии
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { generateApiKey, isValidKeyName } from '@/lib/api-key-issue';
 

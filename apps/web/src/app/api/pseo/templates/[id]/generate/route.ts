@@ -8,7 +8,7 @@
  *   200 { created } · 401 · 404 · 500
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { isUuid } from '@/lib/admin-data';
 import { sqlOf } from '@/lib/billing';
 import { getCurrentActor } from '@/lib/session';

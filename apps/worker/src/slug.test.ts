@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SLUG_MAX_LENGTH, SLUG_PATTERN } from '@seobot/shared';
+import { SLUG_MAX_LENGTH, SLUG_PATTERN } from '@seoart/shared';
 
 import { articlePath, SLUG_FALLBACK, slugifyTitle, uniqueSlug } from './slug';
 

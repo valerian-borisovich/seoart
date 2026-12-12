@@ -8,8 +8,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { StepName } from '@seobot/agents';
-import { parseEnv, type Env, type EnvSource } from '@seobot/shared';
+import type { StepName } from '@seoart/agents';
+import { parseEnv, type Env, type EnvSource } from '@seoart/shared';
 
 import { buildPipelineDeps, fallbackModelChain, llmModelChoice, llmModelLabel } from './deps';
 

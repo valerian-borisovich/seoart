@@ -1,4 +1,4 @@
-import { listArticles } from '../../lib/seobot';
+import { listArticles } from '../../lib/seoart';
 
 // Период кэша страницы (ISR): 5 минут.
 export const revalidate = 300;

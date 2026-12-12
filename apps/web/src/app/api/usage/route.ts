@@ -27,7 +27,7 @@
  * 0 USD, и на экране должен быть 0, а не «≈» и не средняя по аккаунту.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { sqlOf } from '@/lib/billing';
 import { getCurrentActor } from '@/lib/session';
 import { fetchUsageReport, parseDaysParam, parseProjectParam } from '@/lib/usage';

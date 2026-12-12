@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getLocale } from '@/lib/i18n';
 import { getProfileCopy, type ProfileValues } from '@/lib/profile-copy';
 import { getScheduleCopy } from '@/lib/schedule-copy';

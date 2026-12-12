@@ -18,7 +18,7 @@
  *   422 { error: markdown_must_be_string | markdown_empty | markdown_too_long }
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { validateMarkdown } from '@/lib/editor-copy';
 import { getCurrentActor } from '@/lib/session';
 

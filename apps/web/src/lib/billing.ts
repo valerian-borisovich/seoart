@@ -6,7 +6,7 @@
  * для админки.
  *
  * Разделение ответственности (ADR 0005): правила «что сделать с событием» живут
- * в `@seobot/shared` (`decideBillingAction`), здесь только SQL — чтение планов,
+ * в `@seoart/shared` (`decideBillingAction`), здесь только SQL — чтение планов,
  * upsert подписки, начисление кредитов. Роуты лишь оркестрируют: приняли тело →
  * спросили провайдера → отдали результат.
  *
@@ -19,7 +19,7 @@
  * который подменяется заглушкой в тестах, поэтому запросы проверяются без БД.
  */
 
-import type { Db } from '@seobot/db';
+import type { Db } from '@seoart/db';
 import {
   BILLING_PROVIDER,
   createEventLedger,
@@ -32,7 +32,7 @@ import {
   type BillingWebhookEvent,
   type BudgetPolicy,
   type SubscriptionStatus,
-} from '@seobot/shared';
+} from '@seoart/shared';
 
 import {
   budgetPolicyOf,

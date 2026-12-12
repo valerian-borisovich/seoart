@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LLM_MAX_OUTPUT_TOKENS } from '@seobot/shared';
+import { LLM_MAX_OUTPUT_TOKENS } from '@seoart/shared';
 import { MIN_SECTION_WORDS, normalizeOutline, runOutline, rawOutlineSchema } from './outline';
 import { stubLlm } from '../testSupport';
 import type { PipelineDeps } from '../types';

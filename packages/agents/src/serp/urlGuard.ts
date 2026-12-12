@@ -14,7 +14,7 @@
  * (раздел 12 docs/design/mvp-design.md).
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 
 /** Максимальная длина URL: больше — это либо атака, либо ошибка генерации. */
 export const MAX_URL_LENGTH = 2048;

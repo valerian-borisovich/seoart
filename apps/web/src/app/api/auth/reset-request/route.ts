@@ -6,8 +6,8 @@
  * улыбнуться — это правило `requestPasswordReset`.
  */
 
-import { requestPasswordReset } from '@seobot/auth';
-import { getDb } from '@seobot/db';
+import { requestPasswordReset } from '@seoart/auth';
+import { getDb } from '@seoart/db';
 import type { NextRequest } from 'next/server';
 import { fail, ok, readFields } from '@/lib/auth-request';
 import { publicOrigin } from '@/lib/public-origin';

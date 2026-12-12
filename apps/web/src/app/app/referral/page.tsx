@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
-import { getDb } from '@seobot/db';
-import { getEnv } from '@seobot/shared';
+import { getDb } from '@seoart/db';
+import { getEnv } from '@seoart/shared';
 import { getDictionary } from '@/lib/i18n';
 import {
   buildReferralOverview,
@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * В отличие от витрины `/referral`, здесь настоящие данные аккаунта: его
  * персональный код, ссылка из него, список тех, кто по ней зарегистрировался,
  * и сумма заработанных бонусов. Начисления делает `registerAccount`
- * (`@seobot/auth`); страница ничего не пишет и только показывает.
+ * (`@seoart/auth`); страница ничего не пишет и только показывает.
  */
 export default async function ReferralDashboardPage(): Promise<React.ReactNode> {
   const actor = await requireActor();

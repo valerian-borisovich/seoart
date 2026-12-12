@@ -7,12 +7,12 @@
  */
 
 import { and, eq, gt } from 'drizzle-orm';
-import { accounts, sessions, users, type Db } from '@seobot/db';
-import { SESSION_TTL_DAYS } from '@seobot/shared';
+import { accounts, sessions, users, type Db } from '@seoart/db';
+import { SESSION_TTL_DAYS } from '@seoart/shared';
 import { generateToken, hashToken, hoursFromNow } from './tokens';
 
 /** Имя cookie, под которым сессионный токен отдаётся браузеру. */
-export const SESSION_COOKIE_NAME = 'seobot_session';
+export const SESSION_COOKIE_NAME = 'seoart_session';
 
 /** Человек: строка таблицы `users` вместе с паролем — пароль не отдаём наружу. */
 export type User = typeof users.$inferSelect;

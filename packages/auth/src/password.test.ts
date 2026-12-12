@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AppError, PASSWORD_MIN_LENGTH } from '@seobot/shared';
+import { AppError, PASSWORD_MIN_LENGTH } from '@seoart/shared';
 
 import { assertPasswordPolicy, BCRYPT_COST, hashPassword, verifyPassword } from './password';
 

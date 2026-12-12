@@ -19,7 +19,7 @@
  */
 
 import { promises as nodeDns } from 'node:dns';
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import { checkPublicHttpUrl, isPrivateHost } from '../serp';
 import type { CrawlFetch, CrawlFetchInit, CrawlFetchResponse, DnsResolver } from './types';
 

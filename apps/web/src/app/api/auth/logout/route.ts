@@ -5,8 +5,8 @@
  * смены пароля), а показывать человеку ошибку на «выйти» незачем.
  */
 
-import { revokeSession, SESSION_COOKIE_NAME } from '@seobot/auth';
-import { getDb } from '@seobot/db';
+import { revokeSession, SESSION_COOKIE_NAME } from '@seoart/auth';
+import { getDb } from '@seoart/db';
 import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
 import { fail, ok } from '@/lib/auth-request';

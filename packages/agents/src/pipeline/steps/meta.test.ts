@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seobot/shared';
+import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seoart/shared';
 import { META_DESCRIPTION_MAX, META_TAGS_MAX, META_TITLE_MAX, metaSlug, runMeta } from './meta';
 import { stubLlm } from '../testSupport';
 import type { PipelineDeps } from '../types';

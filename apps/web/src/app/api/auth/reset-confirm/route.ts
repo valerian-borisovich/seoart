@@ -5,8 +5,8 @@
  * той же транзакции: старому входу, кто бы его ни сделал, остаётся перелогиниться.
  */
 
-import { confirmPasswordReset } from '@seobot/auth';
-import { getDb } from '@seobot/db';
+import { confirmPasswordReset } from '@seoart/auth';
+import { getDb } from '@seoart/db';
 import type { NextRequest } from 'next/server';
 import { fail, ok, readFields } from '@/lib/auth-request';
 

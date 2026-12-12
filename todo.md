@@ -118,23 +118,36 @@
       а не наш бренд. Так же оставлен заголовок вебхука `x-seobot-signature`
       (это протокол, меняется вместе с кодом в уровне B).
 
-Уровень B (решено: отдельный PR между дизайном и OAuth, пока клиентов нет):
+Уровень B (отдельный PR между дизайном и OAuth) — **готово**:
 
-- [ ] Scope пакетов `@seobot/*` → `@seoart/*` (~133 импорта `@seobot/shared`,
-      ~117 `@seobot/db`), `package.json` всех пяти пакетов, `pnpm-lock.yaml`
-      перегенерировать в контейнере.
-- [ ] Cookie `seobot_session` (`packages/auth/src/sessions.ts`) и `seobot_locale`
-      (`apps/web/src/components/locale-switcher.tsx`) — после деплоя всех разлогинит.
-- [ ] Имя очереди `seobot:article.generate` (`apps/worker/src/scheduler.ts`) — старые
-      задачи в Redis осиротеют.
-- [ ] Заголовок вебхука `x-seobot-signature` (`apps/web/src/lib/webhook-delivery.ts`)
-      + `docs/integration.md`.
-- [ ] `docker-compose.dev.yml`: `name: seobot`, образ `seobot-dev:local`, имена
-      контейнеров `seobot-worker`/`seobot-scheduler`, дефолты `POSTGRES_USER/DB`.
-- [ ] `package.json` корня (`"name": "seobot"`), `eslint.config.mjs`, имя файла
-      `docs/design/seobot-parity-plan.md`.
-- [ ] Чего не трогаем: имя базы (в dev `seobot`, в проде — как угодно, база переезжает
-      на VPS), реальные почтовые адреса.
+- [x] Scope пакетов `@seobot/*` → `@seoart/*`: 310 вхождений в `apps/` и `packages/`,
+      семь `package.json` (включая корневой `"name": "seoart"`), `eslint.config.mjs`,
+      `pnpm-lock.yaml` (10 строк), `docker-compose.dev.yml` (три `--filter`),
+      `.env.example`, `README.md`, `CONTEXT.md`. Симлинки в `node_modules` проверены:
+      `@seobot` нет, `@seoart` есть в `apps/web` и `apps/worker`.
+- [x] Cookie `seobot_session` → `seoart_session`, `seobot_locale` → `seoart_locale`.
+      Проверено в браузере: старый `seobot_locale` игнорируется (локаль EN по умолчанию),
+      переключатель пишет `seoart_locale`, заголовок ответа логина ставит
+      `seoart_session` (HttpOnly). Активные сессии разлогинились — ожидаемо.
+- [x] Имя очереди `seobot:article.generate` → `seoart:article.generate` и,
+      заодно, `seobot:ping` → `seoart:ping`, backoff `seobot-retry` → `seoart-retry`:
+      иначе комментарий «префикс `seoart:` обязателен» стал бы ложным. Старые задачи
+      в Redis не мигрировали — осознанный разрыв.
+- [x] Заголовок вебхука `x-seobot-signature` → `x-seoart-signature`: код, тесты,
+      `docs/integration.md` и строка 193 `docs/design/mvp-design.md`.
+- [x] `examples/nextjs-client/lib/seobot.ts` → `seoart.ts`, три импорта, README
+      и ссылка в `docs/integration.md`. Имена функций не менялись.
+- [x] **Решение пользователя:** `name: seobot`, дефолты `POSTGRES_USER/DB/PASSWORD`
+      и volume-ы в `docker-compose.dev.yml` оставлены — переименование проекта Docker
+      создало бы новые тома и потеряло dev-базу. Изменены только `image: seoart-dev:local`
+      и три команды `--filter`. Локально образ перетегирован из `seobot-dev:local`,
+      чтобы сборка не лезла в недоступный Docker Hub (сломан DNS).
+      Имя файла `docs/design/seobot-parity-plan.md` и `docs/adr/*` не трогались:
+      там seobot — конкурент-референс.
+- [x] Проверки: `typecheck`, `lint`, тесты — **1719 тестов**, зелёные; `rg` на старые
+      имена — 0; логин, обе локали и `/app` проверены в браузере.
+      **Осталось на деплой:** дождаться опустошения старых очередей Redis и анонсировать
+      смену заголовка вебхука; живых клиентов по этому контракту пока нет.
 
 ---
 

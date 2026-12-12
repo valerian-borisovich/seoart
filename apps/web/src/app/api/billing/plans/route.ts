@@ -8,7 +8,7 @@
  * в её словаре, отдельно от базы.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 
 import { listBillingPlans, sqlOf } from '@/lib/billing';
 import { getCurrentActor } from '@/lib/session';

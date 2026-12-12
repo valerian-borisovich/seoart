@@ -16,7 +16,7 @@
  *   502 { error: 'wp_auth' | 'timeout' | 'network' | 'wp_http_*' }
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { CredentialError, decryptCredential } from '@/lib/credential-vault';
 import { publishToWordPress, validateSiteUrl } from '@/lib/cms-wordpress';

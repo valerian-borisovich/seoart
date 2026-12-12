@@ -16,7 +16,7 @@
  *   404 { error }  — статьи нет или она чужого аккаунта.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 
 export async function DELETE(

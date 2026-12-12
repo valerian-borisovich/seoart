@@ -15,8 +15,8 @@
  *   /login?error=unauthorized                 — нет сессии
  */
 
-import { getDb } from '@seobot/db';
-import { notifyArticleApproved } from '@seobot/auth';
+import { getDb } from '@seoart/db';
+import { notifyArticleApproved } from '@seoart/auth';
 import { getCurrentActor } from '@/lib/session';
 import { deliverArticlePublished } from '@/lib/webhook-delivery';
 

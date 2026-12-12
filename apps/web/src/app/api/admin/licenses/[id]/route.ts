@@ -14,7 +14,7 @@
  *   404 { error: 'notFound' } — лицензии нет или id не uuid
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { errorBodyOf, isUuid, moveLicensePeriod, parseLicensePeriodPatch } from '@/lib/admin-data';
 import { sqlOf } from '@/lib/billing';

@@ -16,7 +16,7 @@
  * адрес (`/images/search?...` — это вкладки Bing), результатом не считается.
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import { fetchSerpText, clampLimit } from './http';
 import { attributeValue, cleanText, decodeEntities } from './html';
 import { checkPublicHttpUrl } from './urlGuard';

@@ -7,7 +7,7 @@
  *   404 { error }  — webhook не найден или чужой
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 
 export async function DELETE(

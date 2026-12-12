@@ -16,7 +16,7 @@
  *   401 { error }              — нет сессии
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { generateWebhookSecret } from '@/lib/webhook-delivery';
 import { parseWebhookCreateBody } from '@/lib/webhook-copy';

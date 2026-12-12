@@ -17,8 +17,8 @@
  *   422 { error: reason_must_be_string | reason_empty | reason_too_long }
  */
 
-import { getDb } from '@seobot/db';
-import { notifyArticleDeclined } from '@seobot/auth';
+import { getDb } from '@seoart/db';
+import { notifyArticleDeclined } from '@seoart/auth';
 import { validateReason } from '@/lib/editor-copy';
 import { getCurrentActor } from '@/lib/session';
 

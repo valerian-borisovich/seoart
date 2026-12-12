@@ -19,7 +19,7 @@
  *   502 { error: 'youtube_upstream' }
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { isUuid, validateTitle } from '@/lib/headlines';
 import { buildAngle, fetchVideoInfo, parseYoutubeUrl, YoutubeFetchError } from '@/lib/youtube';

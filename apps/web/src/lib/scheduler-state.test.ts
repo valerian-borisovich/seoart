@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Db } from '@seobot/db';
+import type { Db } from '@seoart/db';
 
 import {
   EMPTY_SCHEDULER_TICK_STATE,

@@ -5,7 +5,7 @@
  * Ответ: 200 `{ plans: PlanAdminView[] }`.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { loadPlansForAdmin } from '@/lib/admin-data';
 import { sqlOf } from '@/lib/billing';

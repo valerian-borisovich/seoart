@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { BUDGET_POLICIES } from '@seobot/shared';
+import { BUDGET_POLICIES } from '@seoart/shared';
 
 import { BUDGET_ROLLING_DAYS, CHECKOUT_HTTP } from './billing';
 import { checkoutErrorText, getBillingCopy } from './billing-copy';

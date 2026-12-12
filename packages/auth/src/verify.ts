@@ -7,8 +7,8 @@
  */
 
 import { and, eq, gt, isNull } from 'drizzle-orm';
-import { emailTokens, users, type Db } from '@seobot/db';
-import { AppError } from '@seobot/shared';
+import { emailTokens, users, type Db } from '@seoart/db';
+import { AppError } from '@seoart/shared';
 import { hashToken } from './tokens';
 import { parseInput, tokenSchema } from './validation';
 

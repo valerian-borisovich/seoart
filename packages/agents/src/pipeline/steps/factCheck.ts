@@ -23,7 +23,7 @@
  *    `research`, — галлюцинация модели, такая цитата отбрасывается.
  */
 
-import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seobot/shared';
+import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seoart/shared';
 import {
   factCheckArtifactSchema,
   type Citation,

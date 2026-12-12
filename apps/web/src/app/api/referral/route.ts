@@ -8,11 +8,11 @@
  *
  * `link` строится из `APP_URL`, а не из хоста запроса: ссылка уходит в чужие
  * мессенджеры и должна быть той же, что видит человек в кабинете. Правила
- * начисления — в `@seobot/auth`, здесь только выдача.
+ * начисления — в `@seoart/auth`, здесь только выдача.
  */
 
-import { getDb } from '@seobot/db';
-import { getEnv } from '@seobot/shared';
+import { getDb } from '@seoart/db';
+import { getEnv } from '@seoart/shared';
 import { getCurrentActor } from '@/lib/session';
 import { buildReferralOverview, loadInvitedAccounts } from '@/lib/referral';
 

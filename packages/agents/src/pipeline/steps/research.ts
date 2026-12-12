@@ -25,7 +25,7 @@
  * — stdout процесса), в артефакте поля для метки нет.
  */
 
-import { AppError, isAppError } from '@seobot/shared';
+import { AppError, isAppError } from '@seoart/shared';
 import {
   researchArtifactSchema,
   type CrawledPage,

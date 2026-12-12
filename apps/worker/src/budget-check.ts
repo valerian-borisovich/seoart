@@ -8,8 +8,8 @@
  * Сети в OpenRouter не касается: здесь только Postgres и арифметика.
  */
 
-import { getDb } from '@seobot/db';
-import { getEnv } from '@seobot/shared';
+import { getDb } from '@seoart/db';
+import { getEnv } from '@seoart/shared';
 import { budgetDecision, expectedArticleClientUsd } from './budget';
 import { createRepository } from './repository';
 

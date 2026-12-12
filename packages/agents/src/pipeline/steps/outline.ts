@@ -14,7 +14,7 @@
  *   упрётся в потолок токенов.
  */
 
-import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seobot/shared';
+import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seoart/shared';
 import {
   outlineArtifactSchema,
   type OutlineArtifact,

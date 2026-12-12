@@ -16,15 +16,15 @@
 import { randomBytes } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { sendVerificationEmail, VERIFICATION_TTL_HOURS } from '@seobot/agents';
+import { sendVerificationEmail, VERIFICATION_TTL_HOURS } from '@seoart/agents';
 import {
   accounts,
   creditTransactions,
   emailTokens,
   users,
   type Db,
-} from '@seobot/db';
-import { AppError } from '@seobot/shared';
+} from '@seoart/db';
+import { AppError } from '@seoart/shared';
 import { verificationLink } from './links';
 import { assertPasswordPolicy, hashPassword } from './password';
 import { generateToken, hoursFromNow } from './tokens';

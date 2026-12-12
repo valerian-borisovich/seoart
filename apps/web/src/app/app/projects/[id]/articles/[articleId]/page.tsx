@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { editorCopy } from '@/lib/editor-copy';
 import { renderMarkdownPreview } from '@/lib/markdown-preview';

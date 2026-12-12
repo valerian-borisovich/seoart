@@ -12,7 +12,7 @@
  * сервисных адресов вместо разных источников.
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import { fetchSerpText } from './http';
 import { attributeValue, cleanText } from './html';
 import { type SerpFetch, type SerpProvider, type SerpResult } from './types';

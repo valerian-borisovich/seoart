@@ -2,7 +2,7 @@
  * Ставит в очередь одну задачу ping и печатает её id.
  *
  *   docker compose -f docker-compose.dev.yml run --rm --no-deps web \
- *     pnpm --filter @seobot/worker enqueue:ping
+ *     pnpm --filter @seoart/worker enqueue:ping
  *
  * Сообщение уникальное по времени постановки: в логах воркера видно и сам факт
  * обработки, и задержку «постановили → выполнили». Выход скрипта — только

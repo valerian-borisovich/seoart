@@ -11,8 +11,8 @@
  * `pipeline_step` в БД (`packages/db/src/schema/enums.ts`).
  */
 
-import { AppError } from '@seobot/shared';
-import { ARTICLE_DEFAULT_WORDS } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
+import { ARTICLE_DEFAULT_WORDS } from '@seoart/shared';
 import type { ImageProvider } from '../images';
 import type { LlmProvider, LlmUsage, ModelAlias } from '../llm';
 import type { SerpProvider, SuggestProvider } from '../serp';

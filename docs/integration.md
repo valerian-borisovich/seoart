@@ -174,7 +174,7 @@ type Article = {
 Полный пример — в `examples/nextjs-client/`. Кратко:
 
 ```ts
-// lib/seobot.ts
+// lib/seoart.ts
 const BASE_URL = process.env.SEOART_URL ?? 'http://localhost:3000';
 const API_KEY = process.env.SEOART_API_KEY!;
 
@@ -245,7 +245,7 @@ export async function getStaticPaths() {
 
 Плановый контракт (ещё не реализован):
 
-- `POST` на ваш URL, заголовок `x-seobot-signature: sha256=<HMAC(secret, rawBody)>`;
+- `POST` на ваш URL, заголовок `x-seoart-signature: sha256=<HMAC(secret, rawBody)>`;
 - тело: `{ "event": "article.published", "articleId": "…", "slug": "…" }`;
 - три попытки доставки с экспоненциальным бэкоффом;
 - ответ `2xx` — доставлено, иначе повтор.

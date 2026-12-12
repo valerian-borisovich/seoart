@@ -7,7 +7,7 @@ x-app: &app
   build:
     context: .
     dockerfile: docker/dev.Dockerfile
-  image: seobot-dev:local
+  image: seoart-dev:local
   working_dir: /app
   env_file:
     - .env
@@ -78,17 +78,17 @@ services:
 
   web:
     <<: *app
-    command: sh -c "pnpm install && exec pnpm --filter @seobot/web dev"
+    command: sh -c "pnpm install && exec pnpm --filter @seoart/web dev"
     ports:
       - "${WEB_PORT:-3000}:3000"
 
   worker:
     <<: *app
-    command: sh -c "pnpm install && exec pnpm --filter @seobot/worker dev"
+    command: sh -c "pnpm install && exec pnpm --filter @seoart/worker dev"
 
   scheduler:
     <<: *app
-    command: sh -c "pnpm install && exec pnpm --filter @seobot/worker scheduler"
+    command: sh -c "pnpm install && exec pnpm --filter @seoart/worker scheduler"
 
 volumes:
   pgdata:

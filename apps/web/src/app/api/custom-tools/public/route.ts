@@ -8,7 +8,7 @@
  *   200 { tool } · 404 { error: 'not_found' }
  */
 
-import { customTools, eq, getDb } from '@seobot/db';
+import { customTools, eq, getDb } from '@seoart/db';
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);

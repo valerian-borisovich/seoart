@@ -7,7 +7,7 @@
  */
 
 import { createTransport } from 'nodemailer';
-import { getEnv } from '@seobot/shared';
+import { getEnv } from '@seoart/shared';
 
 /**
  * Тип транспорта выводим из createTransport, а не импортируем `Transporter`

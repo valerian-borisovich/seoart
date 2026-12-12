@@ -14,7 +14,7 @@
  *   403 { error: 'forbidden' }
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { loadAdminOverview } from '@/lib/admin-data';
 

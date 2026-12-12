@@ -1,4 +1,4 @@
-import { AppError, isAppError } from '@seobot/shared';
+import { AppError, isAppError } from '@seoart/shared';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

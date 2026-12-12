@@ -41,7 +41,7 @@
  * не трогают ни базу, ни сеть.
  */
 
-import { clientCostUsd, DEFAULT_CLIENT_MARKUP_PERCENT } from '@seobot/shared';
+import { clientCostUsd, DEFAULT_CLIENT_MARKUP_PERCENT } from '@seoart/shared';
 
 import type { SqlExecutor } from './billing';
 import {

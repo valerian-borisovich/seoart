@@ -8,9 +8,9 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { Queue } from 'bullmq';
-import { WEEK_MS } from '@seobot/shared';
+import { WEEK_MS } from '@seoart/shared';
 import type { DepsOptions } from './deps';
-import type { IdeaCandidate, PipelineDeps, RawCandidate } from '@seobot/agents';
+import type { IdeaCandidate, PipelineDeps, RawCandidate } from '@seoart/agents';
 
 import {
   armUnslottedProjects,

@@ -4,7 +4,7 @@
  *
  *   docker compose -f docker-compose.dev.yml run --rm --no-deps \
  *     -e DATABASE_URL=postgres://seobot:seobot_dev_password@postgres:5432/seobot_scratch \
- *     web pnpm --filter @seobot/auth exec tsx scripts/smoke.ts
+ *     web pnpm --filter @seoart/auth exec tsx scripts/smoke.ts
  *
  * С `-e SMOKE_KEEP_DATA=1` скрипт ничего не удаляет и оставляет живую сессию:
  * удобно смотреть результат руками через psql.
@@ -22,8 +22,8 @@ import {
   sessions,
   users,
   type Db,
-} from '@seobot/db';
-import { getEnv, isAppError, SESSION_TTL_DAYS, type AppErrorCode } from '@seobot/shared';
+} from '@seoart/db';
+import { getEnv, isAppError, SESSION_TTL_DAYS, type AppErrorCode } from '@seoart/shared';
 import {
   confirmPasswordReset,
   createSession,

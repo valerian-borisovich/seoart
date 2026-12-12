@@ -15,7 +15,7 @@
  *   500
  */
 
-import { customTools, eq, getDb } from '@seobot/db';
+import { customTools, eq, getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { slugify, validateConfig, type ToolConfig, type ToolKind } from '@/lib/tool-builder';
 

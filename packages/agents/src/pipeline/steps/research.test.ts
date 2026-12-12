@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import { createFallbackSerpProvider } from '../../serp';
 import type { SerpProvider, SerpResult, SuggestProvider } from '../../serp';
 import type { CrawledPage } from '../artifacts';

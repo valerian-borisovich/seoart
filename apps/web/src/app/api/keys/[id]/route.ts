@@ -13,7 +13,7 @@
  *   404 { error }       — ключа нет или он чужого аккаунта
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { revokeKey } from '@/lib/api-key';
 import { getCurrentActor } from '@/lib/session';
 

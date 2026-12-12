@@ -16,7 +16,7 @@
  *   404 { error }  — страницы нет или она чужая
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { normalizeSource, parseUpdatePage, type LinkHubPage } from '@/lib/linkhub';
 

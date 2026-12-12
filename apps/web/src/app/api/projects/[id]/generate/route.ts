@@ -14,7 +14,7 @@
  *   /app?error=project_not_found             — проект не найден или чужой
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 
 /** 303: браузер после POST обязан открыть новый URL, а не кэшированный GET. */

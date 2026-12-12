@@ -12,7 +12,7 @@
  * его нельзя прятать за удачным ответом другого источника).
  */
 
-import { AppError, isAppError } from '@seobot/shared';
+import { AppError, isAppError } from '@seoart/shared';
 import { type SerpCallOptions, type SerpProvider, type SerpResult } from './types';
 
 /** Код ошибки провайдера для журнала: сообщения наружу не показываем. */

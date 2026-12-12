@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getDictionary } from '@/lib/i18n';
 import { requireActor } from '@/lib/session';
 

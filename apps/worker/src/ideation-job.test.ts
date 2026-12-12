@@ -11,7 +11,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { DepsOptions } from './deps';
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import type {
   CrawlArtifact,
   CrawlInput,
@@ -20,7 +20,7 @@ import type {
   IdeationDeps,
   PipelineDeps,
   RawCandidate,
-} from '@seobot/agents';
+} from '@seoart/agents';
 
 import {
   IDEATION_IDEAS_DEFAULT,

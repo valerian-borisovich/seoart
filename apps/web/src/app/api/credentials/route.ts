@@ -17,7 +17,7 @@
  *   500 — БД/другое
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import {
   addCredential,

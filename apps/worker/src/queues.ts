@@ -15,13 +15,13 @@ import { getRedisConnection } from './connection';
 import { processArticleGenerate, type ArticleGeneratePorts } from './generate';
 
 /**
- * Имена очередей. Префикс `seobot:` обязателен: Redis на машине общий
+ * Имена очередей. Префикс `seoart:` обязателен: Redis на машине общий
  * с другими проектами, ключи без префикса перепутать легче лёгкого.
  * Значение — полное имя очереди, его и пишем в логи.
  */
 export const QUEUE_NAMES = {
-  ping: 'seobot:ping',
-  articleGenerate: 'seobot:article.generate',
+  ping: 'seoart:ping',
+  articleGenerate: 'seoart:article.generate',
 } as const;
 
 /** Префикс ключей, если в имени очереди вдруг не оказалось `:`. */
@@ -31,7 +31,7 @@ const DEFAULT_KEY_PREFIX = 'bull';
  * Нюанс BullMQ: имя очереди не может содержать `:` (проверка в `QueueBase`),
  * потому что имя — часть ключа Redis: `{prefix}:{name}:wait`. Полное имя из
  * `QUEUE_NAMES` поэтому раскладывается на пару prefix/name, и в Redis получаются
- * ровно ключи `seobot:ping:*`.
+ * ровно ключи `seoart:ping:*`.
  */
 function queueRef(qualifiedName: string): { prefix: string; name: string } {
   const separator = qualifiedName.indexOf(':');
@@ -83,7 +83,7 @@ export const RETRY_DELAYS_MS: readonly number[] = [30_000, 120_000, 600_000];
 const FALLBACK_RETRY_DELAY_MS = 30_000;
 
 /** Имя нестандартной стратегии паузы: по нему BullMQ поймёт, что звать нашу функцию. */
-const RETRY_BACKOFF_TYPE = 'seobot-retry';
+const RETRY_BACKOFF_TYPE = 'seoart-retry';
 
 /**
  * Пауза перед следующей попыткой. BullMQ передаёт сюда число уже сделанных

@@ -6,7 +6,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { type Db } from '@seobot/db';
+import { type Db } from '@seoart/db';
 
 /** Минимальная длина ключа: короче — сразу 401, не тратим запрос в БД. */
 export const MIN_API_KEY_LENGTH = 8;
@@ -59,7 +59,7 @@ export async function resolveApiKey(
   }
 
   // Сырой SQL через postgres.js: `db.$client` — тот же sql-функция postgres.js,
-  // а `@seobot/web` не зависит от `drizzle-orm` напрямую.
+  // а `@seoart/web` не зависит от `drizzle-orm` напрямую.
   const rows: Array<{ id: string; account_id: string }> = await db.$client`
     SELECT id, account_id FROM api_keys
     WHERE hash = ${hashApiKey(key)} AND revoked_at IS NULL

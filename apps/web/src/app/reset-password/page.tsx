@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { PASSWORD_MIN_LENGTH } from '@seobot/shared';
+import { PASSWORD_MIN_LENGTH } from '@seoart/shared';
 import {
   Alert,
   AuthForm,

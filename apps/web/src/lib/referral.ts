@@ -1,6 +1,6 @@
 /**
  * Реферальная программа на стороне web: ссылка, подсчёт бонусов, список
- * приглашённых и тексты про код. Правила начисления живут в `@seobot/auth`
+ * приглашённых и тексты про код. Правила начисления живут в `@seoart/auth`
  * (`registerAccount`), здесь только то, что нужно странице: собрать адрес,
  * посчитать сумму, достать список и объяснить человеку состояние кода.
  *
@@ -8,8 +8,8 @@
  * Docker и без `DATABASE_URL` (см. `referral.test.ts`).
  */
 
-import type { Db } from '@seobot/db';
-import { REFERRAL_BONUS_CREDITS, type ReferralOutcome } from '@seobot/auth';
+import type { Db } from '@seoart/db';
+import { REFERRAL_BONUS_CREDITS, type ReferralOutcome } from '@seoart/auth';
 
 import type { Dictionary } from './i18n';
 
@@ -21,7 +21,7 @@ export const REFERRAL_LINK_PATH = '/register';
 /** Строки словаря, которые нужны секции рефералов. */
 export type ReferralCopy = Dictionary['referral'];
 
-/** Состояние кода — тот же набор, что отдаёт `@seobot/auth`. */
+/** Состояние кода — тот же набор, что отдаёт `@seoart/auth`. */
 export type ReferralStatus = ReferralOutcome['status'];
 
 /** Один приглашённый аккаунт: ящик владельца и дата регистрации. */

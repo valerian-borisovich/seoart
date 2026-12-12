@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import { runPipeline } from './runPipeline';
 import { createLocalStorage } from '../storage';
 import { stubDns, stubFetch, stubImages, stubLlm, stubSerp, stubSuggest } from './testSupport';

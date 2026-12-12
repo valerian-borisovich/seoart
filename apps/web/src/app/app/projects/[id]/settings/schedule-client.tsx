@@ -7,7 +7,7 @@ import {
   MAX_POSTS_PER_WEEK,
   MIN_POSTS_PER_WEEK,
   type ScheduleSettings,
-} from '@seobot/shared';
+} from '@seoart/shared';
 import type { ScheduleCopy } from '@/lib/schedule-copy';
 
 const WEEKDAYS: Record<number, { en: string; ru: string }> = {

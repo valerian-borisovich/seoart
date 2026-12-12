@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seobot/shared';
+import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seoart/shared';
 import { runCrawl } from './crawl';
 import { stubDns, stubFetch, stubLlm } from '../testSupport';
 import type { PipelineDeps } from '../types';

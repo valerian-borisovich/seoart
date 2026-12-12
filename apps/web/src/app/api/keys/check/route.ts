@@ -9,7 +9,7 @@
  * одного запроса.
  */
 
-import { getEnv } from '@seobot/shared';
+import { getEnv } from '@seoart/shared';
 import { buildCheckUrl, parseCheckResponse } from '@/lib/key-check';
 
 export async function POST(request: Request): Promise<Response> {

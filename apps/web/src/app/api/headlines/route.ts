@@ -19,7 +19,7 @@
  *   404 { error }               — проект чужой
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import {
   isUuid,

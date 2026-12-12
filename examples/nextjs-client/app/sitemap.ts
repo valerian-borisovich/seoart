@@ -1,4 +1,4 @@
-import { listArticles } from '../lib/seobot';
+import { listArticles } from '../lib/seoart';
 
 const BASE_URL = () => (process.env.SEOART_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 

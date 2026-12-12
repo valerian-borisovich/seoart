@@ -18,7 +18,7 @@
  */
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { type Db } from '@seobot/db';
+import { type Db } from '@seoart/db';
 
 /** ГCM IV: 12 байт — стандартная длина для GCM (NIST SP 800-38D). */
 const GCM_IV_BYTES = 12;

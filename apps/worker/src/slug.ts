@@ -6,13 +6,13 @@
  * с тем же адресом. Поэтому slug строим из заголовка идеи, проверяем по
  * `SLUG_PATTERN` и сверяем с уже занятыми адресами этого проекта.
  *
- * Транслитерацию и санитайз берём у `slugify` из `@seobot/agents` — тот же
+ * Транслитерацию и санитайз берём у `slugify` из `@seoart/agents` — тот же
  * алгоритм, что у имён файлов обложек: два разных slug'а из одного заголовка
  * («в адресе» и «в хранилище») были бы сюрпризом для клиента.
  */
 
-import { slugify } from '@seobot/agents';
-import { SLUG_MAX_LENGTH, SLUG_PATTERN } from '@seobot/shared';
+import { slugify } from '@seoart/agents';
+import { SLUG_MAX_LENGTH, SLUG_PATTERN } from '@seoart/shared';
 
 /** Запасной slug: заголовок без латиницы и цифр («???») даёт пустую строку. */
 export const SLUG_FALLBACK = 'article';

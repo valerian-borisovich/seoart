@@ -17,7 +17,7 @@
  *   404 { error: 'notFound' }
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { applyCreditAdjustment, parseCreditsCommand } from '@/lib/admin-data';
 

@@ -9,7 +9,7 @@
  *   3) APP_URL — локальный адрес по умолчанию.
  */
 
-import { getEnv } from '@seobot/shared';
+import { getEnv } from '@seoart/shared';
 
 /** Убирает завершающий слэш, чтобы не получалось «//verify». */
 function trimSlash(url: string): string {

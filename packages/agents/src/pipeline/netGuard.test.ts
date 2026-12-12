@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import { CRAWL_MAX_BYTES, assertPublicTarget, fetchPublicPage } from './netGuard';
 import { stubDns, stubFetch } from './testSupport';
 

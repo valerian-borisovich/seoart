@@ -8,7 +8,7 @@
  * Воркер поймает и решит, повторять ли шаг.
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import {
   arraySchema,
   enumSchema,

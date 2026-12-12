@@ -29,7 +29,7 @@ import {
   IDEATION_TOKENS_PER_IDEA,
   LLM_MAX_OUTPUT_TOKENS,
   type AppErrorCode,
-} from '@seobot/shared';
+} from '@seoart/shared';
 import { collectCandidates, assertNonEmpty, type RawCandidate } from './collect';
 import { buildIdeationPrompt } from './prompt';
 import { assertIdeaCount, llmIdeasSchema, minAcceptedCount } from './responseSchema';

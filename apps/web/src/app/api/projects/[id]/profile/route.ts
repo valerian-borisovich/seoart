@@ -24,7 +24,7 @@
  * — в `parseProfileFields`, там же тесты без БД.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import {
   PROFILE_FIELD_KEYS,

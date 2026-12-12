@@ -7,7 +7,7 @@
  */
 
 import { compare, hash as bcryptHash } from 'bcryptjs';
-import { AppError, PASSWORD_MIN_LENGTH } from '@seobot/shared';
+import { AppError, PASSWORD_MIN_LENGTH } from '@seoart/shared';
 
 /** Стоимость bcrypt: 2^12 раундов. Медленно для перебора, терпимо для входа. */
 export const BCRYPT_COST = 12;

@@ -17,7 +17,7 @@
  * стоит в условии выборки (см. `buildWhere`), а не проверкой после.
  */
 
-import { getDb, type Db } from '@seobot/db';
+import { getDb, type Db } from '@seoart/db';
 import {
   buildWhere,
   offsetFor,

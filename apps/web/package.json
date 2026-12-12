@@ -1,5 +1,5 @@
 {
-  "name": "@seobot/web",
+  "name": "@seoart/web",
   "version": "0.0.0",
   "private": true,
   "scripts": {
@@ -11,9 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@seobot/auth": "workspace:*",
-    "@seobot/db": "workspace:*",
-    "@seobot/shared": "workspace:*",
+    "@seoart/auth": "workspace:*",
+    "@seoart/db": "workspace:*",
+    "@seoart/shared": "workspace:*",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"

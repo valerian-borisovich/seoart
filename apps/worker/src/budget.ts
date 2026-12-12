@@ -2,7 +2,7 @@
  * Денежный бюджет тарифа: решение «какими моделями писать следующую статью».
  *
  * Здесь только арифметика и развилка — ни базы, ни очередей, ни сети. Причина
- * та же, что и у `@seobot/shared/client-pricing`: правило должно читаться и
+ * та же, что и у `@seoart/shared/client-pricing`: правило должно читаться и
  * проверяться без контейнеров, а планировщик (`scheduler.ts`) лишь подставляет
  * в него цифры из базы.
  *
@@ -29,7 +29,7 @@ import {
   clientCostUsd,
   remainingBudgetUsd,
   type BudgetPolicy,
-} from '@seobot/shared';
+} from '@seoart/shared';
 
 /** Исход проверки бюджета перед постановкой статьи в очередь. */
 export const BUDGET_DECISIONS = ['normal', 'free', 'pause'] as const;
@@ -81,7 +81,7 @@ export function expectedArticleClientUsd(
  *  - `expectedClientUsd === остаток` — остаётся `normal`: ровно на статью хватает;
  *  - остаток 0 при нулевом бюджете — **не** `normal`, даже если ожидаемая цена
  *    тоже 0: остатка нет, и решение отдаёт политике (см. `isBudgetExhausted`
- *    в `@seobot/shared`: тариф с $0 бюджета живёт только на бесплатных моделях).
+ *    в `@seoart/shared`: тариф с $0 бюджета живёт только на бесплатных моделях).
  *
  * @throws AppError('validation_error') — отрицательные, NaN или Infinity в суммах.
  */
@@ -98,7 +98,7 @@ export function budgetDecision(input: BudgetDecisionInput): BudgetDecision {
 /**
  * Проверка денежного входа: конечное число не меньше нуля.
  *
- * Своя, а не импорт из `@seobot/shared`: там функция приватная, а пакет править
+ * Своя, а не импорт из `@seoart/shared`: там функция приватная, а пакет править
  * нельзя. Сообщение и код ошибки — те же, что у соседних денежных функций, чтобы
  * вызывающий код разбирал их одинаково.
  */

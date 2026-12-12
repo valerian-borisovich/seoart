@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 
 import { UsageDashboard } from '@/components/usage/usage-dashboard';
 import { getDictionary } from '@/lib/i18n';

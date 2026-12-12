@@ -11,7 +11,7 @@
  * при этом не подключается (тесты работают без Postgres).
  */
 
-import type { articles, projects } from '@seobot/db';
+import type { articles, projects } from '@seoart/db';
 
 /** Жизненный цикл статьи — то же перечисление, что `article_status` в БД. */
 export type ArticleStatus = (typeof articles.$inferSelect)['status'];

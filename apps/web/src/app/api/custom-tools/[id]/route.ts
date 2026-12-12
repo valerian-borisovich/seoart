@@ -8,7 +8,7 @@
  * DELETE: 200 { ok: true } · 401 · 404
  */
 
-import { and, customTools, eq, getDb } from '@seobot/db';
+import { and, customTools, eq, getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { validateConfig, type ToolConfig, type ToolKind } from '@/lib/tool-builder';
 

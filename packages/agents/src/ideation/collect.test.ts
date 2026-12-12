@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import type { CrawlArtifact } from '../pipeline/artifacts';
 import { stubLlm } from '../pipeline/testSupport';
 import type { SerpProvider, SerpResult, SuggestProvider } from '../serp';

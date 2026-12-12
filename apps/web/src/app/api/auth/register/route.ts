@@ -2,11 +2,11 @@
  * POST /api/auth/register — создаёт аккаунт и отправляет письмо с подтверждением.
  *
  * Сессию не выдаём: email ещё не подтверждён, а вход после регистрации человек
- * сделает сам (или по ссылке из письма). Правила регистрации — в @seobot/auth.
+ * сделает сам (или по ссылке из письма). Правила регистрации — в @seoart/auth.
  */
 
-import { registerAccount } from '@seobot/auth';
-import { getDb } from '@seobot/db';
+import { registerAccount } from '@seoart/auth';
+import { getDb } from '@seoart/db';
 import type { NextRequest } from 'next/server';
 import { fail, ok, readFields } from '@/lib/auth-request';
 import { publicOrigin } from '@/lib/public-origin';

@@ -190,7 +190,7 @@ GET /api/v1/articles?category=:slug&page=0&limit=10
 
 Отдаются только статьи в статусе `ready` или `published`. Черновики в API не видны.
 
-Webhook: `POST` на URL клиента, событие `article.published`, заголовок `x-seobot-signature: sha256=<HMAC(secret, rawBody)>`, три попытки с паузой, журнал доставок.
+Webhook: `POST` на URL клиента, событие `article.published`, заголовок `x-seoart-signature: sha256=<HMAC(secret, rawBody)>`, три попытки с паузой, журнал доставок.
 
 ## 11. Экраны
 

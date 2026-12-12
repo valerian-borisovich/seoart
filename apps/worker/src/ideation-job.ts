@@ -38,8 +38,8 @@ import {
   type PipelineDeps,
   type RawCandidate,
   type StepResult,
-} from '@seobot/agents';
-import { AppError, type EnvSource } from '@seobot/shared';
+} from '@seoart/agents';
+import { AppError, type EnvSource } from '@seoart/shared';
 import type { DepsOptions } from './deps';
 import { describeError } from './errors';
 import type {

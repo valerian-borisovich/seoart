@@ -6,8 +6,8 @@
  * от предвыборки ссылки браузером.
  */
 
-import { verifyEmail } from '@seobot/auth';
-import { getDb } from '@seobot/db';
+import { verifyEmail } from '@seoart/auth';
+import { getDb } from '@seoart/db';
 import type { NextRequest } from 'next/server';
 import { fail, ok } from '@/lib/auth-request';
 

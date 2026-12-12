@@ -70,7 +70,7 @@ export const llmCalls = pgTable(
       .default(sql`0`),
     /**
      * Цена для клиента за этот вызов: `cost_usd` + наценка сверху
-     * (`clientCostUsd` в `@seobot/shared`). Храним посчитанное, а не выводим
+     * (`clientCostUsd` в `@seoart/shared`). Храним посчитанное, а не выводим
      * на лету: отчёт по истории не должен меняться, когда в админке поменяют
      * `CLIENT_MARKUP_PERCENT`. У бесплатных моделей (`:free`) всегда 0.
      */

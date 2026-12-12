@@ -6,7 +6,7 @@
  * код ловит один тип и по `code` решает, повторять ли попытку.
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import {
   DEFAULT_SERP_TIMEOUT_MS,
   SERP_USER_AGENT,

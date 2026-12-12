@@ -3,7 +3,7 @@
  *
  * По дизайну (docs/design/mvp-design.md, раздел 4) планировщик раз в 15 минут
  * смотрит, у каких проектов наступил слот (`projects.next_run_at <= now`), и для
- * каждого ставит в `seobot:article.generate` одну задачу: берёт ближайшую идею
+ * каждого ставит в `seoart:article.generate` одну задачу: берёт ближайшую идею
  * (`status = 'planned'`, `not_before <= now` или пусто), создаёт статью с
  * уникальным в проекте slug'ом, списывает 1 кредит и сдвигает `next_run_at`.
  *
@@ -44,9 +44,9 @@ import {
   firstRunAt,
   slotOrigin as slotOriginOf,
   type BudgetPolicy,
-} from '@seobot/shared';
-import type { EnvSource } from '@seobot/shared';
-import type { Db } from '@seobot/db';
+} from '@seoart/shared';
+import type { EnvSource } from '@seoart/shared';
+import type { Db } from '@seoart/db';
 import type { Queue } from 'bullmq';
 import {
   budgetDecision,
@@ -275,7 +275,7 @@ export type ProjectTickOutcome =
  * Обычно это наступивший `next_run_at`: иначе расписание каждый тик уезжает
  * на время своей же обработки. Но если планировщик стоял неделю, отсчёт от
  * старого слота дал бы серию немедленных повторов; поэтому берём более позднюю
- * из двух точек. Правило живёт в `@seobot/shared` (там же, где и календарь),
+ * из двух точек. Правило живёт в `@seoart/shared` (там же, где и календарь),
  * здесь только проекция на поле записи проекта.
  */
 export function slotOrigin(project: DueProject, at: Date): Date {
@@ -806,7 +806,7 @@ function main(): void {
   const queue = createArticleGenerateQueue();
 
   console.log(
-    `scheduler: старт, интервал ${tickMs} мс, очередь seobot:article.generate (pid ${process.pid})`,
+    `scheduler: старт, интервал ${tickMs} мс, очередь seoart:article.generate (pid ${process.pid})`,
   );
 
   const stopTicker = startScheduler(

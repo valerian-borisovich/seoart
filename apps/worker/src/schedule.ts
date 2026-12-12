@@ -1,5 +1,5 @@
 /**
- * Календарь публикаций: реэкспорт из `@seobot/shared`.
+ * Календарь публикаций: реэкспорт из `@seoart/shared`.
  *
  * Реальная логика живёт в `packages/shared/src/schedule.ts` — туда она
  * переехала, потому что тот же расчёт нужен веб-настройкам проекта
@@ -36,6 +36,6 @@ export {
   utcMsOfWallClock,
   wallClockOf,
   WEEK_MS,
-} from '@seobot/shared';
+} from '@seoart/shared';
 
-export type { ScheduleSettings, SlotPlan } from '@seobot/shared';
+export type { ScheduleSettings, SlotPlan } from '@seoart/shared';

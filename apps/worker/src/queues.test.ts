@@ -1,6 +1,6 @@
 import type { Job } from 'bullmq';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import type { PipelineDeps, StepName } from '@seobot/agents';
+import type { PipelineDeps, StepName } from '@seoart/agents';
 
 import {
   ARTICLE_JOB_NAME,
@@ -23,7 +23,7 @@ import type { GenerationRepository } from './repository';
 /**
  * Задача для обработчика: `processPing` читает только `job.data`, поэтому
  * живое соединение с Redis не нужно — Redis проверяется отдельным прогоном
- * `pnpm --filter @seobot/worker enqueue:ping`.
+ * `pnpm --filter @seoart/worker enqueue:ping`.
  */
 function fakeJob(data: PingJobData): Job<PingJobData, PingJobResult> {
   return { data } as unknown as Job<PingJobData, PingJobResult>;
@@ -37,7 +37,7 @@ afterAll(() => {
 
 describe('очереди воркера', () => {
   it('имена очередей с префиксом проекта', () => {
-    expect(QUEUE_NAMES.ping).toBe('seobot:ping');
+    expect(QUEUE_NAMES.ping).toBe('seoart:ping');
     expect(PING_JOB_NAME).toBe('ping');
     expect(JOB_ATTEMPTS).toBeGreaterThan(1);
   });
@@ -169,7 +169,7 @@ function succeedingRun(): NonNullable<ArticleGeneratePorts['runPipeline']> {
 
 describe('очередь генерации статьи', () => {
   it('имя очереди и имя задачи — из общих констант', () => {
-    expect(QUEUE_NAMES.articleGenerate).toBe('seobot:article.generate');
+    expect(QUEUE_NAMES.articleGenerate).toBe('seoart:article.generate');
     expect(ARTICLE_JOB_NAME).toBe('generate');
   });
 

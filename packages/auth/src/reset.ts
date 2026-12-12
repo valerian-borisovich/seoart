@@ -9,9 +9,9 @@
  */
 
 import { and, eq, gt, isNull } from 'drizzle-orm';
-import { PASSWORD_RESET_TTL_HOURS, sendPasswordResetEmail } from '@seobot/agents';
-import { emailTokens, sessions, users, type Db } from '@seobot/db';
-import { AppError } from '@seobot/shared';
+import { PASSWORD_RESET_TTL_HOURS, sendPasswordResetEmail } from '@seoart/agents';
+import { emailTokens, sessions, users, type Db } from '@seoart/db';
+import { AppError } from '@seoart/shared';
 import { passwordResetLink } from './links';
 import { assertPasswordPolicy, hashPassword } from './password';
 import { generateToken, hashToken, hoursFromNow } from './tokens';

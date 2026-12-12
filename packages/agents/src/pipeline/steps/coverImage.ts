@@ -13,7 +13,7 @@
  * CDN — в артефакте честно записан размер того, что мы сохранили.
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import { buildStorageKey, slugify } from '../../storage';
 import { coverArtifactSchema, type CoverArtifact } from '../artifacts';
 import { buildCoverPrompt } from '../prompts';

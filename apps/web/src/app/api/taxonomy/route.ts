@@ -25,7 +25,7 @@
  * priority (целое, -100..100, по умолчанию 0). source всегда 'manual'.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { parseCreateCategory, sortCategories, type TaxonomyCategory } from '@/lib/taxonomy';
 

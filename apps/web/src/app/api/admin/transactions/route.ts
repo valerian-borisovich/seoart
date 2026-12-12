@@ -5,7 +5,7 @@
  * `pending`. Права одинаковые: роль `admin`, иначе 401/403.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import {
   ACCOUNTS_LIMIT,

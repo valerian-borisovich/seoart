@@ -20,7 +20,7 @@
  *                         не правится, так что 409 не ожидается.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { parseUpdateCategory } from '@/lib/taxonomy';
 

@@ -10,7 +10,7 @@
  * переменной, которую нужно задать.
  */
 
-import type { BudgetPolicy } from '@seobot/shared';
+import type { BudgetPolicy } from '@seoart/shared';
 
 export interface BillingCopy {
   readonly heading: string;

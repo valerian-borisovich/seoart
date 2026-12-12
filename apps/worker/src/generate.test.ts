@@ -15,8 +15,8 @@ import type {
   PipelineDeps,
   PipelineRunResult,
   StepName,
-} from '@seobot/agents';
-import { AppError } from '@seobot/shared';
+} from '@seoart/agents';
+import { AppError } from '@seoart/shared';
 
 import type { DepsOptions } from './deps';
 import { processArticleGenerate, versionContent, type ArticleGeneratePorts } from './generate';

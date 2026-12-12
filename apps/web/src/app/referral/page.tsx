@@ -3,7 +3,7 @@
  * оба».
  *
  * Программа работает: код выдаётся при создании аккаунта (`registerAccount` в
- * `@seobot/auth`), приглашение считается по `accounts.referred_by`, бонус —
+ * `@seoart/auth`), приглашение считается по `accounts.referred_by`, бонус —
  * `REFERRAL_BONUS_CREDITS` на каждую сторону. Эта страница объясняет правила и
  * умеет собрать ссылку из любого кода; настоящий код аккаунта, его ссылка и
  * список приглашённых лежат в кабинете, на `/app/referral`.
@@ -15,7 +15,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { getEnv } from '@seobot/shared';
+import { getEnv } from '@seoart/shared';
 import { getDictionary } from '@/lib/i18n';
 import { param, type SearchParams } from '@/lib/search-params';
 

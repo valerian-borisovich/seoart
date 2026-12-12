@@ -14,7 +14,7 @@
  * добавлены только наши (см. `../markdownToHtml`).
  */
 
-import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seobot/shared';
+import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seoart/shared';
 import { slugify } from '../../storage';
 import { metaArtifactSchema, type MetaArtifact } from '../artifacts';
 import { buildMetaPrompt } from '../prompts';

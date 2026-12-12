@@ -8,7 +8,7 @@
  * разбираем текст сами и не доверяем заголовкам.
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import { fetchSerpText } from './http';
 import { type SerpFetch, type SuggestProvider } from './types';
 

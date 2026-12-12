@@ -1,5 +1,5 @@
 {
-  "name": "@seobot/worker",
+  "name": "@seoart/worker",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -13,9 +13,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@seobot/agents": "workspace:*",
-    "@seobot/db": "workspace:*",
-    "@seobot/shared": "workspace:*",
+    "@seoart/agents": "workspace:*",
+    "@seoart/db": "workspace:*",
+    "@seoart/shared": "workspace:*",
     "bullmq": "6.7.8",
     "ioredis": "6.0.0"
   },

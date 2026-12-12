@@ -1,14 +1,14 @@
 /**
  * Тесты notifyArticleApproved / notifyArticleDeclined.
  *
- * Транспорт SMTP мокнет: `getMailTransport` из @seobot/agents возвращает
+ * Транспорт SMTP мокнет: `getMailTransport` из @seoart/agents возвращает
  * объект с sendMail. БД мокнет через fake `db.$client` — тегами SQL-запросов
  * мы не парсим, а просто проверяем, какой массив строк возвращается.
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import * as agents from '@seobot/agents';
-import type { Db } from '@seobot/db';
+import * as agents from '@seoart/agents';
+import type { Db } from '@seoart/db';
 
 import { notifyArticleApproved, notifyArticleDeclined } from './notifications';
 

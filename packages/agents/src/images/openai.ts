@@ -2,7 +2,7 @@
  * Генерация обложки статьи через OpenAI Images API.
  *
  * Обложка нужна для Open Graph — 1200×630 (константы `COVER_WIDTH` и
- * `COVER_HEIGHT` в `@seobot/shared`). Images API таких размеров не умеет:
+ * `COVER_HEIGHT` в `@seoart/shared`). Images API таких размеров не умеет:
  * доступны 1024×1024, 1536×1024 и 1024×1536. Поэтому просим ближайший
  * ландшафтный 1536×1024, а кроп до 1200×630 делает вызывающий код или CDN:
  * наша задача — получить байты и честно сказать, что внутри.
@@ -11,7 +11,7 @@
  * а учёт вызовов (в нашем случае денег) ведёт шаг пайплайна.
  */
 
-import { AppError, getEnv } from '@seobot/shared';
+import { AppError, getEnv } from '@seoart/shared';
 
 /** Шлюз OpenAI; переопределяется опцией — например для прокси в тестах. */
 export const OPENAI_BASE_URL = 'https://api.openai.com/v1';

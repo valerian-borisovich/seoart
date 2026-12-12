@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import {
   arraySchema,
   booleanSchema,

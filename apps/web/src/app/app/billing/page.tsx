@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
-import { getDb } from '@seobot/db';
-import { createBillingProvider } from '@seobot/shared';
+import { getDb } from '@seoart/db';
+import { createBillingProvider } from '@seoart/shared';
 
 import {
   getAccountBilling,

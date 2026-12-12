@@ -19,12 +19,12 @@
  * неудачной и шлёт событие заново до бесконечности.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import {
   createBillingProvider,
   toAppError,
   WEBHOOK_SIGNATURE_HEADER,
-} from '@seobot/shared';
+} from '@seoart/shared';
 
 import { applyBillingEvent, billingEvents, sqlOf } from '@/lib/billing';
 

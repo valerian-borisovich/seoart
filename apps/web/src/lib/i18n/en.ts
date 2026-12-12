@@ -11,7 +11,7 @@
  * Названия тарифов и лимиты — стартовая гипотеза из docs/design/mvp-design.md
  * (раздел 9 «Кредиты, тарифы, оплата»), меняются без релиза.
  */
-import type { AppErrorCode } from '@seobot/shared';
+import type { AppErrorCode } from '@seoart/shared';
 
 export const en = {
   meta: {
@@ -311,7 +311,7 @@ export const en = {
    *
    * Программа работает: код выдаётся при создании аккаунта, приглашение
    * считается по колонке `accounts.referred_by`, награда — константа
-   * `REFERRAL_BONUS_CREDITS` из `@seobot/auth`. Числа в тексты не вписываем:
+   * `REFERRAL_BONUS_CREDITS` из `@seoart/auth`. Числа в тексты не вписываем:
    * где сумма нужна, там стоит токен `{{bonus}}`, а его подставляет
    * `fillTemplate` в `lib/referral.ts`.
    */

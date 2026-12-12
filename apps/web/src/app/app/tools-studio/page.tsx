@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { and, customTools, eq, getDb } from '@seobot/db';
+import { and, customTools, eq, getDb } from '@seoart/db';
 import { getLocale } from '@/lib/i18n';
 import { getToolStudioCopy } from '@/lib/tool-copy';
 import { requireActor } from '@/lib/session';

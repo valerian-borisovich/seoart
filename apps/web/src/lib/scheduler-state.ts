@@ -11,7 +11,7 @@
  * строку из Postgres в ISO, — чистая функция `toIso`, её видно в тестах.
  */
 
-import type { Db } from '@seobot/db';
+import type { Db } from '@seoart/db';
 
 /**
  * Состояние планировщика для интерфейса.

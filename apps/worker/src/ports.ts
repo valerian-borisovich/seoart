@@ -3,13 +3,13 @@
  *
  * Нужен ровно в двух местах: `src/index.ts` (процесс воркера) и
  * `src/scheduler.ts` (процесс планировщика). Оба поднимают своё подключение
- * (`@seobot/db` держит пул на процесс), дальше работают с `repo` и не знают,
+ * (`@seoart/db` держит пул на процесс), дальше работают с `repo` и не знают,
  * откуда взялись ключи и URL.
  */
 
-import { runPipeline, type StepName } from '@seobot/agents';
-import { getDb, type Db } from '@seobot/db';
-import { getEnv, type Env } from '@seobot/shared';
+import { runPipeline, type StepName } from '@seoart/agents';
+import { getDb, type Db } from '@seoart/db';
+import { getEnv, type Env } from '@seoart/shared';
 import { buildPipelineDeps, llmModelLabel, type DepsOptions } from './deps';
 import type { ArticleGeneratePorts } from './generate';
 import type { IdeationJobPorts } from './ideation-job';

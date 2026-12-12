@@ -1,8 +1,8 @@
 /**
- * Ставит в очередь `seobot:article.generate` задачу для уже существующей статьи.
+ * Ставит в очередь `seoart:article.generate` задачу для уже существующей статьи.
  *
  *   docker compose -f docker-compose.dev.yml run --rm --no-deps worker \
- *     pnpm --filter @seobot/worker enqueue:generate -- <articleId> [--attempts 3] [--free-only]
+ *     pnpm --filter @seoart/worker enqueue:generate -- <articleId> [--attempts 3] [--free-only]
  *
  * Нужен для ручного перезапуска («сгенерируй эту статью заново») и для проверки
  * связки «Redis → воркер → база» на конкретной статье: `jobId` детерминирован
@@ -15,7 +15,7 @@
  * статьёй, и рука, которая печатает два uuid подряд, — лишний источник правды.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { createRepository } from './repository';
 import {
   createArticleGenerateQueue,
@@ -47,7 +47,7 @@ async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const articleId = parseArticleId(argv);
   if (articleId === undefined) {
-    throw new Error('нужен articleId: pnpm --filter @seobot/worker enqueue:generate -- <articleId>');
+    throw new Error('нужен articleId: pnpm --filter @seoart/worker enqueue:generate -- <articleId>');
   }
 
   const db = getDb();

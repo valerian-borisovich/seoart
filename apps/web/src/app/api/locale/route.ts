@@ -1,5 +1,5 @@
 /**
- * Смена языка интерфейса: пишет cookie `seobot_locale` и отдаёт клиента обратно.
+ * Смена языка интерфейса: пишет cookie `seoart_locale` и отдаёт клиента обратно.
  *
  * Один обработчик служит и браузеру, и API — как и ручки аутентификации:
  * форма в шапке шлёт form-data и получает redirect 303 на ту же страницу,
@@ -9,7 +9,7 @@
  */
 
 import { NextResponse, type NextRequest } from 'next/server';
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 
 import { readFields, wantsJson } from '@/lib/auth-request';
 import { LOCALES, LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS, parseLocale } from '@/lib/i18n';

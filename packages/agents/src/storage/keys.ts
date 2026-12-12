@@ -14,7 +14,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 
 /** Максимальная длина ключа: с запасом покрывает `covers/<slug>-<entropy>.png`. */
 export const STORAGE_KEY_MAX_LENGTH = 200;

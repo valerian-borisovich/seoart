@@ -12,7 +12,7 @@
  *   409 { error }       — такой URL уже есть у этого аккаунта
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { parseProjectInput } from '@/lib/project-input';
 

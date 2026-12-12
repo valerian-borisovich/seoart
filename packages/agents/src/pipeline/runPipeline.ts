@@ -17,7 +17,7 @@
  * в поле `reused`.
  */
 
-import { AppError, toAppError } from '@seobot/shared';
+import { AppError, toAppError } from '@seoart/shared';
 import type { LlmUsage } from '../llm';
 import {
   coverArtifactSchema,

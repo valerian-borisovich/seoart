@@ -2,7 +2,7 @@
  * Доставка webhook'ов при публикации статьи.
  *
  * Чистые функции отдельно от HTTP, чтобы покрыть юнит-тестами без сети:
- *   - `signatureHeader`  — заголовок `x-seobot-signature: sha256=<HMAC>`
+ *   - `signatureHeader`  — заголовок `x-seoart-signature: sha256=<HMAC>`
  *   - `buildPayload`     — JSON тела (событие + статья + sentAt)
  *   - `isPrivateHost`    — SSRF-защита: только http(s), не приватные хосты
  *   - `sleep`            — пауза между ретраями
@@ -16,7 +16,7 @@
  */
 
 import { createHmac, randomBytes } from 'node:crypto';
-import { type Db } from '@seobot/db';
+import { type Db } from '@seoart/db';
 
 /** Таймаут одной попытки доставки, мс. */
 export const DELIVERY_TIMEOUT_MS = 5000;
@@ -191,7 +191,7 @@ export async function deliverWebhook(
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'x-seobot-signature': signature,
+          'x-seoart-signature': signature,
         },
         body: rawBody,
         signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),

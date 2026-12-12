@@ -16,8 +16,8 @@
  *   502 { error: 'billing_provider_error' } — провайдер отказал
  */
 
-import { getDb } from '@seobot/db';
-import { createBillingProvider } from '@seobot/shared';
+import { getDb } from '@seoart/db';
+import { createBillingProvider } from '@seoart/shared';
 
 import {
   billingBaseUrl,

@@ -33,13 +33,13 @@ importers:
 
   apps/web:
     dependencies:
-      '@seobot/auth':
+      '@seoart/auth':
         specifier: workspace:*
         version: link:../../packages/auth
-      '@seobot/db':
+      '@seoart/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@seobot/shared':
+      '@seoart/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       next:
@@ -76,13 +76,13 @@ importers:
 
   apps/worker:
     dependencies:
-      '@seobot/agents':
+      '@seoart/agents':
         specifier: workspace:*
         version: link:../../packages/agents
-      '@seobot/db':
+      '@seoart/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@seobot/shared':
+      '@seoart/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       bullmq:
@@ -104,7 +104,7 @@ importers:
 
   packages/agents:
     dependencies:
-      '@seobot/shared':
+      '@seoart/shared':
         specifier: workspace:*
         version: link:../shared
       nodemailer:
@@ -123,13 +123,13 @@ importers:
 
   packages/auth:
     dependencies:
-      '@seobot/agents':
+      '@seoart/agents':
         specifier: workspace:*
         version: link:../agents
-      '@seobot/db':
+      '@seoart/db':
         specifier: workspace:*
         version: link:../db
-      '@seobot/shared':
+      '@seoart/shared':
         specifier: workspace:*
         version: link:../shared
       bcryptjs:

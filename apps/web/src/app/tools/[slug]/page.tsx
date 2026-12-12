@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { CustomToolClient } from '@/components/tools/CustomToolClient';
 import { ToolClient } from '@/components/tools/ToolClient';
-import { customTools, eq, getDb } from '@seobot/db';
+import { customTools, eq, getDb } from '@seoart/db';
 import { TOOL_SLUGS, toolsCopy, localeFromParam, type ToolSlug } from '@/lib/tools-copy';
 import { getToolStudioCopy } from '@/lib/tool-copy';
 import { type ToolConfig } from '@/lib/tool-builder';

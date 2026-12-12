@@ -19,7 +19,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    name: 'seobot/ignores',
+    name: 'seoart/ignores',
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
@@ -31,7 +31,7 @@ export default tseslint.config(
     ],
   },
   {
-    name: 'seobot/typescript',
+    name: 'seoart/typescript',
     files: ['apps/**/*.{ts,tsx,mts}', 'packages/**/*.{ts,tsx,mts}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: {

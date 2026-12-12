@@ -18,7 +18,7 @@
  * и `deps.suggest.suggestions`), нет БД.
  */
 
-import { AppError, isAppError } from '@seobot/shared';
+import { AppError, isAppError } from '@seoart/shared';
 import type { SerpResult } from '../serp';
 import { normalizePhrase, phraseWordCount } from './normalize';
 import type { IdeationContext, IdeationDeps, IdeaCandidate } from './types';

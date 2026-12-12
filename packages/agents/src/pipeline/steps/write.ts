@@ -16,7 +16,7 @@
  * обрывком, и шаг падает на проверке схемы вместо того чтобы написать статью.
  */
 
-import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seobot/shared';
+import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seoart/shared';
 import {
   writeArtifactSchema,
   type OutlineArtifact,

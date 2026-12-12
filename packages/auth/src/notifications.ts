@@ -5,8 +5,8 @@
  * и заглатываются — статус статьи уже записан, уведомление — «приятно иметь».
  */
 
-import type { Db } from '@seobot/db';
-import { articleApprovedEmail, articleDeclinedEmail } from '@seobot/agents';
+import type { Db } from '@seoart/db';
+import { articleApprovedEmail, articleDeclinedEmail } from '@seoart/agents';
 
 /**
  * Находит email владельца проекта, к которому относится статья.
@@ -142,8 +142,8 @@ async function sendMailSafe(
 ): Promise<void> {
   // Используем getMailTransport напрямую — это единственный способ отправить
   // произвольный шаблон (send.ts имеет только фиксированные шаблонные функции).
-  const { getMailTransport } = await import('@seobot/agents');
-  const { getEnv } = await import('@seobot/shared');
+  const { getMailTransport } = await import('@seoart/agents');
+  const { getEnv } = await import('@seoart/shared');
   await getMailTransport().sendMail({
     from: getEnv().MAIL_FROM,
     to,

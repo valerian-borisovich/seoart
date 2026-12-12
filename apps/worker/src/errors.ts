@@ -7,7 +7,7 @@
  * конфигурация.
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 
 /** Максимум символов в `articles.error`: текст может быть из ответа API. */
 export const ERROR_MESSAGE_MAX_LENGTH = 500;

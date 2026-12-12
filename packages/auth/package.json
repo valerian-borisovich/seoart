@@ -1,5 +1,5 @@
 {
-  "name": "@seobot/auth",
+  "name": "@seoart/auth",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,9 +12,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@seobot/agents": "workspace:*",
-    "@seobot/db": "workspace:*",
-    "@seobot/shared": "workspace:*",
+    "@seoart/agents": "workspace:*",
+    "@seoart/db": "workspace:*",
+    "@seoart/shared": "workspace:*",
     "bcryptjs": "3.0.3",
     "drizzle-orm": "0.45.4",
     "zod": "4.6.7"

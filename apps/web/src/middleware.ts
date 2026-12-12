@@ -7,7 +7,7 @@
  */
 
 import { NextResponse, type NextRequest } from 'next/server';
-import { SESSION_COOKIE_NAME } from '@seobot/auth';
+import { SESSION_COOKIE_NAME } from '@seoart/auth';
 
 export function middleware(request: NextRequest): NextResponse {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -22,7 +22,7 @@ export function middleware(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  // Node.js рантайм: middleware импортирует константу из @seobot/auth, а тот
+  // Node.js рантайм: middleware импортирует константу из @seoart/auth, а тот
   // тянет node:crypto. В Edge такое не собирается.
   runtime: 'nodejs',
   matcher: ['/app/:path*', '/admin/:path*'],

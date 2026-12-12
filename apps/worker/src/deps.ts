@@ -23,8 +23,8 @@ import {
   createOpenRouterProvider,
   type PipelineDeps,
   type StepName,
-} from '@seobot/agents';
-import { getEnv, isFreeModel, type Env } from '@seobot/shared';
+} from '@seoart/agents';
+import { getEnv, isFreeModel, type Env } from '@seoart/shared';
 
 /** Регион выдачи DuckDuckGo (`kl`): по языку проекта, иначе DDG решает сам. */
 export function serpRegion(language: string): string | undefined {

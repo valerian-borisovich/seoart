@@ -2,7 +2,7 @@
  * Язык интерфейса: два словаря, cookie и переопределение через `?lang=`.
  *
  * Префиксов `/en` и `/ru` в URL нет — маршрут остаётся одним, а локаль живёт
- * в cookie `seobot_locale` со сроком в год. Query-параметр `?lang=ru` перебивает
+ * в cookie `seoart_locale` со сроком в год. Query-параметр `?lang=ru` перебивает
  * cookie на один ответ: им удобно ссылаться из писем и из рассылки, где cookie
  * браузера нет.
  *
@@ -11,7 +11,7 @@
  */
 
 import { cookies } from 'next/headers';
-import { APP_ERROR_CODES, type AppErrorCode } from '@seobot/shared';
+import { APP_ERROR_CODES, type AppErrorCode } from '@seoart/shared';
 import { en, type Dictionary } from './en';
 import { ru } from './ru';
 
@@ -24,7 +24,7 @@ export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'en';
 
 /** Имя cookie с выбранной локалью; его же пишет route handler `/api/locale`. */
-export const LOCALE_COOKIE = 'seobot_locale';
+export const LOCALE_COOKIE = 'seoart_locale';
 
 /**
  * Параметры cookie. `httpOnly: false`: форма в шапке отправляется без JS и без

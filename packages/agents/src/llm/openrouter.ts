@@ -15,7 +15,7 @@
  * поэтому ответы и ошибки проверяются без интернета и без ключа.
  */
 
-import { AppError, getEnv, isAppError, type AppErrorCode, type Env } from '@seobot/shared';
+import { AppError, getEnv, isAppError, type AppErrorCode, type Env } from '@seoart/shared';
 import {
   DEFAULT_PRICING,
   estimateCostUsd,
@@ -127,7 +127,7 @@ export interface LlmStructuredResult<T> extends LlmTextResult {
 /**
  * Минимальный контракт zod-схемы (`z.ZodType<T>` ему удовлетворяет).
  *
- * `zod` нет в зависимостях `@seobot/agents`, и импортировать его отсюда
+ * `zod` нет в зависимостях `@seoart/agents`, и импортировать его отсюда
  * нельзя: pnpm не кладёт чужие транзитивные пакеты в наш `node_modules`.
  * Структурный тип даёт то же самое — вызывающий код передаёт свою схему,
  * а вывод `T` выводится из неё.

@@ -19,7 +19,7 @@
  * собирается из title/description страниц: без него генерация вставать не должна.
  */
 
-import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seobot/shared';
+import { AppError, LLM_MAX_OUTPUT_TOKENS } from '@seoart/shared';
 import { parseSitemap } from '../../serp';
 import { crawlArtifactSchema, type CrawlArtifact, type CrawledPage } from '../artifacts';
 import { pagePath, pageSummary, parseHtmlPage, pathDepth } from '../htmlExtract';

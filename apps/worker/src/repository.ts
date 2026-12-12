@@ -7,17 +7,17 @@
  * иначе «проверить, что кредит вернулся» означало бы поднимать Postgres.
  *
  * Почему `db.$client`, а не drizzle-билдеры: `drizzle-orm` не является
- * зависимостью `@seobot/web` и `@seobot/worker` напрямую (он внутри
- * `@seobot/db`), поэтому SQL пишется tagged template-ом postgres.js — как в
+ * зависимостью `@seoart/web` и `@seoart/worker` напрямую (он внутри
+ * `@seoart/db`), поэтому SQL пишется tagged template-ом postgres.js — как в
  * `apps/web/src/app/api/v1/articles/route.ts`.
  *
  * Про `updated_at`: drizzle подставляет его сам только в своих builder-запросах,
  * поэтому в сыром SQL каждый `UPDATE` пишет `updated_at = NOW()` явно.
  */
 
-import type { Db } from '@seobot/db';
-import type { LlmUsage } from '@seobot/agents';
-import type { BudgetPolicy } from '@seobot/shared';
+import type { Db } from '@seoart/db';
+import type { LlmUsage } from '@seoart/agents';
+import type { BudgetPolicy } from '@seoart/shared';
 
 /** Статья, загруженная под генерацию: всё, что нужно контексту пайплайна. */
 export interface ArticleForGeneration {
@@ -452,7 +452,7 @@ function toIso(value: Date): string {
  *
  * Одна фабрика на три интерфейса намеренно: запросы планировщика, генерации и
  * онбординга работают с одними и теми же таблицами, и держать три подключения
- * («один на процесс» по правилам `@seobot/db») было бы правдой лишь наполовину.
+ * («один на процесс» по правилам `@seoart/db») было бы правдой лишь наполовину.
  */
 export function createRepository(db: Db): Repository {
   const sql = db.$client;

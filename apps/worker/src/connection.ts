@@ -8,7 +8,7 @@
  */
 
 import type { ConnectionOptions } from 'bullmq';
-import { getEnv } from '@seobot/shared';
+import { getEnv } from '@seoart/shared';
 
 let cached: ConnectionOptions | undefined;
 

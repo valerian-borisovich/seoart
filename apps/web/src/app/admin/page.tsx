@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { forbidden } from 'next/navigation';
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getLocale } from '@/lib/i18n';
 import { getAdminCopy } from '@/lib/admin-copy';
 import { loadAdminOverview } from '@/lib/admin-data';

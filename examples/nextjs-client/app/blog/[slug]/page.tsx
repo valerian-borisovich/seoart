@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { getArticle } from '../../../lib/seobot';
+import { getArticle } from '../../../lib/seoart';
 
 // Кэш статьи: 5 минут.
 export const revalidate = 300;

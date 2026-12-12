@@ -6,7 +6,7 @@
  *   200 { templates } · 201 { id } · 400 { error } · 401 · 500
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { isUuid } from '@/lib/admin-data';
 import { sqlOf } from '@/lib/billing';
 import { getCurrentActor } from '@/lib/session';

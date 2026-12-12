@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { normalizeReferralCode, resolveReferralCode } from '@seobot/auth';
-import { getDb } from '@seobot/db';
-import { PASSWORD_MIN_LENGTH } from '@seobot/shared';
+import { normalizeReferralCode, resolveReferralCode } from '@seoart/auth';
+import { getDb } from '@seoart/db';
+import { PASSWORD_MIN_LENGTH } from '@seoart/shared';
 import { Alert, AuthForm, AuthShell, Field, SubmitButton } from '@/components/auth-form';
 import { authErrorText, getDictionary } from '@/lib/i18n';
 import { referralNotice } from '@/lib/referral';

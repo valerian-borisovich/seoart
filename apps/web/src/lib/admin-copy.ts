@@ -12,7 +12,7 @@ import type {
   BillingTransactionSource,
   BillingTransactionStatus,
   BudgetPolicy,
-} from '@seobot/shared';
+} from '@seoart/shared';
 
 import type { AdminErrorCode, CreditReasonKey } from './admin-data';
 

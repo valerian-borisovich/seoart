@@ -33,9 +33,9 @@ import {
   type BillingTransactionSource,
   type BillingTransactionStatus,
   type BudgetPolicy,
-} from '@seobot/shared';
+} from '@seoart/shared';
 
-import type { Db } from '@seobot/db';
+import type { Db } from '@seoart/db';
 
 import type { SqlExecutor } from './billing';
 
@@ -146,7 +146,7 @@ export function formatCost(raw: unknown): string {
  * Разница двух денег в микродолларах, не ниже нуля: маржа и остаток бюджета
  * отрицательными не бывают, а мусор и перерасход не должны рисовать «минус»
  * (перерасход виден по нулевому остатку — как и решает `remainingBudgetUsd`
- * в `@seobot/shared`).
+ * в `@seoart/shared`).
  */
 export function diffUsdMicro(minuend: unknown, subtrahend: unknown): string {
   return fromUsdMicro(Math.max(0, usdMicro(minuend) - usdMicro(subtrahend)));

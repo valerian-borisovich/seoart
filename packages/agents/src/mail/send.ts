@@ -3,7 +3,7 @@
  * дублируем — общая `send` подставляет `from` и прячет сбои SMTP за AppError.
  */
 
-import { AppError, getEnv } from '@seobot/shared';
+import { AppError, getEnv } from '@seoart/shared';
 import { getMailTransport } from './transport';
 import { passwordResetEmail, verificationEmail, type EmailMessage } from './templates';
 

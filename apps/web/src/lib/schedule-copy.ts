@@ -4,12 +4,12 @@
  * Отдельный словарь, как `profile-copy.ts`: страница настроек не тянет за
  * собой общий i18n, и параллельная работа над общим словарём не конфликтует.
  *
- * Валидацию полей здесь нет — она в `@seobot/shared` (`parseScheduleSettings`),
+ * Валидацию полей здесь нет — она в `@seoart/shared` (`parseScheduleSettings`),
  * там же юнит-тесты на расчёт слотов. Здесь только человеческие подписи и
  * ошибки, которые показывает форма.
  */
 
-import { MAX_POSTS_PER_WEEK, MIN_POSTS_PER_WEEK } from '@seobot/shared';
+import { MAX_POSTS_PER_WEEK, MIN_POSTS_PER_WEEK } from '@seoart/shared';
 
 /** Машинные коды ошибок расписания: их возвращает роут. */
 export type ScheduleErrorCode =

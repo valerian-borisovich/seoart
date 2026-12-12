@@ -10,8 +10,8 @@
 
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { accounts, users, type Db } from '@seobot/db';
-import { AppError } from '@seobot/shared';
+import { accounts, users, type Db } from '@seoart/db';
+import { AppError } from '@seoart/shared';
 import { verifyPassword } from './password';
 import { createSession, type CreatedSession, type SessionActor } from './sessions';
 import { emailSchema, parseInput, passwordSchema } from './validation';

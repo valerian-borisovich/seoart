@@ -12,7 +12,7 @@ import { collectCandidates } from './collect';
 import { generateIdeas } from './generateIdeas';
 import { normalizePhrase, phraseWordCount } from './normalize';
 import { scorePriority } from './scoring';
-import { AppError, IDEATION_TOKENS_PER_IDEA, LLM_MAX_OUTPUT_TOKENS } from '@seobot/shared';
+import { AppError, IDEATION_TOKENS_PER_IDEA, LLM_MAX_OUTPUT_TOKENS } from '@seoart/shared';
 import type { IdeationContext, IdeationDeps } from './types';
 
 // ── Фикстуры ────────────────────────────────────────────────────────────────

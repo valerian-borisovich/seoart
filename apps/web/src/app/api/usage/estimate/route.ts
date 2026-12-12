@@ -36,7 +36,7 @@
  * входит: идеи платят один раз на проект, а не за каждую статью.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { sqlOf } from '@/lib/billing';
 import { getCurrentActor } from '@/lib/session';
 import { fetchUsageEstimate, parseArticlesParam, parseProjectParam } from '@/lib/usage';

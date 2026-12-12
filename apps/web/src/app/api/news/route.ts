@@ -13,7 +13,7 @@
  * Ошибки: 400 (битое тело), 404 (проект чужой), 502 (лента недоступна / нет историй).
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { fetchNewsStories, isHttpUrl, sanitizeQuery } from '@/lib/news-feed';
 import { isUuid } from '@/lib/headlines';

@@ -8,7 +8,7 @@
 ```
 examples/nextjs-client/
 ├── README.md
-├── lib/seobot.ts          # типизированный клиент: listArticles, getArticle
+├── lib/seoart.ts          # типизированный клиент: listArticles, getArticle
 ├── app/blog/page.tsx      # список статей
 ├── app/blog/[slug]/page.tsx # одна статья
 └── app/sitemap.ts         # sitemap из списка статей
@@ -26,13 +26,13 @@ SEOART_API_KEY=sk_live_...
 
 ## Как пользоваться
 
-1. Скопируйте `lib/seobot.ts`, `app/blog/**`, `app/sitemap.ts` в ваш Next.js проект.
+1. Скопируйте `lib/seoart.ts`, `app/blog/**`, `app/sitemap.ts` в ваш Next.js проект.
 2. Задайте `SEOART_URL` и `SEOART_API_KEY` в окружении.
 3. Откройте `/blog` — список статей; `/blog/<slug>` — одна статья.
 
 ## Что это делает
 
-- `lib/seobot.ts` — типизированный клиент:
+- `lib/seoart.ts` — типизированный клиент:
   - `listArticles(limit, page)` — `GET /api/v1/articles?limit=...&page=...`;
   - `getArticle(slug)` — `GET /api/v1/articles/:slug`.
   - Оба делают `fetch` с заголовком `x-api-key` и `next: { revalidate: 300 }`

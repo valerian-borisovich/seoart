@@ -11,7 +11,7 @@
  * за список страниц проекта.
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import { fetchSerpText } from './http';
 import { decodeEntities } from './html';
 import { assertPublicHttpUrl } from './urlGuard';

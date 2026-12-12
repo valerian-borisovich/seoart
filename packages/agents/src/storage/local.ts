@@ -12,7 +12,7 @@
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
-import { AppError, getEnv } from '@seobot/shared';
+import { AppError, getEnv } from '@seoart/shared';
 import { assertStorageKey, assertStorageMime } from './keys';
 
 /** Что хранилище сообщает о записанном объекте. */

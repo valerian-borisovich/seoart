@@ -1,9 +1,9 @@
 /**
  * Точка входа воркера: Redis → очередь BullMQ → выполнение задачи.
  *
- * Запускается как сервис `worker` (pnpm --filter @seobot/worker dev).
- * Очереди две: `seobot:ping` (диагностика связки Redis → воркер) и
- * `seobot:article.generate` (генерация статьи: `runPipeline`, версии, журналы,
+ * Запускается как сервис `worker` (pnpm --filter @seoart/worker dev).
+ * Очереди две: `seoart:ping` (диагностика связки Redis → воркер) и
+ * `seoart:article.generate` (генерация статьи: `runPipeline`, версии, журналы,
  * кредиты). Обе вешаются на одни и те же обработчики сигналов и закрываются
  * одним `stop()`.
  *

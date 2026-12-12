@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { NextRunTimer } from '@/components/project/next-run-timer';
 import { EstimateBlock } from '@/components/usage/estimate-block';
 import { getCountdownCopy } from '@/lib/countdown-copy';

@@ -22,7 +22,7 @@ export const accounts = pgTable('accounts', {
   trialUsedAt: timestamptz('trial_used_at'),
   /**
    * Персональный реферальный код: 8 символов алфавита `A–Z0–9`
-   * (`REFERRAL_CODE_LENGTH` и `REFERRAL_CODE_ALPHABET` в `@seobot/auth`).
+   * (`REFERRAL_CODE_LENGTH` и `REFERRAL_CODE_ALPHABET` в `@seoart/auth`).
    *
    * Значение выдаёт `registerAccount` — и только он: у колонки нет
    * `$defaultFn`, чтобы генерация осталась в одном месте вместе с проверкой

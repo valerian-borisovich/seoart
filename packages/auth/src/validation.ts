@@ -7,7 +7,7 @@
  */
 
 import { z } from 'zod';
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 
 /**
  * Email: нормализуем до валидации — « Ivan@Example.com » и ivan@example.com

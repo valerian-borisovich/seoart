@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as shared from '@seobot/shared';
+import * as shared from '@seoart/shared';
 
 import { passwordResetLink, verificationLink } from './links';
 

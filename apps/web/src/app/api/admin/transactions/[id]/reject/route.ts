@@ -18,7 +18,7 @@
  *     отказом нельзя
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { errorBodyOf, isUuid, parseRejectCommand, rejectTransaction } from '@/lib/admin-data';
 import { sqlOf } from '@/lib/billing';

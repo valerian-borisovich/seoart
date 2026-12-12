@@ -27,7 +27,7 @@
  *   409 { error: 'notPending', status } — транзакция отклонена
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { confirmTransaction, isUuid } from '@/lib/admin-data';
 import { sqlOf } from '@/lib/billing';

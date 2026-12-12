@@ -15,7 +15,7 @@
  *   404 { error }      — проект чужой
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { resolveApiKey } from '@/lib/api-key';
 import { isUuid, parseCreateHeadline } from '@/lib/headlines';
 

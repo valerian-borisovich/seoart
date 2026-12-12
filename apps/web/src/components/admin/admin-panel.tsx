@@ -6,7 +6,7 @@ import {
   BUDGET_POLICIES,
   DEFAULT_BUDGET_POLICY,
   type BudgetPolicy,
-} from '@seobot/shared';
+} from '@seoart/shared';
 
 import type {
   AdminOverview,

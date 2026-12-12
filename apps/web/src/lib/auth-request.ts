@@ -8,7 +8,7 @@
  */
 
 import { NextResponse, type NextRequest } from 'next/server';
-import { toAppError } from '@seobot/shared';
+import { toAppError } from '@seoart/shared';
 
 /** Плоские поля формы или JSON: доменные функции сами говорят, чего не хватило. */
 export type Fields = Readonly<Record<string, string>>;

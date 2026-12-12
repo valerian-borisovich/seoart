@@ -18,7 +18,7 @@
  * записями). Краул держит ~40 страниц, `IMPORT_MAX_PAGES` — потолок запроса.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { IMPORT_MAX_PAGES, fromCrawlPage, type CrawlPageRow } from '@/lib/linkhub';
 

@@ -1,4 +1,4 @@
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { PseoClient } from '@/components/pseo/pseo-client';
 import { localeFromParam } from '@/lib/pseo-copy';
 import { requireActor } from '@/lib/session';

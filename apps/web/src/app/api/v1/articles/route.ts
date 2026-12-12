@@ -6,7 +6,7 @@
  * категорий и тегов нет, поэтому параметры принимаются и пока не фильтруют.
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { resolveApiKey } from '@/lib/api-key';
 import {
   mapArticleWithVersion,

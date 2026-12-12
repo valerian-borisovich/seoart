@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { getAllArticlesCopy } from '@/lib/article-list-copy';
 import { requireActor } from '@/lib/session';

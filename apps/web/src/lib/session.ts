@@ -3,15 +3,15 @@
  *
  * Правило разделения: страницы и route handler'ы не читают базу в обход пакета
  * auth — они берут токен из cookie и спрашивают человека у `getSessionUser`.
- * Сама проверка пароля сюда не попадает: она в @seobot/auth.
+ * Сама проверка пароля сюда не попадает: она в @seoart/auth.
  */
 
 import { cookies } from 'next/headers';
 import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
-import { getSessionUser, SESSION_COOKIE_NAME, type SessionActor } from '@seobot/auth';
-import { getDb } from '@seobot/db';
-import { SESSION_TTL_DAYS } from '@seobot/shared';
+import { getSessionUser, SESSION_COOKIE_NAME, type SessionActor } from '@seoart/auth';
+import { getDb } from '@seoart/db';
+import { SESSION_TTL_DAYS } from '@seoart/shared';
 
 /** Срок cookie в секундах: тот же месяц, что у сессии в базе. */
 const COOKIE_MAX_AGE = SESSION_TTL_DAYS * 24 * 60 * 60;

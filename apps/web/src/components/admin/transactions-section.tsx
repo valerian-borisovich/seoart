@@ -6,7 +6,7 @@ import {
   BILLING_TRANSACTION_KINDS,
   type BillingTransactionKind,
   type BillingTransactionStatus,
-} from '@seobot/shared';
+} from '@seoart/shared';
 
 import type { AccountView, BillingTxView, PlanAdminView } from '@/lib/admin-data';
 import { formatCost, formatDelta, formatMoment, isUuid } from '@/lib/admin-data';

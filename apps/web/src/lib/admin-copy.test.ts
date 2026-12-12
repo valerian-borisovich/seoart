@@ -5,7 +5,7 @@ import {
   BILLING_TRANSACTION_SOURCES,
   BILLING_TRANSACTION_STATUSES,
   BUDGET_POLICIES,
-} from '@seobot/shared';
+} from '@seoart/shared';
 
 import { CREDIT_REASONS, type AdminErrorCode } from './admin-data';
 import {

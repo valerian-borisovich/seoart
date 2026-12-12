@@ -15,7 +15,7 @@
  *   422 { error: version_must_be_integer | version_must_be_positive }
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { validateVersion } from '@/lib/editor-copy';
 import { getCurrentActor } from '@/lib/session';
 

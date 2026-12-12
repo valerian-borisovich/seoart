@@ -12,7 +12,7 @@
  * `pages[].url/path/title/description/summary/isKey` ↔ `project_pages`.
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 import {
   arraySchema,
   booleanSchema,

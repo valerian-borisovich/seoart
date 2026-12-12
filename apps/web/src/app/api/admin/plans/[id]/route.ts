@@ -17,7 +17,7 @@
  *   404 { error: 'notFound' } — такого тарифа нет
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { getCurrentActor } from '@/lib/session';
 import { errorBodyOf, parsePlanPatch, updatePlan } from '@/lib/admin-data';
 import { sqlOf } from '@/lib/billing';

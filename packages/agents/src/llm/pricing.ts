@@ -15,7 +15,7 @@
  * Функции здесь чистые: никаких сети и env, поэтому на них и написаны тесты.
  */
 
-import { AppError } from '@seobot/shared';
+import { AppError } from '@seoart/shared';
 
 /** Цена в USD за миллион токенов: вход и выход считаются раздельно. */
 export interface TokenPrice {

@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { AppError, DEFAULT_CLIENT_MARKUP_PERCENT } from '@seobot/shared';
+import { AppError, DEFAULT_CLIENT_MARKUP_PERCENT } from '@seoart/shared';
 
 import {
   BUDGET_DECISIONS,

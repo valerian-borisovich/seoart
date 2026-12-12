@@ -6,7 +6,7 @@
  * `ready`/`published` (раздел 10 дизайна).
  */
 
-import { getDb } from '@seobot/db';
+import { getDb } from '@seoart/db';
 import { resolveApiKey } from '@/lib/api-key';
 import { toArticleDto, type ArticleRow, type ArticleVersionRow, type RelatedPost } from '@/lib/article-dto';
 import type { NextRequest } from 'next/server';

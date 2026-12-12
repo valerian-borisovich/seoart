@@ -37,13 +37,13 @@ import {
   type PipelineRunResult,
   type RunPipelineOptions,
   type StepName,
-} from '@seobot/agents';
+} from '@seoart/agents';
 import {
   AppError,
   DEFAULT_CLIENT_MARKUP_PERCENT,
   clientCostForModelUsd,
   isFreeModel,
-} from '@seobot/shared';
+} from '@seoart/shared';
 import {
   isFinalAttempt,
   isTerminalStatus,
@@ -59,7 +59,7 @@ import type { GenerationRepository, VersionInsert } from './repository';
 
 /**
  * Шов вместо прямого `runPipeline`: тест и отладочный прогон подставляют свою
- * реализацию, продакционный код получает настоящую из `@seobot/agents`.
+ * реализацию, продакционный код получает настоящую из `@seoart/agents`.
  */
 export type RunPipelineFn = (
   context: PipelineContext,
