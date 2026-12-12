@@ -178,4 +178,16 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
+  /* Заголовки не должны оставлять одно слово на последней строке. */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  /* Кнопки и ссылки: без задержки двойного касания на мобильных. */
+  a, button {
+    touch-action: manipulation;
+  }
+  /* Якоря заголовков не прячутся под шапкой. */
+  :target {
+    scroll-margin-top: 2rem;
+  }
 }

@@ -58,6 +58,8 @@ export function ArticleCard({
         <img
           src={card.image}
           alt=""
+          width={640}
+          height={360}
           loading="lazy"
           className="mt-4 aspect-[16/9] w-full rounded-card border border-subtle object-cover"
         />

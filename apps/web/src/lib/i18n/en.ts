@@ -25,6 +25,8 @@ export const en = {
   },
 
   nav: {
+    /** Ссылка «перейти к содержимому» для клавиатуры: видна только в фокусе. */
+    skipToContent: 'Skip to content',
     home: 'Home',
     dashboard: 'Dashboard',
     pricing: 'Pricing',

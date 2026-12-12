@@ -36,6 +36,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       {/* Фон и цвет текста приходят из @layer base (globals.css), поэтому здесь
           ни bg-*, ни text-* для них не нужно. */}
       <body className="flex min-h-full flex-col font-sans antialiased">
+        <a
+          href="#main"
+          className="sr-only rounded-card bg-surface px-4 py-2 text-control text-primary focus:not-sr-only focus:absolute focus:z-50 focus:mt-2 focus:ms-2 focus:border focus:border-accent"
+        >
+          {dictionary.nav.skipToContent}
+        </a>
         <header className="border-b border-subtle bg-canvas">
           <div className="mx-auto flex w-full max-w-wrap flex-wrap items-center justify-between gap-4 px-(--wrap-pad) py-5">
             {/* Название продукта целиком берётся из словаря: резать строку на
@@ -113,7 +119,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-wrap flex-1 px-(--wrap-pad) py-16">{children}</main>
+        <main id="main" className="mx-auto w-full max-w-wrap flex-1 px-(--wrap-pad) py-16">{children}</main>
 
         <footer className="border-t border-subtle bg-canvas">
           <div className="mx-auto flex w-full max-w-wrap flex-col gap-3 px-(--wrap-pad) py-8 text-caption text-secondary md:flex-row md:items-center md:justify-between">
