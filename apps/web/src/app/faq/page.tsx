@@ -19,6 +19,9 @@ import Link from 'next/link';
 import { type Dictionary, getDictionary } from '@/lib/i18n';
 import type { SearchParams } from '@/lib/search-params';
 
+// Локаль и контент зависят от запроса — instant-оболочку не строим.
+export const instant = false;
+
 /**
  * Разметка `FAQPage` (schema.org — схема, которую читают поисковики): список
  * вопросов и ответов тем же текстом, что в аккордеоне, потому что взят из того

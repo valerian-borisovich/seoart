@@ -214,13 +214,13 @@ export function TaxonomyClient({ copy, projects }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end gap-3">
-        <label className="space-y-1 text-item-body text-secondary">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="min-w-0 max-w-full space-y-1 text-item-body text-secondary">
           <span>{copy.projectLabel}</span>
           <select
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
-            className="mt-1 block h-10 min-w-64 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
+            className="mt-1 block h-10 w-full max-w-full rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2 md:w-auto md:min-w-64"
           >
             {projectsList.map((p) => (
               <option key={p.id} value={p.id}>

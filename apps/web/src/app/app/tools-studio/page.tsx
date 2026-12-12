@@ -26,6 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Список зависит от состояния БД — за каждый запрос.
 
+export const instant = false;
+
 export default async function ToolsStudioPage(): Promise<React.ReactNode> {
   const actor = await requireActor();
   const locale = await getLocale();

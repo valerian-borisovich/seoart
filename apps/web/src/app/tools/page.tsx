@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { TOOL_SLUGS, toolsCopy, localeFromParam } from '@/lib/tools-copy';
 import { type SearchParams } from '@/lib/search-params';
 
+// Копия инструментов зависит от ?lang, заготовки на сборке нет.
+export const instant = false;
+
 export default async function ToolsPage({ searchParams }: { searchParams: SearchParams }) {
   const locale = localeFromParam(await searchParams);
   const copy = toolsCopy[locale];

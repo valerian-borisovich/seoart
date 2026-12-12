@@ -182,12 +182,12 @@ export function LinkHubClient({ copy, projects }: Props) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="space-y-1 text-control text-secondary">
+        <label className="min-w-0 max-w-full space-y-1 text-control text-secondary">
           <span>{copy.projectLabel}</span>
           <select
             value={projectId}
             onChange={(event) => setProjectId(event.target.value)}
-            className="mt-1 block min-w-64 h-10 rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
+            className="mt-1 block h-10 w-full max-w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2 md:w-auto md:min-w-64"
           >
             {projects.map((project) => (
               <option key={project.id} value={project.id}>

@@ -4,6 +4,9 @@ import { LegalPage } from '@/components/legal-page';
 import { getDictionary } from '@/lib/i18n';
 import { type SearchParams } from '@/lib/search-params';
 
+// Текст и локаль зависят от ?lang — instant-оболочку не строим.
+export const instant = false;
+
 export async function generateMetadata({
   searchParams,
 }: {

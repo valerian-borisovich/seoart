@@ -4,6 +4,9 @@ import { localeFromParam } from '@/lib/pseo-copy';
 import { requireActor } from '@/lib/session';
 import { type SearchParams } from '@/lib/search-params';
 
+// Список проектов и локаль читаются из запроса — instant-оболочку не строим.
+export const instant = false;
+
 export default async function PseoPage({ searchParams }: { searchParams: SearchParams }) {
   const actor = await requireActor();
   const locale = localeFromParam(await searchParams);

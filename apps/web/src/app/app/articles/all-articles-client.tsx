@@ -236,7 +236,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
               setPage(1);
               setNotice(null);
             }}
-            className="mt-1 block h-10 min-w-56 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
+            className="mt-1 block h-10 min-w-56 max-w-full rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             <option value="all">{copy.projectAll}</option>
             {projects.map((option) => (

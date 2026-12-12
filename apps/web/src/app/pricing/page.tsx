@@ -5,6 +5,9 @@ import { getCurrentActor } from '@/lib/session';
 import { type SearchParams } from '@/lib/search-params';
 import { Plans } from './plans';
 
+// Тариф и локаль приходят из ?plan/?lang — instant-оболочку не строим.
+export const instant = false;
+
 export async function generateMetadata({
   searchParams,
 }: {
