@@ -85,14 +85,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
         <SubmitButton label={dictionary.auth.login.submit} />
       </AuthForm>
 
-      <div className="space-y-2 text-sm text-neutral-500">
+      <div className="space-y-2 text-item-body text-tertiary">
         <p>
-          <Link href="/reset-password" className="font-medium text-neutral-900 underline">
+          <Link href="/reset-password" className="font-medium text-primary underline">
             {dictionary.auth.login.forgot}
           </Link>
         </p>
         <p>
-          <Link href="/register" className="font-medium text-neutral-900 underline">
+          <Link href="/register" className="font-medium text-primary underline">
             {dictionary.auth.login.signUp}
           </Link>
         </p>

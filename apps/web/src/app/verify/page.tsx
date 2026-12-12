@@ -29,27 +29,27 @@ export default async function VerifyPage({ searchParams }: { searchParams: Searc
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <section className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">{dictionary.auth.verify.heading}</h1>
-        <p className="text-neutral-600">
+        <h1 className="text-title font-semibold tracking-tight">{dictionary.auth.verify.heading}</h1>
+        <p className="text-secondary">
           {token === undefined ? dictionary.auth.verify.lead : dictionary.auth.verify.withTokenLead}
         </p>
       </section>
 
       {token === undefined ? (
-        <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-700">
+        <p className="rounded-card border border-subtle bg-surface-hover px-4 py-3 text-item-body text-secondary">
           {dictionary.auth.verify.tokenMissing}
         </p>
       ) : (
         <a
           href={`/api/auth/verify?token=${encodeURIComponent(token)}`}
-          className="w-full rounded-md bg-neutral-900 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-neutral-700"
+          className="w-full inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent"
         >
           {dictionary.auth.verify.confirmCta}
         </a>
       )}
 
-      <p className="text-sm text-neutral-500">
-        <Link href="/login" className="font-medium text-neutral-900 underline">
+      <p className="text-item-body text-tertiary">
+        <Link href="/login" className="font-medium text-primary underline">
           {dictionary.auth.verify.backToLogin}
         </Link>
       </p>

@@ -28,8 +28,8 @@ export const instant = false;
 /** Ссылка на вход — одна на оба режима страницы. */
 function BackToLogin({ dictionary }: { readonly dictionary: Dictionary }) {
   return (
-    <p className="text-sm text-neutral-500">
-      <Link href="/login" className="font-medium text-neutral-900 underline">
+    <p className="text-item-body text-tertiary">
+      <Link href="/login" className="font-medium text-primary underline">
         {dictionary.auth.reset.backToLogin}
       </Link>
     </p>
@@ -65,7 +65,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
           <SubmitButton label={dictionary.auth.reset.submitConfirm} />
         </AuthForm>
 
-        <p className="text-sm text-neutral-600">{dictionary.auth.reset.sentBody}</p>
+        <p className="text-item-body text-secondary">{dictionary.auth.reset.sentBody}</p>
         <BackToLogin dictionary={dictionary} />
       </AuthShell>
     );
@@ -95,7 +95,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
         <SubmitButton label={dictionary.auth.reset.submit} />
       </AuthForm>
 
-      <p className="text-sm text-neutral-600">{dictionary.auth.reset.sentBody}</p>
+      <p className="text-item-body text-secondary">{dictionary.auth.reset.sentBody}</p>
       <BackToLogin dictionary={dictionary} />
     </AuthShell>
   );

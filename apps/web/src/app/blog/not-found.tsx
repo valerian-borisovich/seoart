@@ -24,18 +24,18 @@ export default async function BlogNotFound() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">{copy.notFoundHeading}</h1>
-      <p className="max-w-2xl text-lg text-neutral-600">{copy.notFoundText}</p>
+      <h1 className="text-title font-semibold tracking-tight">{copy.notFoundHeading}</h1>
+      <p className="max-w-2xl text-lede text-secondary">{copy.notFoundText}</p>
       <div className="flex flex-wrap gap-3">
         <Link
           href="/blog"
-          className="inline-block rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900"
+          className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
         >
           {`← ${copy.backToList}`}
         </Link>
         <Link
           href="/"
-          className="inline-block rounded-md px-3 py-1.5 text-sm text-neutral-500 underline hover:text-neutral-900"
+          className="inline-block px-3 py-1.5 text-control text-tertiary underline hover:text-primary"
         >
           {copy.backHome}
         </Link>

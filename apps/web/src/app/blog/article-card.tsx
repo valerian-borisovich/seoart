@@ -29,18 +29,18 @@ export function ArticleCard({
   const readingTime = formatReadingTime(card.readingTime, copy);
 
   return (
-    <article className="rounded-xl border border-neutral-200 bg-white p-6 transition-colors hover:border-neutral-300">
-      <h2 className="text-xl font-semibold tracking-tight">
-        <Link href={href} className="text-neutral-900 hover:text-neutral-600">
+    <article className="rounded-card border border-subtle bg-surface p-6 transition-colors hover:border-strong">
+      <h2 className="text-item-title">
+        <Link href={href} className="text-primary decoration-accent underline-offset-4 hover:underline">
           {card.headline}
         </Link>
       </h2>
 
       {card.metaDescription !== null && card.metaDescription !== '' ? (
-        <p className="mt-2 text-neutral-600">{card.metaDescription}</p>
+        <p className="mt-2 text-item-body text-secondary">{card.metaDescription}</p>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-neutral-500">
+      <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-meta text-secondary">
         <span>{date}</span>
         {readingTime !== null ? (
           <>
@@ -59,7 +59,7 @@ export function ArticleCard({
           src={card.image}
           alt=""
           loading="lazy"
-          className="mt-4 aspect-[16/9] w-full rounded-lg border border-neutral-200 object-cover"
+          className="mt-4 aspect-[16/9] w-full rounded-card border border-subtle object-cover"
         />
       ) : null}
     </article>

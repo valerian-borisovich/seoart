@@ -26,8 +26,8 @@ export const instant = false;
 /** Плашка про код: зелёная — «всё сошлось», янтарная — «регистрируемся без бонуса». */
 function noticeClass(applied: boolean): string {
   return applied
-    ? 'rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900'
-    : 'rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900';
+    ? 'rounded-card border border-success-border bg-success-bg px-4 py-3 text-item-body text-success'
+    : 'rounded-card border border-warning-border bg-warning-bg px-4 py-3 text-item-body text-warning';
 }
 
 export default async function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
@@ -80,11 +80,11 @@ export default async function RegisterPage({ searchParams }: { searchParams: Sea
         <SubmitButton label={dictionary.auth.register.submit} />
       </AuthForm>
 
-      <p className="text-sm text-neutral-600">{dictionary.auth.register.mailHint}</p>
+      <p className="text-caption text-secondary">{dictionary.auth.register.mailHint}</p>
 
-      <p className="text-sm text-neutral-500">
+      <p className="text-caption text-secondary">
         {dictionary.auth.register.trouble}{' '}
-        <Link href="/login" className="font-medium text-neutral-900 underline">
+        <Link href="/login" className="font-medium text-primary underline decoration-strong underline-offset-2 hover:text-secondary">
           {dictionary.auth.register.signIn}
         </Link>
       </p>

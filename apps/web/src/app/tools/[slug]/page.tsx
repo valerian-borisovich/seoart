@@ -39,14 +39,14 @@ export default async function ToolPage({
     return (
       <div className="space-y-8">
         <header className="space-y-3">
-          <p className="text-sm text-neutral-500">
-            <Link href="/tools" className="underline hover:text-neutral-900">
+          <p className="text-item-body text-tertiary">
+            <Link href="/tools" className="underline hover:text-primary">
               {copy.heading}
             </Link>
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight">{row.title}</h1>
-          <p className="max-w-2xl text-neutral-600">{row.description}</p>
-          <p className="text-xs text-neutral-400">{studioCopy.publicToolLead}</p>
+          <h1 className="text-title font-semibold tracking-tight">{row.title}</h1>
+          <p className="max-w-2xl text-secondary">{row.description}</p>
+          <p className="text-meta text-tertiary">{studioCopy.publicToolLead}</p>
         </header>
         <section className="max-w-2xl">
           <CustomToolClient
@@ -66,17 +66,17 @@ export default async function ToolPage({
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <p className="text-sm text-neutral-500">
-          <Link href="/tools" className="underline hover:text-neutral-900">
+        <p className="text-item-body text-tertiary">
+          <Link href="/tools" className="underline hover:text-primary">
             {copy.heading}
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">{tool.title}</h1>
-        <p className="max-w-2xl text-neutral-600">{tool.description}</p>
+        <h1 className="text-title font-semibold tracking-tight">{tool.title}</h1>
+        <p className="max-w-2xl text-secondary">{tool.description}</p>
       </header>
 
       <section className="max-w-2xl">
-        <h2 className="mb-4 text-lg font-medium">{tool.formTitle}</h2>
+        <h2 className="mb-4 text-lede font-medium">{tool.formTitle}</h2>
         <ToolClient
           slug={slug}
           fields={tool.fields}

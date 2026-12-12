@@ -51,17 +51,17 @@ export default async function NewsPage({ searchParams }: { readonly searchParams
   return (
     <div className="space-y-10">
       <section className="space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight">{copy.heading}</h1>
-        <p className="max-w-2xl text-lg text-neutral-600">{copy.subheading}</p>
-        <p className="max-w-2xl text-sm text-neutral-500">{copy.note}</p>
+        <h1 className="text-headline font-semibold tracking-tight">{copy.heading}</h1>
+        <p className="max-w-2xl text-lede text-secondary">{copy.subheading}</p>
+        <p className="max-w-2xl text-item-body text-tertiary">{copy.note}</p>
       </section>
 
       {cards.length === 0 ? (
-        <section className="rounded-xl border border-dashed border-neutral-300 p-8">
-          <p className="text-neutral-600">{copy.empty}</p>
+        <section className="rounded-card border border-dashed border-strong p-8">
+          <p className="text-secondary">{copy.empty}</p>
           <Link
             href="/"
-            className="mt-4 inline-block rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900"
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
           >
             {copy.emptyCta}
           </Link>

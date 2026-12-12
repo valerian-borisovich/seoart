@@ -14,14 +14,14 @@ export default async function Forbidden() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <section className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="text-title font-semibold tracking-tight">
           {dictionary.auth.admin.forbiddenTitle}
         </h1>
-        <p className="text-neutral-600">{dictionary.auth.admin.forbiddenBody}</p>
+        <p className="text-secondary">{dictionary.auth.admin.forbiddenBody}</p>
       </section>
 
-      <p className="text-sm text-neutral-500">
-        <Link href="/app" className="font-medium text-neutral-900 underline">
+      <p className="text-item-body text-tertiary">
+        <Link href="/app" className="font-medium text-primary underline">
           {dictionary.auth.admin.backToApp}
         </Link>
       </p>

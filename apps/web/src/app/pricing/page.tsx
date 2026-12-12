@@ -27,8 +27,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Sear
   return (
     <div className="space-y-10">
       <section className="space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight">{dictionary.pricing.heading}</h1>
-        <p className="max-w-2xl text-lg text-neutral-600">{dictionary.pricing.subheading}</p>
+        <h1 className="text-headline font-semibold tracking-tight">{dictionary.pricing.heading}</h1>
+        <p className="max-w-2xl text-lede text-secondary">{dictionary.pricing.subheading}</p>
       </section>
 
       <Plans
@@ -38,7 +38,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Sear
         projectsLabel={dictionary.pricing.projectsLabel}
       />
 
-      <p className="text-sm text-neutral-500">{dictionary.pricing.note}</p>
+      <p className="text-item-body text-tertiary">{dictionary.pricing.note}</p>
     </div>
   );
 }

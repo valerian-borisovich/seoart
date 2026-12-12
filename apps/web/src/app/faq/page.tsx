@@ -75,8 +75,8 @@ export default async function FaqPage({ searchParams }: { readonly searchParams:
   return (
     <div className="space-y-10">
       <header className="space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight">{copy.heading}</h1>
-        <p className="max-w-2xl text-lg text-neutral-600">{copy.subheading}</p>
+        <h1 className="text-headline font-semibold tracking-tight">{copy.heading}</h1>
+        <p className="max-w-2xl text-lede text-secondary">{copy.subheading}</p>
       </header>
 
       <div className="space-y-10">
@@ -86,25 +86,25 @@ export default async function FaqPage({ searchParams }: { readonly searchParams:
           <section key={group.title} className="space-y-4" aria-labelledby={`faq-group-${index}`}>
             <h2
               id={`faq-group-${index}`}
-              className="text-xl font-semibold tracking-tight text-neutral-900"
+              className="text-item-title font-semibold tracking-tight text-primary"
             >
               {group.title}
             </h2>
             <div className="space-y-3">
               {group.items.map((item) => (
-                <details key={item.q} className="group rounded-xl border border-neutral-200">
-                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4 px-5 py-4 text-sm font-medium text-neutral-900 [&::-webkit-details-marker]:hidden">
+                <details key={item.q} className="group rounded-card border border-subtle">
+                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4 px-5 py-4 text-item-body font-medium text-primary [&::-webkit-details-marker]:hidden">
                     <span>{item.q}</span>
                     {/* «Плюс» в закрытом состоянии, после поворота на 45° — крестик;
                         единственная индикация раскрытия, держится на CSS без скриптов. */}
                     <span
                       aria-hidden="true"
-                      className="mt-0.5 shrink-0 text-lg leading-none text-neutral-400 transition-transform group-open:rotate-45"
+                      className="mt-0.5 shrink-0 text-lede leading-none text-tertiary transition-transform group-open:rotate-45"
                     >
                       +
                     </span>
                   </summary>
-                  <div className="border-t border-neutral-100 px-5 py-4 text-sm leading-relaxed text-neutral-600">
+                  <div className="border-t border-subtle px-5 py-4 text-item-body leading-relaxed text-secondary">
                     <p>{item.a}</p>
                   </div>
                 </details>
@@ -114,8 +114,8 @@ export default async function FaqPage({ searchParams }: { readonly searchParams:
         ))}
       </div>
 
-      <p className="text-sm text-neutral-600">
-        <Link href="/" className="font-medium text-neutral-900 underline">
+      <p className="text-item-body text-secondary">
+        <Link href="/" className="font-medium text-primary underline">
           {copy.backHome}
         </Link>
       </p>

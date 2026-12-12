@@ -64,11 +64,11 @@ export default async function ReferralPage({
   return (
     <div className="space-y-10">
       <header className="space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight">{copy.heading}</h1>
-        <p className="max-w-2xl text-lg text-neutral-600">{copy.subheading}</p>
+        <h1 className="text-headline">{copy.heading}</h1>
+        <p className="max-w-2xl text-lede text-secondary">{copy.subheading}</p>
       </header>
 
-      <p className="max-w-2xl rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-emerald-900">
+      <p className="max-w-2xl rounded-card border border-success-border bg-success-bg p-4 text-item-body text-success">
         {copy.notice}
       </p>
 
@@ -79,27 +79,27 @@ export default async function ReferralPage({
       />
 
       <section className="space-y-6" aria-labelledby="referral-how">
-        <h2 id="referral-how" className="text-2xl font-semibold tracking-tight">
+        <h2 id="referral-how" className="text-subhead">
           {copy.howHeading}
         </h2>
         <ol className="grid gap-6 sm:grid-cols-3">
           {copy.how.map((step) => (
-            <li key={step.title} className="rounded-lg border border-neutral-200 p-6">
-              <h3 className="font-medium">{step.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-neutral-600">{step.text}</p>
+            <li key={step.title} className="rounded-card border border-subtle p-6">
+              <h3 className="text-item-title">{step.title}</h3>
+              <p className="mt-2 text-item-body text-secondary">{step.text}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <div className="flex flex-wrap gap-6 text-sm">
-        <Link href="/app/referral" className="font-medium text-neutral-900 underline">
+      <div className="flex flex-wrap gap-6">
+        <Link href="/app/referral" className="text-control font-medium text-primary underline decoration-strong underline-offset-2 hover:text-secondary">
           {copy.dashboardCta}
         </Link>
-        <Link href="/faq" className="font-medium text-neutral-900 underline">
+        <Link href="/faq" className="text-control font-medium text-primary underline decoration-strong underline-offset-2 hover:text-secondary">
           {copy.faqCta}
         </Link>
-        <Link href="/" className="text-neutral-600 hover:text-neutral-900">
+        <Link href="/" className="text-control text-secondary underline-offset-2 hover:text-primary hover:underline">
           {copy.backHome}
         </Link>
       </div>

@@ -79,33 +79,37 @@ export function Plans({ plans, planBase, articlesLabel, projectsLabel }: PlansPr
               onBlur={() => setTooltipTarget(null)}
               className={
                 isSelected
-                  ? 'flex h-full w-full cursor-pointer flex-col gap-6 rounded-xl border-2 border-neutral-900 p-6 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900'
-                  : 'flex h-full w-full cursor-pointer flex-col gap-6 rounded-xl border border-neutral-200 p-6 text-left hover:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900'
+                  ? 'flex h-full w-full cursor-pointer flex-col gap-6 rounded-card border border-subtle bg-surface-key p-6 text-left shadow-[inset_0_2px_0_var(--color-accent)] focus-visible:outline-accent'
+                  : 'flex h-full w-full cursor-pointer flex-col gap-6 rounded-card border border-subtle bg-surface p-6 text-left hover:border-strong hover:bg-surface-hover focus-visible:outline-accent'
               }
             >
               <div className="flex flex-col gap-1">
-                <span className="text-lg font-semibold">{plan.name}</span>
-                <span className="text-3xl font-semibold tracking-tight">
+                <span className="text-item-title">{plan.name}</span>
+                <span className="text-title">
                   {plan.price}
-                  <span className="ml-1 text-sm font-normal text-neutral-500">{plan.period}</span>
+                  <span className="ml-1 text-caption font-normal text-tertiary">{plan.period}</span>
                 </span>
               </div>
 
-              <dl className="space-y-2 text-sm text-neutral-600">
+              <dl className="space-y-2 text-item-body text-secondary">
                 <div className="flex items-baseline justify-between gap-4">
                   <dt>{articlesLabel}</dt>
-                  <dd className="font-medium text-neutral-900">{plan.articles}</dd>
+                  <dd className="font-medium text-primary">{plan.articles}</dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
                   <dt>{projectsLabel}</dt>
-                  <dd className="font-medium text-neutral-900">{plan.projects}</dd>
+                  <dd className="font-medium text-primary">{plan.projects}</dd>
                 </div>
               </dl>
 
               {/* CTA ведёт в следующий шаг: регистрация или кабинет; сам checkout появится вместе с биллингом (M5). */}
               <Link
                 href={`${planBase}?plan=${planSlug(plan.name)}`}
-                className="mt-auto inline-flex justify-center rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+                className={
+                  isSelected
+                    ? 'mt-auto inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent'
+                    : 'mt-auto inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent'
+                }
               >
                 {plan.cta}
               </Link>
@@ -117,8 +121,8 @@ export function Plans({ plans, planBase, articlesLabel, projectsLabel }: PlansPr
               role="tooltip"
               className={
                 showTooltip
-                  ? 'pointer-events-none absolute -top-2 left-1/2 z-50 w-64 -translate-x-1/2 -translate-y-full rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 shadow-lg'
-                  : 'pointer-events-none absolute -top-2 left-1/2 z-50 hidden w-64 -translate-x-1/2 -translate-y-full rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 shadow-lg'
+                  ? 'pointer-events-none absolute -top-2 left-1/2 z-50 w-64 -translate-x-1/2 -translate-y-full rounded-card border border-subtle bg-surface px-4 py-3 text-item-body text-secondary shadow-overlay'
+                  : 'pointer-events-none absolute -top-2 left-1/2 z-50 hidden w-64 -translate-x-1/2 -translate-y-full rounded-card border border-subtle bg-surface px-4 py-3 text-item-body text-secondary shadow-overlay'
               }
             >
               {plan.tooltip}

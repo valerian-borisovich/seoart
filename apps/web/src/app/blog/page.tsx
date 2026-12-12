@@ -57,16 +57,16 @@ export default async function BlogPage({ searchParams }: { readonly searchParams
   return (
     <div className="space-y-10">
       <section className="space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight">{copy.heading}</h1>
-        <p className="max-w-2xl text-lg text-neutral-600">{copy.subheading}</p>
+        <h1 className="text-headline">{copy.heading}</h1>
+        <p className="max-w-2xl text-lede text-secondary">{copy.subheading}</p>
       </section>
 
       {uniqueCards.length === 0 ? (
-        <section className="rounded-xl border border-dashed border-neutral-300 p-8">
-          <p className="text-neutral-600">{copy.empty}</p>
+        <section className="rounded-card border border-dashed border-strong p-8">
+          <p className="text-item-body text-secondary">{copy.empty}</p>
           <Link
             href="/"
-            className="mt-4 inline-block rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900"
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
           >
             {copy.emptyCta}
           </Link>
@@ -76,9 +76,9 @@ export default async function BlogPage({ searchParams }: { readonly searchParams
           <ArticleCardList cards={uniqueCards} basePath="/blog" copy={common} />
 
           {isPaged ? (
-            <nav className="flex flex-wrap items-center justify-between gap-4 text-sm text-neutral-500">
+            <nav className="flex flex-wrap items-center justify-between gap-4 text-item-body text-tertiary">
               {query.page > 0 ? (
-                <Link href={`/blog?page=${query.page - 1}`} className="underline hover:text-neutral-900">
+                <Link href={`/blog?page=${query.page - 1}`} className="text-secondary underline underline-offset-2 hover:text-primary">
                   {`← ${common.pagePrevious}`}
                 </Link>
               ) : (
@@ -90,7 +90,7 @@ export default async function BlogPage({ searchParams }: { readonly searchParams
               </span>
 
               {query.page + 1 < pages ? (
-                <Link href={`/blog?page=${query.page + 1}`} className="underline hover:text-neutral-900">
+                <Link href={`/blog?page=${query.page + 1}`} className="text-secondary underline underline-offset-2 hover:text-primary">
                   {`${common.pageNext} →`}
                 </Link>
               ) : (

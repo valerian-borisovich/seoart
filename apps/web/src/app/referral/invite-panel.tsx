@@ -88,25 +88,25 @@ export function InvitePanel({ registerUrlPrefix, initialCode, copy }: InvitePane
           ? copy.copyFailedText
           : '';
   const copyStatusClass =
-    copyState === 'copied' ? 'text-emerald-700' : copyState === 'idle' ? 'text-neutral-500' : 'text-red-700';
+    copyState === 'copied' ? 'text-success' : copyState === 'idle' ? 'text-tertiary' : 'text-danger';
 
   const checkStatusText =
     checkState === 'ok' ? copy.checkOkText : checkState === 'bad' ? copy.checkBadText : '';
-  const checkStatusClass = checkState === 'ok' ? 'text-emerald-700' : checkState === 'bad' ? 'text-red-700' : 'text-neutral-500';
+  const checkStatusClass = checkState === 'ok' ? 'text-success' : checkState === 'bad' ? 'text-danger' : 'text-tertiary';
 
   return (
     <>
       <section
-        className="space-y-5 rounded-xl border border-neutral-200 p-6"
+        className="space-y-5 rounded-card border border-subtle p-6"
         aria-labelledby="referral-share"
       >
-        <h2 id="referral-share" className="text-xl font-semibold tracking-tight">
+        <h2 id="referral-share" className="text-item-title">
           {copy.shareHeading}
         </h2>
-        <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">{copy.shareText}</p>
+        <p className="max-w-2xl text-item-body text-secondary">{copy.shareText}</p>
 
         <div className="space-y-2">
-          <label htmlFor="referral-code" className="block text-sm font-medium text-neutral-900">
+          <label htmlFor="referral-code" className="block text-caption text-secondary">
             {copy.codeLabel}
           </label>
           <input
@@ -124,14 +124,14 @@ export function InvitePanel({ registerUrlPrefix, initialCode, copy }: InvitePane
             }}
             className={
               code.trim() !== '' && !codeOk
-                ? 'w-full rounded-md border border-red-300 px-3 py-2 text-sm text-neutral-900 shadow-sm outline-none focus:border-neutral-900'
-                : 'w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 shadow-sm outline-none focus:border-neutral-900'
+                ? 'h-10 w-full rounded-field border border-danger bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2'
+                : 'h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2'
             }
           />
-          <p id="referral-code-hint" className="text-sm leading-relaxed text-neutral-500">
+          <p id="referral-code-hint" className="text-caption text-secondary">
             {copy.codeHint}
           </p>
-          <p id="referral-code-format" className="text-sm text-neutral-500">
+          <p id="referral-code-format" className="text-caption text-secondary">
             {copy.codeFormat}
           </p>
         </div>
@@ -147,14 +147,14 @@ export function InvitePanel({ registerUrlPrefix, initialCode, copy }: InvitePane
             readOnly
             value={link}
             onFocus={(event) => event.currentTarget.select()}
-            className="w-full rounded-md border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-700 shadow-sm"
+            className="h-10 w-full rounded-field border border-subtle bg-surface-sunken px-3 text-control text-primary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
           <button
             type="button"
             onClick={() => {
               void copyLink();
             }}
-            className="shrink-0 cursor-pointer rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent"
           >
             {copy.copyCta}
           </button>
@@ -166,20 +166,20 @@ export function InvitePanel({ registerUrlPrefix, initialCode, copy }: InvitePane
           id="referral-copy-status"
           role="status"
           aria-live="polite"
-          className={`min-h-5 text-sm ${copyStatusClass}`}
+          className={`min-h-5 text-item-body ${copyStatusClass}`}
         >
           {copyStatusText}
         </p>
       </section>
 
       <section
-        className="space-y-5 rounded-xl border border-neutral-200 p-6"
+        className="space-y-5 rounded-card border border-subtle p-6"
         aria-labelledby="referral-check"
       >
-        <h2 id="referral-check" className="text-xl font-semibold tracking-tight">
+        <h2 id="referral-check" className="text-item-title">
           {copy.checkHeading}
         </h2>
-        <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">{copy.checkText}</p>
+        <p className="max-w-2xl text-item-body text-secondary">{copy.checkText}</p>
 
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-center"
@@ -206,13 +206,13 @@ export function InvitePanel({ registerUrlPrefix, initialCode, copy }: InvitePane
             }}
             className={
               checkState === 'bad'
-                ? 'w-full rounded-md border border-red-300 px-3 py-2 text-sm text-neutral-900 shadow-sm outline-none focus:border-neutral-900'
-                : 'w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 shadow-sm outline-none focus:border-neutral-900'
+                ? 'h-10 w-full rounded-field border border-danger bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2'
+                : 'h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2'
             }
           />
           <button
             type="submit"
-            className="shrink-0 cursor-pointer rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
           >
             {copy.checkCta}
           </button>
@@ -222,7 +222,7 @@ export function InvitePanel({ registerUrlPrefix, initialCode, copy }: InvitePane
           id="referral-check-status"
           role="status"
           aria-live="polite"
-          className={`min-h-5 text-sm ${checkStatusClass}`}
+          className={`min-h-5 text-item-body ${checkStatusClass}`}
         >
           {checkStatusText}
         </p>
@@ -230,7 +230,7 @@ export function InvitePanel({ registerUrlPrefix, initialCode, copy }: InvitePane
         {checkedCodeOk ? (
           <Link
             href={`/register?ref=${encodeURIComponent(friendTrimmed)}`}
-            className="inline-flex justify-center rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+            className="inline-flex min-h-11 items-center justify-center rounded-card bg-accent px-4 text-control text-accent-contrast hover:bg-accent-hover focus-visible:outline-accent"
           >
             {copy.registerCta}
           </Link>

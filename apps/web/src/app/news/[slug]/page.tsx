@@ -75,7 +75,7 @@ export default async function NewsArticlePage({
 
       <Link
         href="/news"
-        className="inline-block text-sm text-neutral-500 underline hover:text-neutral-900"
+        className="inline-block text-item-body text-tertiary underline hover:text-primary"
       >
         {`← ${copy.backToList}`}
       </Link>
