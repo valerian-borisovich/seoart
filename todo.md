@@ -173,11 +173,10 @@
 
 ### 2.2 Воркер и планировщик на VPS
 
-- [ ] Добавить `docker/prod.Dockerfile` (сейчас есть только `dev.Dockerfile`) и два
-      сервиса: `worker` и `scheduler`. Ровно по одной реплике каждого.
-      **Важно:** в `apps/worker/package.json` нет скрипта `start` — есть только `dev`
-      (`tsx watch`) и `scheduler` (`tsx src/scheduler.ts`), так что прод-запуск нужно
-      добавить отдельно, без `watch`.
+- [x] Скрипт `start` в `apps/worker/package.json` добавлен: `tsx src/index.ts` без watch.
+      Проверен запуском в контейнере — воркер пишет «готов, слушаю очередь
+      seoart:ping / seoart:article.generate». `docker/prod.Dockerfile`, сервисы
+      `worker`/`scheduler`, healthcheck и `SCHEDULER_TICK_MS` остаются за VPS.
 - [ ] Healthcheck + автоперезапуск; логи в панель хостинга.
 - [ ] `SCHEDULER_TICK_MS` для прода (например, 5 минут).
 - [ ] Секреты воркера: `DATABASE_URL` (Postgres на том же VPS), `REDIS_URL`,
@@ -192,12 +191,18 @@
 
 ### 2.4 Медиа и обложки
 
-- [ ] Добавить route `/media/*` в `apps/web`: обложки пишутся на локальный диск
-      (`packages/agents/src/storage/local.ts`), публичный URL собирается как
-      `${APP_URL}/media/<ключ>`, но в `apps/web` этого route **нет** — картинки не
-      отдаются даже в dev. Решение: route поверх `STORAGE_DIR`, на VPS тот же каталог
-      отдаёт обратный прокси. S3/R2 — когда появится реальный объём.
-- [ ] После этого проверить, что обложка открывается по URL из ответа API.
+- [x] Route `/media/*` в `apps/web`: `app/media/[...key]/route.ts` отдаёт файлы из
+      `STORAGE_DIR`. Проверки: алфавит сегментов, `resolve`/`relative`, белый список
+      MIME (SVG и HTML запрещены — XSS с нашего домена), `realpath` против symlink
+      наружу. Отказ всегда один — 404 `{"error":"not_found"}`, без утечки причины
+      и путей. 29 тестов (963 в `web`), `typecheck`/`lint` зелёные.
+- [x] Проверено вживую: `GET /media/covers/test.png` → 200 `image/png`, 19 байт,
+      sha256 совпал с файлом в контейнере; заголовки `cache-control: public,
+      max-age=31536000, immutable` и `x-content-type-options: nosniff`.
+      Отсутствующий файл, `.exe` (даже если на диске есть), `../`, `%2e%2e`
+      и обратные слэши — 404. `docs/integration.md` обновлён.
+      Осталось на VPS: раздавать тот же каталог через обратный прокси — route
+      при этом остаётся запасным.
 
 ### 2.5 SMTP
 

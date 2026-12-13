@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
     "scheduler": "tsx src/scheduler.ts",
     "enqueue:ping": "tsx scripts/enqueue-ping.ts",
     "enqueue:generate": "tsx src/enqueue-generate.ts",
