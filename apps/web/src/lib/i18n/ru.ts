@@ -543,6 +543,12 @@ export const ru: Dictionary = {
 
   auth: {
     register: {
+      /** Кнопка OAuth-входа через Google: ведёт на /api/auth/oauth/google. */
+      continueWithGoogle: 'Продолжить с Google',
+      /** Кнопка OAuth-входа через GitHub: ведёт на /api/auth/oauth/github. */
+      continueWithGithub: 'Продолжить с GitHub',
+      /** Разделитель между кнопками провайдеров и формой email/пароля. */
+      orDivider: 'или',
       heading: 'Создайте аккаунт',
       lead: 'Один аккаунт, один пробный кредит, без карты. Подтвердите email, чтобы начать публиковать.',
       emailLabel: 'Email',
@@ -556,6 +562,12 @@ export const ru: Dictionary = {
     },
 
     login: {
+      /** Кнопка OAuth-входа через Google: ведёт на /api/auth/oauth/google. */
+      continueWithGoogle: 'Продолжить с Google',
+      /** Кнопка OAuth-входа через GitHub: ведёт на /api/auth/oauth/github. */
+      continueWithGithub: 'Продолжить с GitHub',
+      /** Разделитель между кнопками провайдеров и формой email/пароля. */
+      orDivider: 'или',
       heading: 'Вход',
       lead: 'Сессии живут 30 дней и хранятся в cookie с флагом http-only.',
       emailLabel: 'Email',
@@ -566,6 +578,20 @@ export const ru: Dictionary = {
       verifiedBanner: 'Email подтверждён. Теперь можно войти.',
       registeredBanner: 'Аккаунт создан. Проверьте почту, чтобы подтвердить адрес.',
       resetBanner: 'Пароль изменён. Войдите с новым паролем.',
+      /**
+       * Баннер отказа OAuth: ключ — причина из `?oauth_error=`, замкнутый список
+       * `OAUTH_ERROR_REASONS` в `src/lib/oauth-flow.ts`.
+       */
+      oauthErrors: {
+        email_not_verified:
+          'Этот email уже зарегистрирован, но ещё не подтверждён. Сначала откройте ссылку из нашего письма, а затем входите через Google или GitHub.',
+        provider_email_unverified:
+          'Провайдер не подтвердил этот адрес почты. Войдите по паролю или выберите другой способ входа.',
+        invalid_state: 'Эта попытка входа устарела или уже использована. Попробуйте ещё раз.',
+        provider_declined: 'Вы отменили вход на стороне провайдера. Попробуйте снова, когда будете готовы.',
+        not_configured: 'Вход через этого провайдера ещё не настроен. Используйте email и пароль.',
+        generic: 'При входе что-то пошло не так. Попробуйте ещё раз через минуту.',
+      },
     },
 
     verify: {

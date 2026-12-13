@@ -6,6 +6,16 @@ export const userRole = pgEnum('user_role', ['owner', 'admin']);
 /** Назначение токена из письма. */
 export const emailTokenKind = pgEnum('email_token_kind', ['verify', 'reset']);
 
+/**
+ * Провайдер внешнего входа: чей именно id лежит в
+ * `user_identities.provider_user_id`. Первая волна — Google и GitHub; Apple
+ * добавят вместе с его client secret (JWT, перевыпуск раз в полгода).
+ *
+ * Значений ровно два намеренно: enum — это договор с кодом, и пустой список
+ * «провайдеров, которых ещё не обкатали» только создаёт иллюзию поддержки.
+ */
+export const authProvider = pgEnum('auth_provider', ['google', 'github']);
+
 /** Агент пишет статьи сам или ждёт подтверждения. */
 export const projectMode = pgEnum('project_mode', ['review', 'autopilot']);
 

@@ -423,44 +423,54 @@ Vercel остаётся тестовым стендом для показа ви
 
 ## 4. Вход через Google, Apple и другие провайдеры
 
-Сейчас вход только по email и паролю (`packages/auth/src/login.ts`), сессия живёт в
-cookie `seobot_session`. ADR-0006 («auth-пакет») заранее оговаривает, что Google OAuth
-и второй тип сессии — правки одного пакета.
+Сейчас вход по email и паролю плюс кнопки Google/GitHub (`packages/auth/src/login.ts`,
+`oauth.ts`), сессия живёт в cookie `seoart_session`. ADR-0006 («auth-пакет») заранее
+оговаривает, что OAuth и второй тип сессии — правки одного пакета.
 
 **Решено:** первая волна — Google и GitHub; Apple отложен (нужен платный Apple
 Developer за 99 $ в год и HTTPS-домен для redirect URI, на `localhost` его не
 проверить); реализация своя, без Auth.js; внешние идентификаторы — в отдельной таблице.
+Новый термин записан в `CONTEXT.md`.
 
-- [ ] 4.1 Таблица `user_identities` (решено): `user_id` со ссылкой на `users`,
-      `provider` (`google` | `github`), `provider_user_id`, уникальность пары
-      «провайдер + чужой id», плюс `created_at`. `users.password_hash` остаётся
-      обязательным — у человека может быть и пароль, и два провайдера сразу.
-      Миграция через drizzle-kit, руками схему не правим.
-- [ ] 4.2 Своя реализация (решено). Обмен кода на токен живёт в `packages/auth`:
-      редирект на провайдера, проверка `state` и PKCE (proof key for code exchange,
-      одноразовый секрет против перехвата кода), запрос профиля, потом обычный
-      `createSession`. Таблица `sessions`, cookie `seobot_session`, роли и реферальные
-      коды не меняются. Auth.js не подключаем — он приносит свою модель сессий.
-- [ ] 4.3 Связывание аккаунтов. Человек уже регистрировался по email, потом жмёт
-      «Войти через Google» с тем же адресом. Привязывать к существующему пользователю
-      можно только при подтверждённой почте (`users.email_verified_at`), иначе
-      получаем угон аккаунта по неподтверждённому адресу.
-- [ ] 4.4 Регистрация через провайдера идёт тем же путём, что по паролю:
-      `registerAccount` выдаёт `referral_code` (NOT NULL) и начисляет бонус
-      пригласившему. Иначе вставка нового аккаунта упадёт.
-- [ ] 4.5 UI: кнопки провайдеров на `/login` и `/register` сверху («Продолжить с
-      Google», «Продолжить с GitHub»), под разделителем — обычная форма email и пароля:
-      вход по паролю остаётся как запасной для админа и тестовых аккаунтов. Словарные
-      ключи в `apps/web/src/lib/i18n/ru.ts` и `en.ts`, иконки — inline SVG, без нового
-      пакета иконок. Плюс возврат по `?next=` с защитой от open redirect.
-- [ ] 4.6 Внешние условия: Google — проект в Cloud Console, OAuth consent screen и
-      client id/secret (redirect URI `http://localhost:3000/api/auth/oauth/google/callback`
-      для dev); GitHub — OAuth App в настройках профиля, дешевле всего для теста.
-      Приложения заводит агент в браузере пользователя, логин и 2FA подтверждает
-      пользователь; ключи — только в `.env`, в репозиторий не попадают.
-- [ ] 4.7 Тесты в `packages/auth`: создание пользователя по внешнему идентификатору,
-      привязка к существующему, отказ при неподтверждённом адресе. Обмен кода на
-      токен — мок, живых провайдеров в тестах не зовём.
+- [x] 4.1 Таблица `user_identities`: enum `auth_provider` (`google` | `github`),
+      `user_id` → `users` с `ON DELETE CASCADE`, `provider_user_id`, `created_at`,
+      уникальность пары и индекс по пользователю. Миграция `0012_easy_revanche.sql`
+      сгенерирована drizzle-kit и применена к dev-базе. На живой БД проверено:
+      дубль пары даёт SQLSTATE 23505, удаление User уносит связку (проверка в
+      транзакции с `ROLLBACK`, данные не изменены). `users.password_hash` остаётся
+      NOT NULL и в схеме, и в исходной миграции.
+- [x] 4.2 Своя реализация без Auth.js. `apps/web/src/lib/oauth-flow.ts`: `safeNext`
+      от open redirect (`//evil`, `/\evil`, схемы и CRLF → `/app`), `state` 43 символа
+      из `randomBytes(32)`, PKCE S256 (сверен с RFC 7636 App. B), cookie с состоянием
+      httpOnly/sameSite=lax/TTL 600 с, одноразовая. Start → 303 на authorize URL,
+      callback → обмен кода (Google с `code_verifier`; GitHub без PKCE — OAuth Apps
+      его не принимают), профиль, `linkOAuthIdentity` → `createSession` →
+      `setSessionCookie` → `safeNext`. Токены и коды не логируются.
+      Переменные `GOOGLE_CLIENT_ID/SECRET` и `GITHUB_CLIENT_ID/SECRET` optional —
+      без ключей приложение стартует, а вход уходит на `/login?oauth_error=not_configured`.
+- [x] 4.3 Связывание: связка важнее email (перенос между пользователями запрещён);
+      пользователь с тем же адресом привязывается только при `emailVerifiedAt !== null`,
+      иначе `AppError('forbidden')` с `details.reason = email_not_verified`.
+      Провайдер, не поручившийся за адрес, даёт `provider_email_unverified`.
+- [x] 4.4 Нового пользователя создаёт тот же `registerAccount`: реферальный код
+      (NOT NULL), пробный кредит и бонус пригласившему сохраняются. Добавлена опция
+      `verifiedEmail: true` — письмо не отправляется и `email_tokens` не создаётся,
+      потому что адрес уже подтверждён провайдером.
+- [x] 4.5 UI: кнопки «Продолжить с Google/GitHub» над формой на `/login` и `/register`,
+      разделитель «или», иконки inline SVG, все подписи из `ru.ts`/`en.ts`. `?next=`
+      пробрасывается в кнопки и проверяется сервером. Вход по паролю остался.
+- [ ] 4.6 Внешние условия: **пока пропущено по решению пользователя** — живых клиентов
+      нет, только тестеры и разрабы. Код и запуск без ключей проверены: Google/GitHub
+      → `not_configured`, Apple → `generic`, callback без cookie → `invalid_state`,
+      отказ провайдера → `provider_declined`, баннеры из словарей. Попытка handoff
+      в Google Cloud истекла по таймауту, вкладка закрыта. Когда понадобится живой
+      вход: redirect URI `http://localhost:3000/api/auth/oauth/<provider>/callback`,
+      client id/secret передавать только в контейнер на время команды.
+- [x] 4.7 Тесты: `packages/auth/src/oauth.test.ts` (22) с fake-БД — все четыре ветки,
+      отказ при неподтверждённом адресе, гонка 23505 → `reuse`, контрольный тест на
+      отправку письма; `apps/web/src/lib/oauth-flow.test.ts` (31) — open redirect,
+      PKCE, state, whitelist причин. Живых вызовов к провайдерам в тестах нет.
+      Итого **1772 теста**, зелёные.
 - [ ] 4.8 Apple — отдельной задачей после покупки домена и аккаунта разработчика:
       client secret у Apple — подписанный JWT (JSON Web Token), который живёт не
       дольше шести месяцев и требует перевыпуска.

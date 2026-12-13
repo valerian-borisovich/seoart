@@ -316,9 +316,23 @@ async function pickReferralCode(tx: Transaction): Promise<string> {
   throw new AppError('internal_error', 'Не удалось выдать реферальный код');
 }
 
-/** Необязательные детали: origin запроса для ссылки в письме. */
+/** Необязательные детали регистрации. */
 export interface RegisterOptions {
+  /** Origin запроса — нужен для ссылки в письме подтверждения. */
   readonly origin?: string;
+  /**
+   * Адрес подтверждён за нас: так работает вход через провайдера (Google и
+   * GitHub отдают только проверенные ими почты), поэтому письмо не нужно.
+   *
+   * `true` — `users.email_verified_at` заполняется сразу, верификационный
+   * токен не создаётся и письмо не уходит. Всё остальное (пробный кредит,
+   * реферальный код и бонус) работает как обычно: провайдер входа не отменяет,
+   * что человек стал клиентом.
+   *
+   * По умолчанию `false`: обычный путь по паролю, где почту ещё никто не
+   * подтверждал.
+   */
+  readonly verifiedEmail?: boolean;
 }
 
 /**
@@ -328,6 +342,9 @@ export interface RegisterOptions {
  * Всё в одной транзакции: бонус «пригласившему без новичка» или наоборот
  * означает расход между `accounts.credits` и журналом `credit_transactions`,
  * а этот журнал — единственный способ разобрать спор о списаниях.
+ *
+ * С `options.verifiedEmail === true` адрес считается подтверждённым извне
+ * (вход через Google/GitHub): письмо не создаётся и не отправляется.
  *
  * @throws AppError('validation_error') — кривой email или короткий пароль.
  * @throws AppError('conflict') — email уже занят.
@@ -344,11 +361,16 @@ export async function registerAccount(
   const email = data.email;
   const trimmedName = data.accountName?.trim() ?? '';
   const accountName = trimmedName === '' ? emailDomain(email) : trimmedName;
+  const emailVerifiedAt = options.verifiedEmail === true ? new Date() : null;
 
   // bcrypt считается ~250 мс: хешируем до транзакции, чтобы не держать её открытой.
   const passwordHash = await hashPassword(data.password);
-  const verifyToken = generateToken();
-  const tokenExpiresAt = hoursFromNow(VERIFICATION_TTL_HOURS);
+  // Токен письма нужен, только если почту ещё надо подтверждать: адрес,
+  // подтверждённый провайдером, письма не получает.
+  const verification =
+    emailVerifiedAt === null
+      ? { token: generateToken(), expiresAt: hoursFromNow(VERIFICATION_TTL_HOURS) }
+      : null;
 
   const created = await db
     .transaction(async (tx) => {
@@ -379,7 +401,7 @@ export async function registerAccount(
 
       const userRow = await tx
         .insert(users)
-        .values({ accountId, email, passwordHash, role: 'owner' })
+        .values({ accountId, email, passwordHash, role: 'owner', emailVerifiedAt })
         .returning({ id: users.id });
       const userId = insertedId(userRow, 'пользователя');
 
@@ -403,12 +425,14 @@ export async function registerAccount(
           .values({ accountId: referrerAccountId, delta: bonus, reason: 'grant' });
       }
 
-      await tx.insert(emailTokens).values({
-        userId,
-        kind: 'verify',
-        tokenHash: verifyToken.hash,
-        expiresAt: tokenExpiresAt,
-      });
+      if (verification !== null) {
+        await tx.insert(emailTokens).values({
+          userId,
+          kind: 'verify',
+          tokenHash: verification.token.hash,
+          expiresAt: verification.expiresAt,
+        });
+      }
 
       return { userId, accountId, referral };
     })
@@ -424,9 +448,14 @@ export async function registerAccount(
       throw error;
     });
 
+  if (verification === null) {
+    // Адрес подтверждён извне (провайдер входа): письма нет и токена тоже.
+    return created;
+  }
+
   await sendVerificationEmail({
     to: email,
-    link: verificationLink(verifyToken.token, options.origin),
+    link: verificationLink(verification.token.token, options.origin),
   });
   return created;
 }

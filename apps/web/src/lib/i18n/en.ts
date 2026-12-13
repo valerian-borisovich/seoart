@@ -551,6 +551,12 @@ export const en = {
 
   auth: {
     register: {
+      /** Кнопка OAuth-входа через Google: ведёт на /api/auth/oauth/google. */
+      continueWithGoogle: 'Continue with Google',
+      /** Кнопка OAuth-входа через GitHub: ведёт на /api/auth/oauth/github. */
+      continueWithGithub: 'Continue with GitHub',
+      /** Разделитель между кнопками провайдеров и формой email/пароля. */
+      orDivider: 'or',
       heading: 'Create your account',
       lead: 'One account, one trial credit, no card. Confirm your email to start publishing.',
       emailLabel: 'Email',
@@ -564,6 +570,12 @@ export const en = {
     },
 
     login: {
+      /** Кнопка OAuth-входа через Google: ведёт на /api/auth/oauth/google. */
+      continueWithGoogle: 'Continue with Google',
+      /** Кнопка OAuth-входа через GitHub: ведёт на /api/auth/oauth/github. */
+      continueWithGithub: 'Continue with GitHub',
+      /** Разделитель между кнопками провайдеров и формой email/пароля. */
+      orDivider: 'or',
       heading: 'Log in',
       lead: 'Sessions last 30 days and live in an http-only cookie.',
       emailLabel: 'Email',
@@ -574,6 +586,20 @@ export const en = {
       verifiedBanner: 'Email confirmed. You can log in now.',
       registeredBanner: 'Account created. Check your inbox to confirm the email.',
       resetBanner: 'Password changed. Log in with the new one.',
+      /**
+       * Баннер отказа OAuth: ключ — причина из `?oauth_error=`, замкнутый список
+       * `OAUTH_ERROR_REASONS` в `src/lib/oauth-flow.ts`.
+       */
+      oauthErrors: {
+        email_not_verified:
+          'This email is already registered but not confirmed yet. Open the link from our email first, then continue with Google or GitHub.',
+        provider_email_unverified:
+          'Your provider did not confirm this email address. Log in with a password or pick another provider.',
+        invalid_state: 'This sign-in attempt expired or was already used. Please try again.',
+        provider_declined: 'You cancelled the sign-in at the provider. Try again whenever you are ready.',
+        not_configured: 'Sign-in with this provider is not set up yet. Please use email and password.',
+        generic: 'Something went wrong during sign-in. Please try again in a moment.',
+      },
     },
 
     verify: {

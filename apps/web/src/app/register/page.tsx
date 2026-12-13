@@ -5,6 +5,7 @@ import { normalizeReferralCode, resolveReferralCode } from '@seoart/auth';
 import { getDb } from '@seoart/db';
 import { PASSWORD_MIN_LENGTH } from '@seoart/shared';
 import { Alert, AuthForm, AuthShell, Field, SubmitButton } from '@/components/auth-form';
+import { OAuthButtons } from '@/components/oauth-buttons';
 import { authErrorText, getDictionary } from '@/lib/i18n';
 import { referralNotice } from '@/lib/referral';
 import { param, type SearchParams } from '@/lib/search-params';
@@ -46,6 +47,8 @@ export default async function RegisterPage({ searchParams }: { searchParams: Sea
   return (
     <AuthShell title={dictionary.auth.register.heading} lead={dictionary.auth.register.lead}>
       {error === null ? null : <Alert tone="error">{error}</Alert>}
+
+      <OAuthButtons dictionary={dictionary} next={param(query.next)} />
 
       <AuthForm action="/api/auth/register">
         <Field

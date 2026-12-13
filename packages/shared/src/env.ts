@@ -70,6 +70,24 @@ const envSchema = z.object({
   }),
   WEB_PORT: portFromEnv(3000),
 
+  // --- Вход через внешних провайдеров: Google и GitHub ---
+  /**
+   * Четыре ключи — `.optional()` так же, как ключи LLM: приложение обязано
+   * запускаться без них. Проверяет «ключ задан» не окружение, а ручка входа
+   * (`/api/auth/oauth/[provider]`): без ключа она отвечает redirect на
+   * `/login?oauth_error=not_configured`, а не роняет старт и не отвечает 500.
+   *
+   * Секреты в репозиторий и в `.env` не пишут: передают на время команды
+   *   docker compose -f docker-compose.dev.yml run --rm web \
+   *     -e GOOGLE_CLIENT_ID=... -e GOOGLE_CLIENT_SECRET=... <команда>
+   * Redirect URI, который регистрируют у провайдера (обязательно один в один
+   * с `APP_URL`): http://localhost:3000/api/auth/oauth/<provider>/callback
+   */
+  GOOGLE_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  GOOGLE_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  GITHUB_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  GITHUB_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+
   // --- Языковые модели через OpenRouter ---
   /**
    * Имя провайдера LLM зафиксировано явно: пайплайн умеет говорить только с

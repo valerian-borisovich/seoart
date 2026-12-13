@@ -1,7 +1,15 @@
-import { index, integer, pgTable, text, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import {
+  index,
+  integer,
+  pgTable,
+  text,
+  unique,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import { plans } from './billing';
 import { timestamptz, timestamps } from './common';
-import { budgetPolicy, emailTokenKind, userRole } from './enums';
+import { authProvider, budgetPolicy, emailTokenKind, userRole } from './enums';
 
 /**
  * Клиент: владелец проектов, кредитов и подписки.
@@ -54,6 +62,41 @@ export const users = pgTable('users', {
   emailVerifiedAt: timestamptz('email_verified_at'),
   ...timestamps(),
 });
+
+/**
+ * Внешний идентификатор человека: связь «наш пользователь ↔ аккаунт провайдера».
+ *
+ * Отдельная таблица, а не колонки в `users`: у одного человека бывает и пароль,
+ * и Google, и GitHub одновременно, а `users.email` — один. Пара
+ * (provider, provider_user_id) уникальна: один и тот же чужой id не может
+ * принадлежать двум людям, и повторный вход провайдера обязан находить того же
+ * пользователя, а не создавать второго.
+ *
+ * `password_hash` в `users` остаётся NOT NULL: вход по паролю — запасной путь
+ * (админ, тестовые аккаунты), а OAuth-пользователю выдаётся криптостойкий
+ * пароль, который никто не знает; под него работает обычный сброс по почте.
+ *
+ * Поля `updated_at` здесь нет намеренно: связку не переписывают — чтобы сменить
+ * привязку, строку удаляют и создают другую. `created_at` отвечает на вопрос
+ * «с какого момента человек входит так», и этого достаточно.
+ */
+export const userIdentities = pgTable(
+  'user_identities',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: authProvider('provider').notNull(),
+    /** id у провайдера: `sub` у Google, числовой `id` у GitHub. */
+    providerUserId: text('provider_user_id').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    unique('user_identities_provider_user_id_key').on(table.provider, table.providerUserId),
+    index('user_identities_user_id_idx').on(table.userId),
+  ],
+);
 
 /**
  * Сессия входа. Храним не сам токен, а его хэш: утечка таблицы

@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 
 import { Alert, AuthForm, AuthShell, Field, SubmitButton } from '@/components/auth-form';
+import { OAuthButtons } from '@/components/oauth-buttons';
 import { authErrorText, getDictionary, type Dictionary } from '@/lib/i18n';
+import { oauthError as oauthErrorCode } from '@/lib/oauth-flow';
 import { param, type SearchParams } from '@/lib/search-params';
 
 export async function generateMetadata({
@@ -15,12 +17,14 @@ export async function generateMetadata({
   return { title: `${dictionary.auth.login.heading} · ${dictionary.product.name}` };
 }
 
-// Баннеры собираются из `?error=` и флагов письма: ответ зависит от запроса.
+// Баннеры собираются из `?error=`, `?oauth_error=` и флагов письма: ответ
+// зависит от запроса.
 export const instant = false;
 
 /**
  * Плашки над формой входа. Отвечаем только на наши флаги: `?verified=1`,
- * `?registered=1`, `?reset=1` ставят route handler'ы, `?error=<code>` — отказ.
+ * `?registered=1`, `?reset=1` ставят route handler'ы, `?error=<code>` — отказ
+ * формы, `?oauth_error=<причина>` — отказ входа через провайдера.
  */
 function banners(dictionary: Dictionary, query: Awaited<SearchParams>): ReactNode[] {
   const items: ReactNode[] = [];
@@ -56,6 +60,17 @@ function banners(dictionary: Dictionary, query: Awaited<SearchParams>): ReactNod
     );
   }
 
+  // Отказ OAuth говорит своей причиной: «подтвердите адрес письмом» нельзя
+  // заменить общим «что-то не так», иначе человек пойдёт кругом по форме.
+  const oauthReason = param(query.oauth_error);
+  if (oauthReason !== undefined) {
+    items.push(
+      <Alert key="oauth_error" tone="error">
+        {dictionary.auth.login.oauthErrors[oauthErrorCode(oauthReason)]}
+      </Alert>,
+    );
+  }
+
   return items;
 }
 
@@ -67,6 +82,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   return (
     <AuthShell title={dictionary.auth.login.heading} lead={dictionary.auth.login.lead}>
       {messages.length === 0 ? null : <div className="space-y-3">{messages}</div>}
+
+      <OAuthButtons dictionary={dictionary} next={param(query.next)} />
 
       <AuthForm action="/api/auth/login">
         <Field
