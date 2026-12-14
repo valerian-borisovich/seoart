@@ -23,6 +23,7 @@ import {
   oauthError,
   oauthErrorFromError,
   oauthRedirectUri,
+  OAUTH_FETCH_TIMEOUT_MS,
   OAUTH_STATE_TTL_SECONDS,
   parseAccessToken,
   parseGitHubProfile,
@@ -244,15 +245,39 @@ describe('authorizeUrl', () => {
     expect(url.searchParams.get('code_challenge')).toBe(pkceChallenge('verifier-1'));
   });
 
-  it('GitHub: scope и state, PKCE не отправляем', () => {
+  it('GitHub: scope, state и PKCE по S256 — как у Google', () => {
     const url = new URL(authorizeUrl('github', { ...base, redirectUri: 'x' }));
     expect(url.origin + url.pathname).toBe('https://github.com/login/oauth/authorize');
     expect(url.searchParams.get('scope')).toBe('user:email');
     expect(url.searchParams.get('state')).toBe('state-1');
     expect(url.searchParams.get('client_id')).toBe('client-id');
+    expect(url.searchParams.get('code_challenge')).toBe(pkceChallenge('verifier-1'));
+    expect(url.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(url.searchParams.has('response_type')).toBe(false);
+  });
+
+  it('GitHub без verifier — PKCE-параметров в адресе нет', () => {
+    const url = new URL(authorizeUrl('github', { ...base, verifier: null }));
     expect(url.searchParams.has('code_challenge')).toBe(false);
     expect(url.searchParams.has('code_challenge_method')).toBe(false);
-    expect(url.searchParams.has('response_type')).toBe(false);
+    // Остальное не поехало: отказ по верификатору не должен ломать сам переход.
+    expect(url.searchParams.get('scope')).toBe('user:email');
+    expect(url.searchParams.get('state')).toBe('state-1');
+  });
+
+  it('Google без verifier — тоже без PKCE, консенс на месте', () => {
+    const url = new URL(authorizeUrl('google', { ...base, verifier: null }));
+    expect(url.searchParams.has('code_challenge')).toBe(false);
+    expect(url.searchParams.get('prompt')).toBe('select_account');
+    expect(url.searchParams.get('response_type')).toBe('code');
+  });
+
+  it('PKCE у обоих провайдеров — один и тот же challenge на один verifier', () => {
+    const challenges = (['google', 'github'] as const).map(
+      (provider) => new URL(authorizeUrl(provider, base)).searchParams.get('code_challenge'),
+    );
+    expect(challenges).toEqual([pkceChallenge('verifier-1'), pkceChallenge('verifier-1')]);
   });
 
   it('внутренний next не уезжает к провайдеру', () => {
@@ -349,5 +374,11 @@ describe('ответы ручек', () => {
 
   it('state живёт десять минут', () => {
     expect(OAUTH_STATE_TTL_SECONDS).toBe(600);
+  });
+
+  it('наружный вызов провайдера живёт 15 секунд', () => {
+    // 8 с оказались впритык: живой обмен кода Google один раз уложился ровно в
+    // 8,0 с и сорвался по таймауту.
+    expect(OAUTH_FETCH_TIMEOUT_MS).toBe(15_000);
   });
 });

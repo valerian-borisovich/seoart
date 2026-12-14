@@ -30,8 +30,15 @@ export const DEFAULT_NEXT = '/app';
  */
 export const OAUTH_STATE_TTL_SECONDS = 10 * 60;
 
-/** Таймаут наружных вызовов: без него висящий коннект держит запрос целиком. */
-export const OAUTH_FETCH_TIMEOUT_MS = 8000;
+/**
+ * Таймаут наружных вызовов: без него висящий коннект держит запрос целиком.
+ *
+ * 15 с, а не плотные 8: живой обмен кода Google 15.12.2026 один раз уложился
+ * ровно в 8,0 с и сорвался по таймауту, второй заход прошёл — то есть нормальная
+ * латентность провайдера иногда упирается в прошлый порог. 15 с оставляют запас
+ * и всё ещё заметно короче, чем «страница висит».
+ */
+export const OAUTH_FETCH_TIMEOUT_MS = 15_000;
 
 /**
  * Причины отказа, которые понимает `?oauth_error=` на `/login`. Список замкнутый:
@@ -173,7 +180,7 @@ export function stateMatches(cookieState: string, returnedState: string | null):
 /** Что лежит в cookie между `start` и `callback`. */
 export interface OAuthStatePayload {
   readonly state: string;
-  /** `null` — PKCE не используется (GitHub OAuth Apps), cookie всё равно одна. */
+  /** PKCE-verifier для обоих провайдеров; `null` — в cookie его нет (битая или старая). */
   readonly verifier: string | null;
   /** Уже проверенный `safeNext` — при возврате перепроверяем ещё раз. */
   readonly next: string;
@@ -287,7 +294,7 @@ export interface AuthorizeUrlArgs {
   readonly clientId: string;
   readonly redirectUri: string;
   readonly state: string;
-  /** PKCE-verifier: для Google шлём его SHA-256, для GitHub — не шлём вовсе. */
+  /** PKCE-verifier: обоим провайдерам шлём его SHA-256 (S256), сам он — только в обмене. */
   readonly verifier: string | null;
   /**
    * Адрес возврата. В URL провайдера он НЕ попадает: внутренний путь не должен
@@ -304,10 +311,15 @@ const GITHUB_AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
  * Ссылка, на которую уходим от `GET /api/auth/oauth/[provider]`.
  *
  * Google: обычный OIDC-консенс (`prompt=select_account` — не подставлять молча
- * аккаунт, под которым человек уже сидит в браузере) и PKCE по S256.
- * GitHub: OAuth App (не GitHub App) `code_challenge` не принимает, поэтому
- * верификатор для GitHub генерируем и храним, но провайдеру не отправляем —
- * от отправки он ничего не выигрывает, а ответ мог бы стать ошибкой.
+ * аккаунт, под которым человек уже сидит в браузере).
+ * GitHub: OAuth App (не GitHub App), `scope=user:email` — читаем подтверждённый
+ * адрес. `response_type` GitHub не требует: у него это единственно возможный
+ * режим, и параметр в URL считается лишним.
+ *
+ * PKCE по S256 уходит обоим провайдерам. GitHub раньше считался тем, кто его
+ * не принимает, — GitHub Docs от 15.12.2026 помечает `code_challenge` и
+ * `code_challenge_method=S256` как «Strongly recommended» именно для OAuth Apps
+ * (а `code_verifier` — на ответном обмене кода), так что прежний отказ устарел.
  */
 export function authorizeUrl(provider: OAuthProvider, args: AuthorizeUrlArgs): string {
   const url = new URL(provider === 'google' ? GOOGLE_AUTHORIZE_URL : GITHUB_AUTHORIZE_URL);
@@ -315,14 +327,14 @@ export function authorizeUrl(provider: OAuthProvider, args: AuthorizeUrlArgs): s
   url.searchParams.set('redirect_uri', args.redirectUri);
   url.searchParams.set('state', args.state);
 
-  if (provider !== 'google') {
+  if (provider === 'github') {
     url.searchParams.set('scope', 'user:email');
-    return url.toString();
+  } else {
+    url.searchParams.set('response_type', 'code');
+    url.searchParams.set('scope', 'openid email profile');
+    url.searchParams.set('prompt', 'select_account');
   }
 
-  url.searchParams.set('response_type', 'code');
-  url.searchParams.set('scope', 'openid email profile');
-  url.searchParams.set('prompt', 'select_account');
   if (args.verifier !== null) {
     url.searchParams.set('code_challenge', pkceChallenge(args.verifier));
     url.searchParams.set('code_challenge_method', 'S256');

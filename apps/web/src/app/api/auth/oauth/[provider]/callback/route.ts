@@ -131,7 +131,7 @@ export async function GET(
     const profile =
       oauthProvider === 'google'
         ? await exchangeGoogle(oauthProvider, client, code, redirectUri, flow.verifier)
-        : await exchangeGithub(oauthProvider, client, code, redirectUri);
+        : await exchangeGithub(oauthProvider, client, code, redirectUri, flow.verifier);
 
     if (profile.email === '') {
       // Привязываться не к чему: адреса, за который провайдер не поручился,
@@ -205,25 +205,32 @@ async function exchangeGoogle(
 }
 
 /**
- * GitHub: у OAuth Apps нет PKCE, поэтому только обмен кода и два чтения
- * профиля. Публичный адрес может быть скрыт настройками — тогда берём
- * подтверждённый основной из `/user/emails`.
+ * GitHub: обмен кода (с `code_verifier`, если он есть в cookie) и два чтения
+ * профиля. PKCE GitHub Docs с 15.12.2026 рекомендует и для OAuth Apps, поэтому
+ * отправляем его так же, как Google. Публичный адрес может быть скрыт
+ * настройками — тогда берём подтверждённый основной из `/user/emails`.
  */
 async function exchangeGithub(
   provider: OAuthProvider,
   client: OAuthClient,
   code: string,
   redirectUri: string,
+  verifier: string | null,
 ): Promise<OAuthProfile> {
+  const form = new URLSearchParams({
+    client_id: client.id,
+    client_secret: client.secret,
+    code,
+    redirect_uri: redirectUri,
+  });
+  if (verifier !== null) {
+    form.set('code_verifier', verifier);
+  }
+
   const tokens = await fetchJson(provider, GITHUB_TOKEN_URL, {
     method: 'POST',
     headers: { ...GITHUB_HEADERS, 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: client.id,
-      client_secret: client.secret,
-      code,
-      redirect_uri: redirectUri,
-    }),
+    body: form,
   });
 
   const accessToken = parseAccessToken(tokens);
