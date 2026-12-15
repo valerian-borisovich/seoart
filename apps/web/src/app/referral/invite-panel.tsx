@@ -110,6 +110,7 @@ export function InvitePanel({ registerUrlPrefix, initialCode, copy }: InvitePane
             {copy.codeLabel}
           </label>
           <input
+            name="code"
             id="referral-code"
             type="text"
             value={code}
@@ -141,6 +142,7 @@ export function InvitePanel({ registerUrlPrefix, initialCode, copy }: InvitePane
             {copy.linkLabel}
           </label>
           <input
+            name="referral_link"
             id="referral-link"
             ref={linkRef}
             type="text"
@@ -192,6 +194,7 @@ export function InvitePanel({ registerUrlPrefix, initialCode, copy }: InvitePane
             {copy.checkLabel}
           </label>
           <input
+            name="friend_code"
             id="referral-friend-code"
             type="text"
             value={friendCode}

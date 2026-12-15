@@ -166,6 +166,7 @@ export function KeysForm({
             {nameLabel}
           </label>
           <input
+            name="key_name"
             id="key-name"
             type="text"
             value={name}

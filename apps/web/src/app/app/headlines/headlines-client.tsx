@@ -182,6 +182,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
           <label className="block space-y-1 text-item-body text-secondary">
             <span className="font-medium text-primary">{copy.projectLabel}</span>
             <select
+              name="project"
               value={form.projectId}
               onChange={(e) => setField('projectId', e.target.value)}
               required
@@ -196,6 +197,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
           <label className="block space-y-1 text-item-body text-secondary">
             <span className="font-medium text-primary">{copy.scheduledLabel}</span>
             <input
+              name="scheduled_for"
               type="datetime-local"
               value={form.scheduledFor}
               onChange={(e) => setField('scheduledFor', e.target.value)}
@@ -209,6 +211,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
         <label className="block space-y-1 text-item-body text-secondary">
           <span className="font-medium text-primary">{copy.titleLabel}</span>
           <input
+            name="title"
             type="text"
             value={form.title}
             onChange={(e) => setField('title', e.target.value)}
@@ -224,6 +227,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
           <span className="font-medium text-primary">{copy.angleLabel}</span>
           <p className="text-caption text-tertiary">{copy.angleHint}</p>
           <textarea
+            name="angle"
             value={form.angle}
             onChange={(e) => setField('angle', e.target.value)}
             placeholder={copy.anglePlaceholder}
@@ -256,6 +260,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
           <label className="flex items-center gap-2 text-item-body text-secondary">
             <span className="font-medium text-primary">{copy.projectLabel}</span>
             <select
+              name="filter_project"
               value={filterProject}
               onChange={(e) => setFilterProject(e.target.value)}
               className="h-10 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
@@ -280,6 +285,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
                     <label className="block space-y-1 text-item-body text-secondary">
                       <span className="font-medium text-primary">{copy.titleLabel}</span>
                       <input
+                        name="edit_title"
                         type="text"
                         value={editForm.title}
                         onChange={(e) => setEditForm((c) => ({ ...c, title: e.target.value }))}
@@ -292,6 +298,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
                     <label className="block space-y-1 text-item-body text-secondary">
                       <span className="font-medium text-primary">{copy.angleLabel}</span>
                       <textarea
+                        name="edit_angle"
                         value={editForm.angle}
                         onChange={(e) => setEditForm((c) => ({ ...c, angle: e.target.value }))}
                         maxLength={ANGLE_MAX_LENGTH}
@@ -303,6 +310,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
                       <label className="block space-y-1 text-item-body text-secondary">
                         <span className="font-medium text-primary">{copy.scheduledLabel}</span>
                         <input
+                          name="edit_scheduled_for"
                           type="datetime-local"
                           value={editForm.scheduledFor}
                           onChange={(e) => setEditForm((c) => ({ ...c, scheduledFor: e.target.value }))}
@@ -312,6 +320,7 @@ export function HeadlinesClient({ initial, projects, copy }: Props) {
                       <label className="block space-y-1 text-item-body text-secondary">
                         <span className="font-medium text-primary">{copy.statusPlanned}</span>
                         <select
+                          name="edit_status"
                           value={editStatus}
                           onChange={(e) => setEditStatus(e.target.value)}
                           className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"

@@ -130,6 +130,7 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
           <label className="block space-y-1">
             <span className="text-caption text-secondary">{copy.fields.name}</span>
             <input
+              name="template_name"
               className={FIELD}
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -141,6 +142,7 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
           <label className="block space-y-1">
             <span className="text-caption text-secondary">{copy.fields.project}</span>
             <select
+              name="project"
               className={FIELD}
               value={projectId}
               onChange={(e) => setProjectId(e.target.value)}
@@ -156,6 +158,7 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
           <label className="block space-y-1">
             <span className="text-caption text-secondary">{copy.fields.template}</span>
             <textarea
+              name="template"
               className="min-h-32 w-full rounded-field border border-field bg-surface px-3 py-2 font-mono text-control hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
               value={template}
               onChange={(e) => setTemplate(e.target.value)}
@@ -168,6 +171,7 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
           <label className="block space-y-1">
             <span className="text-caption text-secondary">{copy.fields.rows}</span>
             <textarea
+              name="rows"
               className="min-h-24 w-full rounded-field border border-field bg-surface px-3 py-2 font-mono text-control hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
               value={rowsText}
               onChange={(e) => setRowsText(e.target.value)}

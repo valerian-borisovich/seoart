@@ -50,6 +50,7 @@ export function CustomToolClient({ title: _title, description: _description, con
             {f.label}
             {f.type === 'number' ? (
               <input
+                name={f.name}
                 type="number"
                 className="mt-1 h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                 value={values[f.name] ?? ''}
@@ -57,6 +58,7 @@ export function CustomToolClient({ title: _title, description: _description, con
               />
             ) : (
               <input
+                name={f.name}
                 type="text"
                 className="mt-1 h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                 value={values[f.name] ?? ''}

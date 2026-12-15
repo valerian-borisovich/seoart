@@ -92,6 +92,7 @@ export function YoutubeStudioClient({ initial, projects, copy }: Props) {
         <label className="block space-y-1 text-item-body text-secondary">
           <span className="font-medium text-primary">{copy.projectLabel}</span>
           <select
+            name="project"
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
             required
@@ -106,6 +107,7 @@ export function YoutubeStudioClient({ initial, projects, copy }: Props) {
         <label className="block space-y-1 text-item-body text-secondary">
           <span className="font-medium text-primary">{copy.urlLabel}</span>
           <input
+            name="url"
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}

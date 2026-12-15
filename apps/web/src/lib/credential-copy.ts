@@ -21,6 +21,13 @@ export interface CredentialCopy {
   readonly addCta: string;
   readonly addingCta: string;
   readonly revokeCta: string;
+  /**
+   * Текст подтверждения отзыва. Формулировка взята из существующего словаря
+   * (`i18n` → `keys.revokeConfirm`), новой строки интерфейса нет.
+   */
+  readonly revokeConfirm: string;
+  /** Кнопка «Отмена» в диалоге подтверждения: та же формулировка, что в `article-list-copy`. */
+  readonly cancelCta: string;
   readonly revokedBadge: string;
   readonly activeBadge: string;
   readonly emptyList: string;
@@ -51,6 +58,8 @@ const en: CredentialCopy = {
   addCta: 'Add credential',
   addingCta: 'Adding…',
   revokeCta: 'Revoke',
+  revokeConfirm: 'Revoke this key? Calls to the public API with it will stop working.',
+  cancelCta: 'Cancel',
   revokedBadge: 'Revoked',
   activeBadge: 'Active',
   emptyList: 'No credentials yet. Add the first one above.',
@@ -81,6 +90,8 @@ const ru: CredentialCopy = {
   addCta: 'Добавить',
   addingCta: 'Добавляем…',
   revokeCta: 'Отозвать',
+  revokeConfirm: 'Отозвать этот ключ? Обращения к публичному API с ним перестанут работать.',
+  cancelCta: 'Отмена',
   revokedBadge: 'Отозван',
   activeBadge: 'Активен',
   emptyList: 'Секретов пока нет. Добавьте первый сверху.',

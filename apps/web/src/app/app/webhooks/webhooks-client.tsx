@@ -158,6 +158,7 @@ export function WebhooksClient({ initial, copy }: Props) {
         <label className="block space-y-1 text-item-body text-secondary">
           <span className="font-medium text-primary">{copy.urlLabel}</span>
           <input
+            name="url"
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -174,6 +175,7 @@ export function WebhooksClient({ initial, copy }: Props) {
             {KNOWN_EVENTS.map((name) => (
               <label key={name} className="flex items-center gap-2 text-item-body">
                 <input
+                  name="event"
                   type="checkbox"
                   checked={events[name] ?? false}
                   onChange={() => toggleEvent(name)}

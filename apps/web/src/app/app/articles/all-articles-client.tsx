@@ -210,6 +210,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
           <label className="space-y-1 text-item-body text-secondary">
             <span>{copy.searchLabel}</span>
             <input
+              name="query"
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -309,6 +310,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
             <label className="block space-y-1 text-item-body text-secondary">
               <span>{copy.formProjectLabel}</span>
               <select
+                name="project"
                 value={formProject}
                 onChange={(event) => setFormProject(event.target.value)}
                 className={inputClass}
@@ -324,6 +326,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
             <label className="block space-y-1 text-item-body text-secondary">
               <span>{copy.formTitleLabel} *</span>
               <input
+                name="title"
                 type="text"
                 value={formTitle}
                 onChange={(event) => setFormTitle(event.target.value)}
@@ -338,6 +341,7 @@ export function AllArticlesClient({ copy, projects }: Props) {
             <label className="block space-y-1 text-item-body text-secondary">
               <span>{copy.formSlugLabel}</span>
               <input
+                name="slug"
                 type="text"
                 value={formSlug}
                 onChange={(event) => setFormSlug(event.target.value)}

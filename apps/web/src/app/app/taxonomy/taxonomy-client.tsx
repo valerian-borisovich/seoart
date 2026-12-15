@@ -218,6 +218,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
         <label className="min-w-0 max-w-full space-y-1 text-item-body text-secondary">
           <span>{copy.projectLabel}</span>
           <select
+            name="project"
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
             className="mt-1 block h-10 w-full max-w-full rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2 md:w-auto md:min-w-64"
@@ -254,6 +255,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
                   <label className="block space-y-1 text-item-body text-secondary">
                     <span>{copy.titleLabel} *</span>
                     <input
+                      name="edit_title"
                       type="text"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
@@ -266,6 +268,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
                   <label className="block space-y-1 text-item-body text-secondary">
                     <span>{copy.descriptionLabel}</span>
                     <textarea
+                      name="edit_description"
                       value={editDescription}
                       onChange={(e) => setEditDescription(e.target.value)}
                       maxLength={500}
@@ -276,6 +279,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
                   <label className="block space-y-1 text-item-body text-secondary">
                     <span>{copy.priorityLabel}</span>
                     <input
+                      name="edit_priority"
                       type="number"
                       value={editPriority}
                       onChange={(e) => setEditPriority(e.target.value)}
@@ -364,6 +368,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
           <label className="block space-y-1 text-item-body text-secondary">
             <span>{copy.titleLabel} *</span>
             <input
+              name="title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -378,6 +383,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
           <label className="block space-y-1 text-item-body text-secondary">
             <span>{copy.slugLabel}</span>
             <input
+              name="slug"
               type="text"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
@@ -391,6 +397,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
           <label className="block space-y-1 text-item-body text-secondary">
             <span>{copy.descriptionLabel}</span>
             <textarea
+              name="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={500}
@@ -403,6 +410,7 @@ export function TaxonomyClient({ copy, projects }: Props) {
           <label className="block space-y-1 text-item-body text-secondary">
             <span>{copy.priorityLabel}</span>
             <input
+              name="priority"
               type="number"
               value={priority}
               onChange={(e) => setPriority(e.target.value)}

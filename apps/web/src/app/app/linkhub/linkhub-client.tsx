@@ -185,6 +185,7 @@ export function LinkHubClient({ copy, projects }: Props) {
         <label className="min-w-0 max-w-full space-y-1 text-control text-secondary">
           <span>{copy.projectLabel}</span>
           <select
+            name="project"
             value={projectId}
             onChange={(event) => setProjectId(event.target.value)}
             className="mt-1 block h-10 w-full max-w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2 md:w-auto md:min-w-64"
@@ -262,6 +263,7 @@ export function LinkHubClient({ copy, projects }: Props) {
                     <td className="px-4 py-3">
                       <label className="flex items-center gap-2 text-secondary">
                         <input
+                          name="page_is_key"
                           type="checkbox"
                           className={switchClass}
                           checked={page.isKey}
@@ -274,6 +276,7 @@ export function LinkHubClient({ copy, projects }: Props) {
                     <td className="px-4 py-3">
                       <label className="flex items-center gap-2 text-secondary">
                         <input
+                          name="page_enabled"
                           type="checkbox"
                           className={switchClass}
                           checked={page.enabled}
@@ -288,6 +291,7 @@ export function LinkHubClient({ copy, projects }: Props) {
                     <td className="px-4 py-3">
                       <label className="flex items-center gap-2 text-secondary">
                         <input
+                          name="page_dofollow"
                           type="checkbox"
                           className={switchClass}
                           checked={page.dofollow}
@@ -326,6 +330,7 @@ export function LinkHubClient({ copy, projects }: Props) {
           <label className="block space-y-1 text-control text-secondary">
             <span>{copy.urlLabel} *</span>
             <input
+              name="url"
               type="url"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
@@ -339,6 +344,7 @@ export function LinkHubClient({ copy, projects }: Props) {
           <label className="block space-y-1 text-control text-secondary">
             <span>{copy.titleLabel}</span>
             <input
+              name="title"
               type="text"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -351,6 +357,7 @@ export function LinkHubClient({ copy, projects }: Props) {
           <label className="block space-y-1 text-control text-secondary">
             <span>{copy.descriptionLabel}</span>
             <textarea
+              name="description"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               maxLength={500}
@@ -363,6 +370,7 @@ export function LinkHubClient({ copy, projects }: Props) {
           <div className="flex flex-wrap gap-6">
             <label className="flex items-center gap-2 text-control text-secondary">
               <input
+                name="is_key"
                 type="checkbox"
                 className={switchClass}
                 checked={isKey}
@@ -372,6 +380,7 @@ export function LinkHubClient({ copy, projects }: Props) {
             </label>
             <label className="flex items-center gap-2 text-control text-secondary">
               <input
+                name="dofollow"
                 type="checkbox"
                 className={switchClass}
                 checked={dofollow}
