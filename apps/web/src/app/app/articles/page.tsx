@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 
 import { getDb } from '@seoart/db';
-import { getDictionary, getLocale } from '@/lib/i18n';
+import { parseViewQuery } from '@/lib/all-articles';
 import { getAllArticlesCopy } from '@/lib/article-list-copy';
+import { getDictionary, getLocale } from '@/lib/i18n';
+import type { SearchParams } from '@/lib/search-params';
 import { requireActor } from '@/lib/session';
 
 import { AllArticlesClient } from './all-articles-client';
@@ -23,11 +25,20 @@ export const instant = false;
  * фильтров. Поиск, фильтры, пагинация, создание «+ Empty article» и удаление
  * ручных статей — в `AllArticlesClient`, который ходит только в
  * `/api/all-articles*`.
+ *
+ * Фильтры живут в адресной строке: `?project=&status=&q=&page=` читается здесь
+ * и передаётся клиентом как начальное состояние, битые значения молча
+ * становятся дефолтными.
  */
-export default async function AllArticlesPage() {
+export default async function AllArticlesPage({
+  searchParams,
+}: {
+  readonly searchParams: SearchParams;
+}) {
   const actor = await requireActor();
   const locale = await getLocale();
   const copy = getAllArticlesCopy(locale);
+  const initial = parseViewQuery(await searchParams);
 
   const projects: Array<{ id: string; name: string; url: string }> = await getDb().$client`
     SELECT id, name, url
@@ -43,7 +54,7 @@ export default async function AllArticlesPage() {
         <p className="max-w-(--measure) text-body text-secondary">{copy.lead}</p>
       </section>
 
-      <AllArticlesClient copy={copy} projects={projects} />
+      <AllArticlesClient copy={copy} projects={projects} initial={initial} />
     </>
   );
 }

@@ -129,6 +129,50 @@ export default function EditorClient(props: EditorClientProps) {
   }>({ tone: 'idle', message: '' });
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  /** Обход beforeunload-guard перед намеренным reload после успешного save/rollback. */
+  const bypassRef = useRef(false);
+
+  // Несохранённые правки: браузер спрашивает подтверждение перед уходом/перезагрузкой.
+  useEffect(() => {
+    if (markdown === initialMarkdown) {
+      return;
+    }
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      if (bypassRef.current) {
+        return;
+      }
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    function onClick(event: MouseEvent) {
+      if (bypassRef.current || event.defaultPrevented || event.button !== 0) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      if (!(event.target instanceof Element)) {
+        return;
+      }
+      const anchor = event.target.closest('a[href]');
+      if (anchor === null) {
+        return;
+      }
+      if (anchor.getAttribute('target') === '_blank' || anchor.hasAttribute('download')) {
+        return;
+      }
+      if (!window.confirm(editorCopy.unsavedConfirm)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [markdown, initialMarkdown]);
 
   const canSave = useMemo(() => {
     const err = validateMarkdown(markdown);
@@ -155,6 +199,7 @@ export default function EditorClient(props: EditorClientProps) {
       });
       // Перезагружаем страницу: markdown и превью — текущей версии,
       // список версий — с новой записью.
+      bypassRef.current = true;
       window.location.reload();
     } else {
       setSaveState({
@@ -185,6 +230,7 @@ export default function EditorClient(props: EditorClientProps) {
         message: `${editorCopy.rolledBackLabel} → v${target.version}`,
       });
       // Перезагружаем страницу, чтобы markdown и превью были текущей версии.
+      bypassRef.current = true;
       window.location.reload();
     } else {
       setRollbackState({

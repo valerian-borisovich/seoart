@@ -1,8 +1,13 @@
 /**
  * GET  /api/webhooks — список webhook'ов всех проектов аккаунта.
  *
- * Отдаёт: id, projectId, url, events, isActive, createdAt. `secret`
- * никогда — он только в ответе POST при создании (однажды).
+ * Отдаёт: id, projectId, projectName, url, events, isActive, createdAt.
+ * `secret` никогда — он только в ответе POST при создании (однажды).
+ *
+ * Колонки в SELECT квалифицированы (`w.` / `p.`): без префикса `id` есть и в
+ * `webhooks`, и в `projects`, и postgres отвечает `column reference "id" is
+ * ambiguous` (500). Имя проекта отдаём как `project_name` — клиент рисует его
+ * рядом со списком событий.
  *
  * POST /api/webhooks — создать webhook.
  *
@@ -24,6 +29,7 @@ import { parseWebhookCreateBody } from '@/lib/webhook-copy';
 interface WebhookRow {
   id: string;
   project_id: string;
+  project_name: string;
   url: string;
   events: unknown;
   is_active: boolean;
@@ -38,11 +44,17 @@ export async function GET(): Promise<Response> {
 
   const db = getDb();
   const rows: WebhookRow[] = await db.$client`
-    SELECT id, project_id, url, events, is_active, created_at
+    SELECT w.id,
+           w.project_id,
+           p.name AS project_name,
+           w.url,
+           w.events,
+           w.is_active,
+           w.created_at
     FROM webhooks w
     JOIN projects p ON p.id = w.project_id
     WHERE p.account_id = ${actor.account.id}
-    ORDER BY created_at DESC
+    ORDER BY w.created_at DESC
   `;
 
   return Response.json(
@@ -50,6 +62,7 @@ export async function GET(): Promise<Response> {
       webhooks: rows.map((row) => ({
         id: row.id,
         projectId: row.project_id,
+        projectName: row.project_name,
         url: row.url,
         events: Array.isArray(row.events) ? row.events : [],
         isActive: row.is_active,

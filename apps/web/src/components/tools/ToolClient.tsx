@@ -4,6 +4,10 @@
  * Клиентская форма инструмента: React state, без внешних библиотек.
  * Все 10 инструментов — через этот компонент: конфиг `fields` + `run` из
  * `lib/tools`. Broken Link Checker — единственный, кто ходит в API.
+ *
+ * Строки вывода не хардкодим: `run` получает `output` — локализованный кусок
+ * словаря `lib/tools-copy` (подписи + тексты по кодам) и подставляет в шаблоны
+ * данные. Сами данные (href, HTTP-статусы, JSON-LD, URL) не переводим.
  */
 
 import { useState } from 'react';
@@ -14,26 +18,90 @@ import { generateRobots, validateRobots } from '@/lib/tools/robots';
 import { extractSitemapUrls } from '@/lib/tools/sitemap';
 import { estimateKeywordDifficulty } from '@/lib/tools/keyword';
 import { generateArticleSchema, generateFaqSchema, generateQaSchema, scriptTag } from '@/lib/tools/schema';
+import type { ToolErrorCode, ToolOutputCopy } from '@/lib/tools-copy';
 
 export interface ToolRunResult {
   /** Текст результата (для textarea) — для текстовых инструментов. */
   readonly text?: string;
   /** Список строк (для списков). */
   readonly lines?: string[];
-  /** Ошибка на русском/английском — как передана. */
-  readonly error?: string;
+  /** Код ошибки: наружу уходит текст из `output.errors.run[code]`, не сам код. */
+  readonly error?: ToolErrorCode;
+  /** Значения для шаблона сообщения об ошибке (`{detail}`, `{status}`). */
+  readonly errorValues?: Readonly<Record<string, string | number>>;
 }
 
 export interface ToolConfig {
   readonly slug: string;
   /** Сколько полей в форме. */
   readonly fieldCount: number;
-  /** Вычислить результат по значениям полей (в порядке `fields`). Может быть async. */
+  /**
+   * Вычислить результат по значениям полей (в порядке `fields`) и подписям
+   * локализованного вывода. Может быть async.
+   */
   readonly run: ToolRunFn;
 }
 
 /** run может быть sync или async: тип на обеих позициях. */
-export type ToolRunFn = (values: string[]) => ToolRunResult | Promise<ToolRunResult>;
+export type ToolRunFn = (values: string[], output: ToolOutputCopy) => ToolRunResult | Promise<ToolRunResult>;
+
+/** Подставить данные в шаблон словаря: `'Найдено URL: {count}'` → `'Найдено URL: 3'`. */
+function fill(template: string, values?: Readonly<Record<string, string | number>>): string {
+  if (values === undefined) {
+    return template;
+  }
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));
+}
+
+/**
+ * Подпись по коду из словаря, когда тип источника — широкая `string`
+ * (`checkCanonical().issues`, `detail` из API). Неизвестный код оставляем как
+ * есть: сочинять текст за словарём честнее, чем показать пустую строку.
+ */
+function labelByCode(codes: Readonly<Record<string, string>>, code: string): string {
+  return Object.entries(codes).find(([key]) => key === code)?.[1] ?? code;
+}
+
+/** `ToolResult.error` из schema.ts наружу — `string`; приводим к нашему союзу кодов. */
+function schemaErrorCode(code: string): ToolErrorCode {
+  switch (code) {
+    case 'invalid_pairs':
+    case 'expected_single_pair':
+    case 'empty_title':
+    case 'title_too_long':
+    case 'bad_date':
+      return code;
+    default:
+      return 'unknown_error';
+  }
+}
+
+/** Ошибка /api/tools/broken-links: её коды → коды и значения для словаря. */
+function brokenLinkError(
+  status: number,
+  body: { readonly error?: string; readonly detail?: string },
+  output: ToolOutputCopy,
+): ToolRunResult {
+  if (body.error === 'invalid_url') {
+    return { error: 'invalid_url', errorValues: { detail: localizeUrlDetail(body.detail, output) } };
+  }
+  if (body.error === 'empty' || body.error === 'too_many') {
+    return { error: body.error };
+  }
+  return { error: 'http_status', errorValues: { status } };
+}
+
+/** `detail` API — это «URL: причина» (или одна причина). Причину — словарём отказов URL. */
+function localizeUrlDetail(detail: string | undefined, output: ToolOutputCopy): string {
+  if (detail === undefined || detail === '') {
+    return '';
+  }
+  const separator = detail.lastIndexOf(': ');
+  if (separator === -1) {
+    return labelByCode(output.errors.url, detail);
+  }
+  return `${detail.slice(0, separator)}: ${labelByCode(output.errors.url, detail.slice(separator + 2))}`;
+}
 
 /** Конфиги всех 10 инструментов: slug → run. */
 export const TOOL_CONFIGS: Record<string, ToolConfig> = {
@@ -43,7 +111,7 @@ export const TOOL_CONFIGS: Record<string, ToolConfig> = {
     run: (values) => {
       const result = generateFaqSchema(values[0] ?? '');
       if (!result.ok) {
-        return { error: result.error };
+        return { error: schemaErrorCode(result.error) };
       }
       return { text: scriptTag(result.value) };
     },
@@ -54,7 +122,7 @@ export const TOOL_CONFIGS: Record<string, ToolConfig> = {
     run: (values) => {
       const result = generateQaSchema(values[0] ?? '');
       if (!result.ok) {
-        return { error: result.error };
+        return { error: schemaErrorCode(result.error) };
       }
       return { text: scriptTag(result.value) };
     },
@@ -73,7 +141,7 @@ export const TOOL_CONFIGS: Record<string, ToolConfig> = {
         url: values[6],
       });
       if (!result.ok) {
-        return { error: result.error };
+        return { error: schemaErrorCode(result.error) };
       }
       return { text: scriptTag(result.value) };
     },
@@ -81,21 +149,20 @@ export const TOOL_CONFIGS: Record<string, ToolConfig> = {
   'canonical-checker': {
     slug: 'canonical-checker',
     fieldCount: 1,
-    run: (values) => {
+    run: (values, output) => {
       const html = values[0] ?? '';
       const result = checkCanonical(html);
-      const lines: string[] = [];
-      lines.push(`Canonical tags found: ${result.count}`);
+      const lines: string[] = [fill(output.result.canonicalFound, { count: result.count })];
       for (const item of result.values) {
         lines.push(`  href="${item.href}" absolute=${item.absolute}`);
       }
       if (result.issues.length === 0) {
-        lines.push('Status: OK — one absolute canonical.');
-      } else {
-        lines.push('Issues:');
-        for (const issue of result.issues) {
-          lines.push(`  - ${issue}`);
-        }
+        lines.push(output.result.canonicalStatusOk);
+        return { lines };
+      }
+      lines.push(output.result.issues);
+      for (const issue of result.issues) {
+        lines.push(`  - ${labelByCode(output.errors.canonical, issue)}`);
       }
       return { lines };
     },
@@ -103,7 +170,7 @@ export const TOOL_CONFIGS: Record<string, ToolConfig> = {
   'robots-txt-generator': {
     slug: 'robots-txt-generator',
     fieldCount: 3,
-    run: (values) => {
+    run: (values, output) => {
       const userAgents = (values[0] ?? '').split('\n').map((line) => line.trim()).filter((line) => line !== '');
       const disallowPath = (values[1] ?? '').trim();
       const sitemap = (values[2] ?? '').trim();
@@ -111,8 +178,11 @@ export const TOOL_CONFIGS: Record<string, ToolConfig> = {
 
       // Также валидируем сгенерированный файл: честная самопроверка.
       const issues = validateRobots(generated);
-      const lines = [generated, '', `Validation issues: ${issues.length === 0 ? 'none' : issues.map((issue) => issue.code).join(', ')}`];
-      return { lines };
+      if (issues.length === 0) {
+        return { lines: [generated, '', output.result.validationOk] };
+      }
+      const codes = issues.map((issue) => output.errors.robots[issue.code]).join(', ');
+      return { lines: [generated, '', fill(output.result.validationIssues, { codes })] };
     },
   },
   'meta-description-generator': {
@@ -146,19 +216,19 @@ export const TOOL_CONFIGS: Record<string, ToolConfig> = {
   'sitemap-url-extractor': {
     slug: 'sitemap-url-extractor',
     fieldCount: 1,
-    run: (values) => {
+    run: (values, output) => {
       const xml = values[0] ?? '';
       const urls = extractSitemapUrls(xml);
       if (urls.length === 0) {
         return { error: 'no_urls_found' };
       }
-      return { lines: [`Found ${urls.length} URL(s):`, ...urls] };
+      return { lines: [fill(output.result.foundUrls, { count: urls.length }), ...urls] };
     },
   },
   'broken-link-checker': {
     slug: 'broken-link-checker',
     fieldCount: 1,
-    run: async (values) => {
+    run: async (values, output) => {
       const urls = values[0] ?? '';
       if (urls.trim() === '') {
         return { error: 'empty' };
@@ -170,11 +240,14 @@ export const TOOL_CONFIGS: Record<string, ToolConfig> = {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
-        return { error: body.detail ?? body.error ?? `HTTP ${res.status}` };
+        return brokenLinkError(res.status, body, output);
       }
       const data = (await res.json()) as { results: Array<{ url: string; status: number; ok: boolean; error?: string }> };
       const lines = data.results.map((item) => {
-        const statusText = item.status === -1 ? `error: ${item.error ?? 'network'}` : `HTTP ${item.status}`;
+        const statusText =
+          item.status === -1
+            ? `${output.result.linkError}: ${item.error ?? output.result.network}`
+            : `HTTP ${item.status}`;
         return `${item.ok ? 'OK  ' : 'FAIL'}  ${statusText}  ${item.url}`;
       });
       return { lines };
@@ -183,18 +256,19 @@ export const TOOL_CONFIGS: Record<string, ToolConfig> = {
   'keyword-difficulty-checker': {
     slug: 'keyword-difficulty-checker',
     fieldCount: 1,
-    run: (values) => {
+    run: (values, output) => {
       const keyword = (values[0] ?? '').trim();
       if (keyword === '') {
         return { error: 'empty_keyword' };
       }
       const result = estimateKeywordDifficulty(keyword);
+      const level = output.result.level[result.level];
       const lines = [
-        `Score: ${result.score}/100 (${result.level})`,
-        'Reasons:',
-        ...result.reasons.map((reason) => `  - ${reason}`),
+        fill(output.result.score, { score: result.score, level }),
+        ...(result.reasons.length === 0 ? [] : [output.result.reasons]),
+        ...result.reasons.map((reason) => `  - ${output.errors.keyword[reason]}`),
         '',
-        'Note: heuristic on the word itself, not on SERP/backlink data.',
+        output.result.keywordNote,
       ];
       return { lines };
     },
@@ -207,17 +281,25 @@ export interface ToolClientProps {
   readonly runLabel: string;
   readonly resultLabel: string;
   readonly disclaimer?: string;
+  /** Подписи вывода и тексты ошибок для текущей локали (`toolsCopy[locale].output`). */
+  readonly output: ToolOutputCopy;
 }
 
-export function ToolClient({ slug, fields, runLabel, resultLabel, disclaimer }: ToolClientProps) {
+/** Ошибка в состоянии компонента: код + значения для шаблона сообщения. */
+interface ActiveError {
+  readonly code: ToolErrorCode;
+  readonly values?: Readonly<Record<string, string | number>>;
+}
+
+export function ToolClient({ slug, fields, runLabel, resultLabel, disclaimer, output }: ToolClientProps) {
   const config = TOOL_CONFIGS[slug];
   const [values, setValues] = useState<string[]>(() => fields.map(() => ''));
   const [result, setResult] = useState<ToolRunResult | null>(null);
   const [running, setRunning] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ActiveError | null>(null);
 
   if (config === undefined) {
-    return <p>Unknown tool: {slug}</p>;
+    return <p>{fill(output.result.unknownTool, { slug })}</p>;
   }
 
   const onChange = (index: number, value: string) => {
@@ -230,13 +312,15 @@ export function ToolClient({ slug, fields, runLabel, resultLabel, disclaimer }: 
     setRunning(true);
     setError(null);
     try {
-      const outcome = await config.run(values);
+      const outcome = await config.run(values, output);
       setResult(outcome);
       if (outcome.error !== undefined) {
-        setError(outcome.error);
+        setError({ code: outcome.error, values: outcome.errorValues });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'unknown_error');
+      // Сообщение исключения — техническое и на английском: в UI идёт только код.
+      console.error(`tool ${slug} failed`, err);
+      setError({ code: 'unknown_error' });
     } finally {
       setRunning(false);
     }
@@ -287,7 +371,9 @@ export function ToolClient({ slug, fields, runLabel, resultLabel, disclaimer }: 
       </form>
 
       {error !== null ? (
-        <p className="rounded-card border border-danger-border bg-danger-bg px-4 py-3 text-item-body text-danger">{error}</p>
+        <p className="rounded-card border border-danger-border bg-danger-bg px-4 py-3 text-item-body text-danger">
+          {fill(output.errors.run[error.code], error.values)}
+        </p>
       ) : null}
 
       {resultText !== '' ? (

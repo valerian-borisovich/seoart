@@ -71,6 +71,7 @@ export function Field({
       <input
         name={name}
         type={type}
+        spellCheck={type === 'email' ? false : undefined}
         defaultValue={defaultValue}
         placeholder={placeholder}
         autoComplete={autoComplete}

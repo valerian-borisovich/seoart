@@ -150,17 +150,20 @@ export function ToolsStudioClient({ initial, copy }: Props) {
                 <input
                   className="h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                   placeholder={copy.fieldPlaceholder}
+                  aria-label={copy.fieldNameAria}
                   value={f.name}
                   onChange={(e) => updateField(i, { name: e.target.value })}
                 />
                 <input
                   className="h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
                   placeholder={copy.fieldLabelPlaceholder}
+                  aria-label={copy.fieldLabelAria}
                   value={f.label}
                   onChange={(e) => updateField(i, { label: e.target.value })}
                 />
                 <select
                   className="h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
+                  aria-label={copy.fieldTypeAria}
                   value={f.type}
                   onChange={(e) => updateField(i, { type: e.target.value as 'text' | 'number' })}
                 >
@@ -170,6 +173,7 @@ export function ToolsStudioClient({ initial, copy }: Props) {
                 <button
                   type="button"
                   className="rounded-card border border-strong bg-surface px-3 py-1.5 text-caption text-secondary hover:bg-surface-hover"
+                  aria-label={copy.fieldRemove}
                   onClick={() => setFields((prev) => prev.filter((_, idx) => idx !== i))}
                 >
                   ×
@@ -233,7 +237,7 @@ export function ToolsStudioClient({ initial, copy }: Props) {
 
       {/* Список */}
       <section className="mt-8">
-        <h2 className="text-body text-primary">{tools.length}</h2>
+        <h2 className="text-body text-primary">{copy.listTitle} · {tools.length}</h2>
         {tools.length === 0 ? (
           <p className="mt-2 rounded-card border border-dashed border-strong p-8 text-item-body text-secondary">{copy.emptyList}</p>
         ) : (

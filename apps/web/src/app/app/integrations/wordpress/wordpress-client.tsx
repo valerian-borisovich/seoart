@@ -98,6 +98,7 @@ export function WordPressClient({ articles, credentials, copy }: Props) {
         <label className="block space-y-1 text-item-body text-secondary">
           <span className="text-item-title">{copy.articleLabel}</span>
           <select
+            name="articleId"
             value={articleId}
             onChange={(e) => setArticleId(e.target.value)}
             disabled={busy}
@@ -119,6 +120,7 @@ export function WordPressClient({ articles, credentials, copy }: Props) {
         <label className="block space-y-1 text-item-body text-secondary">
           <span className="text-item-title">{copy.credentialLabel}</span>
           <select
+            name="credentialId"
             value={credentialId}
             onChange={(e) => setCredentialId(e.target.value)}
             disabled={busy}
@@ -143,9 +145,10 @@ export function WordPressClient({ articles, credentials, copy }: Props) {
 
         {/* Site URL */}
         <label className="block space-y-1 text-item-body text-secondary">
-          <span className="text-item-title">Site URL</span>
+          <span className="text-item-title">{copy.siteUrlLabel}</span>
           <input
             type="url"
+            name="siteUrl"
             value={siteUrl}
             onChange={(e) => setSiteUrl(e.target.value)}
             disabled={busy}

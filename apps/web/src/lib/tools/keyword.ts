@@ -31,41 +31,56 @@ function words(keyword: string): string[] {
     .filter((word) => word !== '');
 }
 
+/** Уровень сложности по баллу. */
+export type KeywordLevel = 'low' | 'medium' | 'high';
+
+/**
+ * Причина, повлиявшая на балл — КОД, а не текст: перевод живёт в словаре
+ * `toolsCopy[locale].output.errors.keyword`, доменная логика о локалях не знает.
+ */
+export type KeywordReason = 'empty' | 'short' | 'digits' | 'commercial' | 'informational';
+
+export interface KeywordDifficulty {
+  readonly score: number;
+  readonly level: KeywordLevel;
+  readonly reasons: readonly KeywordReason[];
+}
+
 /**
  * Оценить сложность 0–100.
  *
  * Базовая ставка 50. Короткий ключ (≤2 слова) +15. Есть цифры +(-20) — нишево.
  * Коммерческое слово +15, информационное −10. Ограничение по шкале 5–95.
  */
-export function estimateKeywordDifficulty(keyword: string): { readonly score: number; readonly level: 'low' | 'medium' | 'high'; readonly reasons: string[] } {
+export function estimateKeywordDifficulty(keyword: string): KeywordDifficulty {
   const kw = keyword.trim();
   if (kw === '') {
-    return { score: 0, level: 'low', reasons: ['empty keyword'] };
+    return { score: 0, level: 'low', reasons: ['empty'] };
   }
 
   const list = words(kw);
-  const reasons: string[] = [];
+  const reasons: KeywordReason[] = [];
   let score = 50;
 
   if (list.length <= 2) {
     score += 15;
-    reasons.push('short keyword → broader, more competitive');
+    reasons.push('short');
   }
   if (/\d/.test(kw)) {
     score -= 20;
-    reasons.push('contains digits → more specific');
+    reasons.push('digits');
   }
   const commercialCount = list.filter((word) => COMMERCIAL.has(word)).length;
   if (commercialCount > 0) {
     // Коммерческое намерение сильнее «короткого» бонуса: +15 за слово, минимум +20.
     score += Math.max(20, 15 * commercialCount);
-    reasons.push('commercial intent words');
+    reasons.push('commercial');
   }
   const infoCount = list.filter((word) => INFORMATIONAL.has(word)).length;
   if (infoCount > 0) {
     // Информационный запрос шире и обычно длиннее — -10 за слово, минимум -15.
     score -= Math.max(15, 10 * infoCount);
-    reasons.push('informational intent words');
+    reasons.push('informational');
   }
 
   const clamped = Math.max(5, Math.min(95, score));

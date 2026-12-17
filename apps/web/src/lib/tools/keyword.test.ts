@@ -46,4 +46,12 @@ describe('estimateKeywordDifficulty', () => {
     expect(estimateKeywordDifficulty('chair').level).not.toBe('low');
     expect(estimateKeywordDifficulty('buy chair price').level).toBe('high');
   });
+
+  it('причины — коды из KeywordReason, а не человекочитаемые строки', () => {
+    expect(estimateKeywordDifficulty('   ').reasons).toEqual(['empty']);
+    expect(estimateKeywordDifficulty('chair').reasons).toEqual(['short']);
+    expect(estimateKeywordDifficulty('model X200').reasons).toEqual(['short', 'digits']);
+    expect(estimateKeywordDifficulty('buy model X200').reasons).toEqual(['digits', 'commercial']);
+    expect(estimateKeywordDifficulty('what is an ergonomic chair').reasons).toEqual(['informational']);
+  });
 });

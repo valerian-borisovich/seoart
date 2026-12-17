@@ -509,3 +509,78 @@ export function parseCreateManualArticle(body: {
 export function initialMarkdown(title: string): string {
   return `# ${title.trim()}\n\n`;
 }
+
+/**
+ * Состояние страницы «All Articles», которое живёт в адресной строке:
+ * строка поиска, проект (`ALL` или uuid), статус и страница 1-based.
+ */
+export type ArticlesViewState = {
+  readonly search: string;
+  readonly project: string;
+  readonly status: ArticleStatus | 'all';
+  readonly page: number;
+};
+
+/**
+ * Query страницы → начальное состояние списка (`?project=&status=&q=&page=`).
+ *
+ * От `parseFilters` отличается тем, что здесь нет отказа: страница с битым
+ * параметром должна нарисоваться со значением по умолчанию, а не показать 400.
+ * Каждое поле принимаем только в допустимом виде — проект лишь uuid, статус
+ * лишь из `ARTICLE_STATUSES`, число через `clampPage`; остальное тихо
+ * становится дефолтом. Из массива значений одного имени берём первое.
+ */
+export function parseViewQuery(query: {
+  readonly project?: string | string[] | null;
+  readonly status?: string | string[] | null;
+  readonly q?: string | string[] | null;
+  readonly page?: string | string[] | null;
+}): ArticlesViewState {
+  const first = (value: string | string[] | null | undefined): string =>
+    Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
+
+  const project = first(query.project);
+  const status = first(query.status);
+
+  return {
+    search: normalizeSearch(first(query.q)),
+    project: isProjectId(project) ? project : ALL,
+    status: isArticleStatus(status) ? status : 'all',
+    page: clampPage(first(query.page)),
+  };
+}
+
+/**
+ * Ключи query, которыми владеет список статей: `project`, `status`, `q`, `page`.
+ *
+ * Это единственный список таких ключей: синхронизируя адресную строку, клиент
+ * вычищает из URL только их, остальные параметры (`lang`, `utm_*` и прочие) —
+ * чужие, их не трогаем. Порядок здесь тот же, что в `viewQueryString`.
+ */
+export const VIEW_QUERY_KEYS = ['project', 'status', 'q', 'page'] as const;
+
+/**
+ * Состояние списка → каноничная строка параметров без ведущего `?`.
+ *
+ * Значения по умолчанию в URL не пишем: `/app/articles` и
+ * `/app/articles?project=all&page=1` — одно и то же, а короткий адрес проще
+ * продиктовать. Порядок фиксированный (`project, status, q, page`), чтобы
+ * одинаковое состояние всегда давало одну и ту же строку.
+ */
+export function viewQueryString(state: ArticlesViewState): string {
+  const params = new URLSearchParams();
+  if (state.project !== ALL) {
+    params.set('project', state.project);
+  }
+  if (state.status !== 'all') {
+    params.set('status', state.status);
+  }
+  const search = normalizeSearch(state.search);
+  if (search !== '') {
+    params.set('q', search);
+  }
+  if (state.page > 1) {
+    params.set('page', String(state.page));
+  }
+  return params.toString();
+}

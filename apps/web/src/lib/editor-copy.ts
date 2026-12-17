@@ -16,6 +16,7 @@ export interface EditorCopy {
   savingLabel: string;
   savedLabel: string;
   saveErrorLabel: string;
+  unsavedConfirm: string;
   previewHeading: string;
   versionsHeading: string;
   rollbackLabel: string;
@@ -42,6 +43,7 @@ export const editorCopy: EditorCopy = {
   savingLabel: 'Сохранение…',
   savedLabel: 'Сохранено',
   saveErrorLabel: 'Не удалось сохранить',
+  unsavedConfirm: 'Есть несохранённые правки. Уйти со страницы?',
   previewHeading: 'Превью',
   versionsHeading: 'Версии',
   rollbackLabel: 'Откатиться',

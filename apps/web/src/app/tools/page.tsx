@@ -1,13 +1,29 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { TOOL_SLUGS, toolsCopy, localeFromParam } from '@/lib/tools-copy';
+import { getDictionary, getLocale } from '@/lib/i18n';
+import { TOOL_SLUGS, toolsCopy } from '@/lib/tools-copy';
 import { type SearchParams } from '@/lib/search-params';
 
-// Копия инструментов зависит от ?lang, заготовки на сборке нет.
+// Копия инструментов зависит от локали (cookie + ?lang), заготовки на сборке нет.
 export const instant = false;
 
+export async function generateMetadata({
+  searchParams,
+}: {
+  readonly searchParams: SearchParams;
+}): Promise<Metadata> {
+  const locale = await getLocale(await searchParams);
+  const copy = toolsCopy[locale];
+  const dictionary = await getDictionary(await searchParams);
+  return {
+    title: `${copy.heading} · ${dictionary.product.name}`,
+    description: copy.subheading,
+  };
+}
+
 export default async function ToolsPage({ searchParams }: { searchParams: SearchParams }) {
-  const locale = localeFromParam(await searchParams);
+  const locale = await getLocale(await searchParams);
   const copy = toolsCopy[locale];
 
   return (

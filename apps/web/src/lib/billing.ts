@@ -526,8 +526,10 @@ export function isFreePlanPrice(priceUsd: string): boolean {
 }
 
 /**
- * Дата для карточки в локали пользователя; пустое и битое — пустая строка,
- * чтобы UI не показывал «Invalid Date».
+ * Дата для карточки в локали пользователя, время — строго в UTC: без
+ * фиксированной зоны сервер (контейнер, UTC) и браузер (местная зона) рисуют
+ * разное время и React ругается на гидратацию. Пояс помечаем в строке.
+ * Пустое и битое — пустая строка, чтобы UI не показывал «Invalid Date».
  */
 export function formatDateTime(iso: string | null, locale: 'en' | 'ru'): string {
   if (iso === null || iso === '') {
@@ -537,13 +539,15 @@ export function formatDateTime(iso: string | null, locale: 'en' | 'ru'): string 
   if (Number.isNaN(date.getTime())) {
     return '';
   }
-  return new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
+  const text = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'UTC',
   }).format(date);
+  return `${text} UTC`;
 }
 
 // ── Применение webhook-события ───────────────────────────────────────────────

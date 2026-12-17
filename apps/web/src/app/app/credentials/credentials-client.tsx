@@ -39,6 +39,8 @@ export function CredentialsClient({ initial, copy }: Props) {
   const cancelRevokeRef = useRef<HTMLButtonElement>(null);
   /** Кнопки «Отозвать» по id строки: на них возвращаем фокус после закрытия. */
   const revokeButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+  /** Блок ошибки: на него переводим фокус при появлении сообщения. */
+  const errorRef = useRef<HTMLDivElement>(null);
 
   const parseScopes = (raw: string): string[] =>
     raw
@@ -141,6 +143,13 @@ export function CredentialsClient({ initial, copy }: Props) {
     void handleRevoke(id);
   }
 
+  // Ошибка формы: фокус на блоке role="alert".
+  useEffect(() => {
+    if (error !== null) {
+      errorRef.current?.focus();
+    }
+  }, [error]);
+
   // Открытый диалог: фокус на «Отмена», Escape закрывает и возвращает фокус.
   useEffect(() => {
     if (pendingRevokeId === null) {
@@ -227,6 +236,8 @@ export function CredentialsClient({ initial, copy }: Props) {
         {error !== null ? (
           <div
             role="alert"
+            ref={errorRef}
+            tabIndex={-1}
             className="rounded-card border border-danger-border bg-danger-bg p-4 text-item-body text-danger"
           >
             {error}

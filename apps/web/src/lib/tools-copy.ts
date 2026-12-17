@@ -7,6 +7,10 @@
  * `fields` — описание полей формы для инструмента (если инструмент с формой).
  */
 
+import type { PublicUrlRejection } from './public-url';
+import type { KeywordLevel, KeywordReason } from './tools/keyword';
+import type { RobotsIssue } from './tools/robots';
+
 export type ToolSlug =
   | 'faq-schema-generator'
   | 'qa-schema-generator'
@@ -18,6 +22,30 @@ export type ToolSlug =
   | 'sitemap-url-extractor'
   | 'broken-link-checker'
   | 'keyword-difficulty-checker';
+
+/** Коды ошибок запуска, которые ToolClient показывает в красном блоке. */
+export type ToolErrorCode =
+  | 'empty_keyword'
+  | 'no_urls_found'
+  | 'empty'
+  | 'too_many'
+  | 'invalid_url'
+  | 'invalid_pairs'
+  | 'expected_single_pair'
+  | 'empty_title'
+  | 'title_too_long'
+  | 'bad_date'
+  | 'http_status'
+  | 'unknown_error';
+
+/** Замечание canonical-checker: один из кодов `checkCanonical().issues`. */
+export type CanonicalIssueCode = 'missing' | 'multiple' | 'relative_href';
+
+/** Замечание валидатора robots.txt: `RobotsIssue.code`. */
+export type RobotsIssueCode = RobotsIssue['code'];
+
+/** Причина отказа URL из `checkPublicHttpUrl`. */
+export type UrlRejectionCode = PublicUrlRejection['reason'];
 
 export interface ToolFieldCopy {
   readonly label: string;
@@ -39,10 +67,65 @@ export interface ToolCopy {
   readonly disclaimer?: string;
 }
 
+/**
+ * Подписи вывода инструментов: то, что ToolClient рисует вокруг данных.
+ * `{count}`, `{codes}`, `{score}`, `{level}`, `{detail}`, `{status}`, `{slug}` —
+ * плейсхолдеры, их подставляет ToolClient (данные переводить нельзя).
+ */
+export interface ToolResultCopy {
+  /** canonical-checker: сколько тегов найдено. Шаблон: `{count}`. */
+  readonly canonicalFound: string;
+  /** canonical-checker: вердикт, когда тег один и абсолютный. */
+  readonly canonicalStatusOk: string;
+  /** canonical-checker: заголовок списка замечаний. */
+  readonly issues: string;
+  /** robots-txt-generator: замечаний нет. */
+  readonly validationOk: string;
+  /** robots-txt-generator: замечания. Шаблон: `{codes}` — через запятую. */
+  readonly validationIssues: string;
+  /** sitemap-url-extractor: шапка списка. Шаблон: `{count}`. */
+  readonly foundUrls: string;
+  /** keyword-difficulty-checker: балл. Шаблоны: `{score}`, `{level}`. */
+  readonly score: string;
+  /** keyword-difficulty-checker: подпись уровня сложности. */
+  readonly level: Record<KeywordLevel, string>;
+  /** keyword-difficulty-checker: заголовок списка причин. */
+  readonly reasons: string;
+  /** keyword-difficulty-checker: сноска про природу оценки. */
+  readonly keywordNote: string;
+  /** broken-link-checker: префикс сетевого сбоя в строке результата. */
+  readonly linkError: string;
+  /** broken-link-checker: подстановка, когда сообщения сети нет. */
+  readonly network: string;
+  /** Инструмент с таким slug не найден. Шаблон: `{slug}`. */
+  readonly unknownTool: string;
+}
+
+/** Сообщения об ошибках по кодам: код → человекочитаемый текст. */
+export interface ToolErrorsCopy {
+  /** Ошибки запуска инструмента — коды, которые возвращает `run`. */
+  readonly run: Record<ToolErrorCode, string>;
+  /** Замечания canonical-checker по кодам `checkCanonical().issues`. */
+  readonly canonical: Record<CanonicalIssueCode, string>;
+  /** Замечания валидатора robots.txt по кодам `RobotsIssue.code`. */
+  readonly robots: Record<RobotsIssueCode, string>;
+  /** Причины difficulty по кодам `KeywordReason`. */
+  readonly keyword: Record<KeywordReason, string>;
+  /** Отказы `checkPublicHttpUrl` по кодам `reason`. */
+  readonly url: Record<UrlRejectionCode, string>;
+}
+
+/** Локализованный вывод ToolClient: подписи результата + тексты по кодам. */
+export interface ToolOutputCopy {
+  readonly result: ToolResultCopy;
+  readonly errors: ToolErrorsCopy;
+}
+
 export interface ToolsCopy {
   readonly heading: string;
   readonly subheading: string;
   readonly tools: Record<ToolSlug, ToolCopy>;
+  readonly output: ToolOutputCopy;
 }
 
 export type Locale = 'en' | 'ru';
@@ -175,6 +258,67 @@ export const toolsCopy: Record<Locale, ToolsCopy> = {
         disclaimer: 'Heuristic on the word itself, not on SERP data.',
       },
     },
+    output: {
+      result: {
+        canonicalFound: 'Canonical tags found: {count}',
+        canonicalStatusOk: 'Status: OK — one absolute canonical.',
+        issues: 'Issues:',
+        validationOk: 'Validation issues: none',
+        validationIssues: 'Validation issues: {codes}',
+        foundUrls: 'Found {count} URL(s):',
+        score: 'Score: {score}/100 ({level})',
+        level: { low: 'low', medium: 'medium', high: 'high' },
+        reasons: 'Reasons:',
+        keywordNote: 'Note: heuristic on the word itself, not on SERP/backlink data.',
+        linkError: 'error',
+        network: 'network',
+        unknownTool: 'Unknown tool: {slug}',
+      },
+      errors: {
+        run: {
+          empty_keyword: 'Enter a keyword first.',
+          no_urls_found: 'No <loc> URLs found in the sitemap.',
+          empty: 'Enter at least one URL.',
+          too_many: 'Too many URLs: 20 per request at most.',
+          invalid_url: 'Invalid URL: {detail}',
+          invalid_pairs: 'Each block needs a question line and an answer line, separated by a blank line.',
+          expected_single_pair: 'Exactly one question/answer pair is expected.',
+          empty_title: 'Title is required.',
+          title_too_long: 'Title is too long.',
+          bad_date: 'Date must look like 2026-01-15.',
+          http_status: 'Server responded with HTTP {status}.',
+          unknown_error: 'Something went wrong. Please try again.',
+        },
+        canonical: {
+          missing: 'no canonical tag',
+          multiple: 'more than one canonical tag',
+          relative_href: 'href is relative, not absolute',
+        },
+        robots: {
+          unknown_directive: 'unknown directive',
+          missing_value: 'directive without a value',
+          bad_sitemap: 'sitemap is not a valid http(s) URL',
+          empty: 'file is empty',
+          blocks_everything: 'the whole site is disallowed',
+        },
+        keyword: {
+          empty: 'empty keyword',
+          short: 'short keyword → broader, more competitive',
+          digits: 'contains digits → more specific',
+          commercial: 'commercial intent words',
+          informational: 'informational intent words',
+        },
+        url: {
+          empty: 'empty',
+          too_long: 'too long',
+          malformed: 'cannot be parsed',
+          unsupported_scheme: 'only http(s) allowed',
+          credentials: 'login and password in URL are not allowed',
+          missing_host: 'host is missing',
+          private_address: 'private or local address',
+        },
+      },
+    },
   },
   ru: {
     heading: 'Бесплатные SEO-инструменты',
@@ -299,6 +443,67 @@ export const toolsCopy: Record<Locale, ToolsCopy> = {
         disclaimer: 'Эвристика по слову, не по данным выдачи.',
       },
     },
+    output: {
+      result: {
+        canonicalFound: 'Найдено canonical-тегов: {count}',
+        canonicalStatusOk: 'Статус: OK — один абсолютный canonical.',
+        issues: 'Проблемы:',
+        validationOk: 'Проблем валидации нет',
+        validationIssues: 'Проблемы валидации: {codes}',
+        foundUrls: 'Найдено URL: {count}',
+        score: 'Оценка: {score}/100 ({level})',
+        level: { low: 'низкая', medium: 'средняя', high: 'высокая' },
+        reasons: 'Причины:',
+        keywordNote: 'Примечание: эвристика по самому слову, не по данным выдачи и бэлинков.',
+        linkError: 'ошибка',
+        network: 'сеть',
+        unknownTool: 'Инструмент не найден: {slug}',
+      },
+      errors: {
+        run: {
+          empty_keyword: 'Сначала введите ключевое слово.',
+          no_urls_found: 'В sitemap не найдено ни одного <loc> URL.',
+          empty: 'Введите хотя бы один URL.',
+          too_many: 'Слишком много URL: максимум 20 за запрос.',
+          invalid_url: 'Некорректный URL: {detail}',
+          invalid_pairs: 'Нужен блок «вопрос», затем «ответ»; блоки разделяют пустой строкой.',
+          expected_single_pair: 'Нужна ровно одна пара «вопрос/ответ».',
+          empty_title: 'Заголовок обязателен.',
+          title_too_long: 'Заголовок слишком длинный.',
+          bad_date: 'Дату нужно в формате 2026-01-15.',
+          http_status: 'Сервер ответил ошибкой HTTP {status}.',
+          unknown_error: 'Что-то пошло не так. Попробуйте ещё раз.',
+        },
+        canonical: {
+          missing: 'canonical-тег отсутствует',
+          multiple: 'больше одного canonical-тега',
+          relative_href: 'href относительный, а не абсолютный',
+        },
+        robots: {
+          unknown_directive: 'неизвестная директива',
+          missing_value: 'директива без значения',
+          bad_sitemap: 'sitemap — не валидный http(s) URL',
+          empty: 'файл пуст',
+          blocks_everything: 'закрыт весь сайт',
+        },
+        keyword: {
+          empty: 'пустое ключевое слово',
+          short: 'короткий запрос — шире охват, выше конкуренция',
+          digits: 'есть цифры — запрос конкретнее',
+          commercial: 'слова коммерческого намерения (купить, цена)',
+          informational: 'слова информационного намерения (что, как, обзор)',
+        },
+        url: {
+          empty: 'пустая строка',
+          too_long: 'слишком длинный',
+          malformed: 'не разбирается как URL',
+          unsupported_scheme: 'разрешены только http(s)',
+          credentials: 'логин и пароль в URL запрещены',
+          missing_host: 'не указан хост',
+          private_address: 'приватный или локальный адрес',
+        },
+      },
+    },
   },
 };
 
@@ -314,10 +519,3 @@ export const TOOL_SLUGS: readonly ToolSlug[] = [
   'broken-link-checker',
   'keyword-difficulty-checker',
 ];
-
-/** Простая локаль: `searchParams.locale` → ru, иначе en. */
-export function localeFromParam(searchParams: Readonly<Record<string, string | string[] | undefined>>): 'en' | 'ru' {
-  const value = searchParams.locale;
-  const first = Array.isArray(value) ? value[0] : value;
-  return first === 'ru' ? 'ru' : 'en';
-}

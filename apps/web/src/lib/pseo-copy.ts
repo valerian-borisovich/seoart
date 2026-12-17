@@ -98,10 +98,3 @@ export const pseoCopy: Record<PseoLocale, PseoCopy> = {
     },
   },
 };
-
-/** Язык из searchParams: `?lang=ru` → `ru`, иначе `en`. */
-export function localeFromParam(params: Record<string, string | string[] | undefined>): PseoLocale {
-  const raw = params.lang;
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  return value === 'ru' ? 'ru' : 'en';
-}

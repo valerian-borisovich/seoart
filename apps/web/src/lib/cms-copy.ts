@@ -9,6 +9,7 @@ export interface CmsCopy {
   readonly articlePlaceholder: string;
   readonly credentialLabel: string;
   readonly credentialPlaceholder: string;
+  readonly siteUrlLabel: string;
   readonly publishCta: string;
   readonly publishingCta: string;
   readonly successTitle: string;
@@ -34,6 +35,7 @@ const en: CmsCopy = {
   articlePlaceholder: 'Choose an article',
   credentialLabel: 'WordPress credential',
   credentialPlaceholder: 'Choose a credential',
+  siteUrlLabel: 'Site URL',
   publishCta: 'Publish',
   publishingCta: 'Publishing…',
   successTitle: 'Published',
@@ -59,6 +61,7 @@ const ru: CmsCopy = {
   articlePlaceholder: 'Выберите статью',
   credentialLabel: 'Секрет WordPress',
   credentialPlaceholder: 'Выберите секрет',
+  siteUrlLabel: 'Адрес сайта',
   publishCta: 'Опубликовать',
   publishingCta: 'Публикуем…',
   successTitle: 'Опубликовано',

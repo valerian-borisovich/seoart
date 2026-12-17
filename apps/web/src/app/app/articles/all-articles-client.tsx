@@ -1,9 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { ARTICLE_STATUSES, pageWindow, type ArticleListItem, type ArticleStatus } from '@/lib/all-articles';
+import {
+  ARTICLE_STATUSES,
+  pageWindow,
+  VIEW_QUERY_KEYS,
+  viewQueryString,
+  type ArticleListItem,
+  type ArticleStatus,
+  type ArticlesViewState,
+} from '@/lib/all-articles';
 import { articleListErrorText, fill, type ArticleListCopy } from '@/lib/article-list-copy';
 import { formatDate } from '@/lib/project-view';
 
@@ -16,6 +25,8 @@ export interface ProjectOption {
 interface Props {
   readonly copy: ArticleListCopy;
   readonly projects: readonly ProjectOption[];
+  /** Фильтры из адресной строки: с них список стартует. */
+  readonly initial: ArticlesViewState;
 }
 
 /** Ответ GET /api/all-articles. */
@@ -48,12 +59,15 @@ const inputClass =
  * клиент только переспрашивает его после мутаций. Сообщения показываем
  * баннером (не alert'ом): их видно на скриншоте, и ввод не блокируется.
  */
-export function AllArticlesClient({ copy, projects }: Props) {
-  const [search, setSearch] = useState('');
-  const [appliedSearch, setAppliedSearch] = useState('');
-  const [project, setProject] = useState<ProjectFilter>('all');
-  const [status, setStatus] = useState<StatusFilter>('all');
-  const [page, setPage] = useState(1);
+export function AllArticlesClient({ copy, projects, initial }: Props) {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const [search, setSearch] = useState(() => initial.search);
+  const [appliedSearch, setAppliedSearch] = useState(() => initial.search);
+  const [project, setProject] = useState<ProjectFilter>(initial.project);
+  const [status, setStatus] = useState<StatusFilter>(initial.status);
+  const [page, setPage] = useState(initial.page);
 
   const [data, setData] = useState<ArticlePage>(EMPTY_PAGE);
   const [loading, setLoading] = useState(true);
@@ -68,10 +82,26 @@ export function AllArticlesClient({ copy, projects }: Props) {
   const filtersActive = appliedSearch !== '' || project !== 'all' || status !== 'all';
 
   /**
+   * Тексты список читает через ref, а не через замыкание.
+   *
+   * Синхронизация фильтров с адресной строкой — это мягкая навигация
+   * (`router.replace`): серверная страница перерендеривается, и `copy` приходит
+   * новым объектом с тем же содержимым. Если бы `copy` входил в зависимости
+   * `fetchList`, каждый `replace` пересоздавал бы callback, а эффект за ним
+   * делал бы второй лишний GET `/api/all-articles` на одно действие.
+   */
+  const copyRef = useRef(copy);
+  copyRef.current = copy;
+
+  /**
    * Перечитать список.
    *
    * `pageOverride` нужен после мутации: состояние `page` обновляется асинхронно,
    * а статью хочется увидеть первой сразу, не дожидаясь эффекта.
+   *
+   * В зависимостях только примитивы фильтров и страница (`setNotice`/`setData`/
+   * `setLoading` — стабильные сеттеры React), поэтому запрос уходит ровно на
+   * реальную смену вида, а не на перерендер.
    */
   const fetchList = useCallback(
     async (pageOverride?: number) => {
@@ -88,24 +118,67 @@ export function AllArticlesClient({ copy, projects }: Props) {
         const res = await fetch(`/api/all-articles?${params.toString()}`, { cache: 'no-store' });
         if (!res.ok) {
           const body: { error?: string } = await res.json().catch(() => ({}));
-          setNotice({ tone: 'error', text: articleListErrorText(copy, body.error ?? 'notFound') });
+          setNotice({
+            tone: 'error',
+            text: articleListErrorText(copyRef.current, body.error ?? 'notFound'),
+          });
           setData(EMPTY_PAGE);
           return;
         }
         setData(await res.json());
       } catch {
-        setNotice({ tone: 'error', text: copy.errors.network });
+        setNotice({ tone: 'error', text: copyRef.current.errors.network });
         setData(EMPTY_PAGE);
       } finally {
         setLoading(false);
       }
     },
-    [appliedSearch, copy, page, project, status],
+    [appliedSearch, page, project, status],
   );
 
   useEffect(() => {
     void fetchList();
   }, [fetchList]);
+
+  /**
+   * Фильтры и страница видны в адресной строке.
+   *
+   * `replace`, а не `push`: история не забывается промежуточными состояниями
+   * списка, а ссылку на текущий вид можно скопировать сразу. Значения по
+   * умолчанию в URL не пишутся, поэтому «Сбросить» очищает строку. Состояние
+   * из URL обратно не читается — цикла между этими двумя направлениями нет.
+   *
+   * Посторонние параметры сохраняются: берём текущую строку из
+   * `window.location.search` (не `useSearchParams` — намеренно), вычищаем из
+   * неё только свои ключи (`VIEW_QUERY_KEYS`) и вписываем актуальные. Поэтому
+   * `?lang=ru` или `utm_*` переживают смену фильтра, а не затираются.
+   * `window.location.search` читается внутри эффекта: к моменту следующего
+   * запуска здесь уже лежит URL, записанный предыдущим `replace`.
+   *
+   * Свою работу эффект завершает и без навигации, если строка уже ровно
+   * такая: лишний `replace` — это мягкая навигация, серверная страница
+   * перерендеривается, а список отвечает на неё вторым GET. Сравниваются
+   * нормализованные `URLSearchParams.toString()` (без ведущего `?`), иначе
+   * `%20` и `+` в одном и том же значении выглядели бы разными строками.
+   */
+  useEffect(() => {
+    const raw = window.location.search;
+    const params = new URLSearchParams(raw);
+    for (const key of VIEW_QUERY_KEYS) {
+      params.delete(key);
+    }
+    const own = new URLSearchParams(
+      viewQueryString({ search: appliedSearch, project, status, page }),
+    );
+    for (const [key, value] of own) {
+      params.set(key, value);
+    }
+    const qs = params.toString();
+    if (qs === new URLSearchParams(raw).toString()) {
+      return;
+    }
+    router.replace(qs === '' ? pathname : `${pathname}?${qs}`, { scroll: false });
+  }, [appliedSearch, page, pathname, project, router, status]);
 
   const resetFilters = () => {
     setSearch('');

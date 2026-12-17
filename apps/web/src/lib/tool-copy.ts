@@ -22,6 +22,9 @@ export interface ToolStudioCopy {
   readonly fieldAdd: string;
   readonly fieldRemove: string;
   readonly fieldPlaceholder: string;
+  readonly fieldNameAria: string;
+  readonly fieldLabelAria: string;
+  readonly fieldTypeAria: string;
   readonly fieldLabelPlaceholder: string;
   readonly fieldTypePlaceholder: string;
   readonly formulaLabel: string;
@@ -36,6 +39,7 @@ export interface ToolStudioCopy {
   readonly unpublishCta: string;
   readonly deleteCta: string;
   readonly emptyList: string;
+  readonly listTitle: string;
   readonly publicLinkLabel: string;
   readonly errors: Record<string, string>;
   /** Публичная страница кастомного инструмента. */
@@ -43,9 +47,6 @@ export interface ToolStudioCopy {
   readonly publicToolLead: string;
   readonly runLabel: string;
   readonly resultLabel: string;
-  readonly fieldRequired: string;
-  readonly fieldNotNumber: string;
-  readonly divisionByZero: string;
 }
 
 export const toolStudioCopy: Record<Locale, ToolStudioCopy> = {
@@ -65,6 +66,9 @@ export const toolStudioCopy: Record<Locale, ToolStudioCopy> = {
     fieldAdd: 'Add field',
     fieldRemove: 'Remove',
     fieldPlaceholder: 'name (a–z, 0–9, _)',
+    fieldNameAria: 'Field name',
+    fieldLabelAria: 'Field label',
+    fieldTypeAria: 'Field type',
     fieldLabelPlaceholder: 'Label shown to the user',
     fieldTypePlaceholder: 'type',
     formulaLabel: 'Formula',
@@ -79,6 +83,7 @@ export const toolStudioCopy: Record<Locale, ToolStudioCopy> = {
     unpublishCta: 'Unpublish',
     deleteCta: 'Delete',
     emptyList: 'No tools yet. Create the first one above.',
+    listTitle: 'Tools',
     publicLinkLabel: 'Public page',
     errors: {
       unauthorized: 'Sign in to continue.',
@@ -94,15 +99,19 @@ export const toolStudioCopy: Record<Locale, ToolStudioCopy> = {
       formula_chars: 'Formula can only use digits, + - * / ( ) and field names.',
       formula_unbalanced: 'Formula has unbalanced parentheses.',
       template_required: 'Template is required for text.',
+      field_not_number: 'Expected a number.',
+      division_by_zero: 'Division by zero.',
+      unknown_field: 'The formula uses an unknown field.',
+      syntax: 'Formula syntax error.',
+      bad_value: 'Expected a number.',
+      overflow: 'The result is too large.',
+      generic: 'Could not calculate the result.',
       slug_taken: 'This slug is already taken by another account.',
     },
     publicToolHeading: 'Custom tool',
     publicToolLead: 'Shared tool, built with Tools Studio.',
     runLabel: 'Run',
     resultLabel: 'Result',
-    fieldRequired: 'This field is required.',
-    fieldNotNumber: 'Expected a number.',
-    divisionByZero: 'Division by zero.',
   },
   ru: {
     heading: 'Конструктор инструментов',
@@ -120,6 +129,9 @@ export const toolStudioCopy: Record<Locale, ToolStudioCopy> = {
     fieldAdd: 'Добавить поле',
     fieldRemove: 'Убрать',
     fieldPlaceholder: 'имя (a–z, 0–9, _)',
+    fieldNameAria: 'Имя поля',
+    fieldLabelAria: 'Подпись поля',
+    fieldTypeAria: 'Тип поля',
     fieldLabelPlaceholder: 'Метка для пользователя',
     fieldTypePlaceholder: 'тип',
     formulaLabel: 'Формула',
@@ -134,6 +146,7 @@ export const toolStudioCopy: Record<Locale, ToolStudioCopy> = {
     unpublishCta: 'Скрыть',
     deleteCta: 'Удалить',
     emptyList: 'Инструментов пока нет. Создайте первый выше.',
+    listTitle: 'Инструменты',
     publicLinkLabel: 'Публичная страница',
     errors: {
       unauthorized: 'Войдите, чтобы продолжить.',
@@ -149,17 +162,30 @@ export const toolStudioCopy: Record<Locale, ToolStudioCopy> = {
       formula_chars: 'Формула: только цифры, + - * / ( ) и имена полей.',
       formula_unbalanced: 'Формула: скобки не сходятся.',
       template_required: 'Для текста нужен шаблон.',
+      field_not_number: 'Ожидалось число.',
+      division_by_zero: 'Деление на ноль.',
+      unknown_field: 'Формула ссылается на неизвестное поле.',
+      syntax: 'Ошибка в формуле.',
+      bad_value: 'Ожидалось число.',
+      overflow: 'Результат слишком велик.',
+      generic: 'Не удалось рассчитать результат.',
       slug_taken: 'Этот slug уже занят другим аккаунтом.',
     },
     publicToolHeading: 'Инструмент пользователя',
     publicToolLead: 'Поделится инструментом, собранным в конструкторе.',
     runLabel: 'Рассчитать',
     resultLabel: 'Результат',
-    fieldRequired: 'Обязательное поле.',
-    fieldNotNumber: 'Ожидалось число.',
-    divisionByZero: 'Деление на ноль.',
   },
 };
+
+/**
+ * Переводит код ошибки расчёта `renderResult` (например
+ * `field_not_number:rate`) в текст словаря; неизвестный код → `generic`.
+ */
+export function customToolErrorText(errors: Readonly<Record<string, string>>, code: string): string {
+  const base = code.split(':', 1)[0] ?? code;
+  return errors[base] ?? errors['generic'] ?? '';
+}
 
 export function getToolStudioCopy(locale: Locale): ToolStudioCopy {
   return toolStudioCopy[locale];

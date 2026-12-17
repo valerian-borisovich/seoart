@@ -23,13 +23,16 @@ import {
   paginationParams,
   parseCreateManualArticle,
   parseFilters,
+  parseViewQuery,
   slugifyTitle,
   toIso,
   toListItem,
   totalPages,
   uniqueSlug,
   validateTitle,
+  viewQueryString,
   type ArticleListRow,
+  type ArticlesViewState,
   type ListFilters,
 } from './all-articles';
 
@@ -46,6 +49,20 @@ function filters(overrides: Partial<ListFilters> = {}): ListFilters {
     limit: DEFAULT_LIMIT,
     ...overrides,
   };
+}
+
+/** Состояние страницы в адресной строке с вариациями по умолчанию. */
+function viewState(overrides: Partial<ArticlesViewState> = {}): ArticlesViewState {
+  return { search: '', project: ALL, status: 'all', page: 1, ...overrides };
+}
+
+/** Строку запроса → карта значений, как её отдаёт App Router. */
+function queryOf(search: string): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [key, value] of new URLSearchParams(search)) {
+    values[key] = value;
+  }
+  return values;
 }
 
 describe('parseFilters', () => {
@@ -386,5 +403,86 @@ describe('мелочи правил', () => {
 
   it('initialMarkdown непустая — её примет валидатор markdown', () => {
     expect(initialMarkdown('  Кофе ')).toBe('# Кофе\n\n');
+  });
+});
+
+describe('parseViewQuery', () => {
+  it('пустой query — дефолты: все проекты, любой статус, поиск пуст, страница 1', () => {
+    expect(parseViewQuery({})).toEqual({ search: '', project: ALL, status: 'all', page: 1 });
+  });
+
+  it('валидные uuid, статус, поиск и страница приходят как есть', () => {
+    expect(
+      parseViewQuery({ project: PROJECT, status: 'review', q: 'кофе', page: '2' }),
+    ).toEqual({ search: 'кофе', project: PROJECT, status: 'review', page: 2 });
+  });
+
+  it('мусор в project и status — дефолты, а не ошибка разбора', () => {
+    expect(parseViewQuery({ project: 'foo', status: 'nope' }).project).toBe(ALL);
+    expect(parseViewQuery({ project: 'foo', status: 'nope' }).status).toBe('all');
+    expect(parseViewQuery({ project: ALL }).project).toBe(ALL);
+  });
+
+  it('страница: 0, дробь и буквы прижимаются к 1, 2.9 — к 2', () => {
+    expect(parseViewQuery({ page: '0' }).page).toBe(1);
+    expect(parseViewQuery({ page: 'abc' }).page).toBe(1);
+    expect(parseViewQuery({ page: '-4' }).page).toBe(1);
+    expect(parseViewQuery({ page: '2.9' }).page).toBe(2);
+    expect(parseViewQuery({ page: '7' }).page).toBe(7);
+  });
+
+  it('поиск: trim, нижний регистр и потолок длины', () => {
+    expect(parseViewQuery({ q: '  CoFFee  ' }).search).toBe('coffee');
+    expect(parseViewQuery({ q: 'x'.repeat(500) }).search.length).toBe(QUERY_MAX_LENGTH);
+  });
+
+  it('несколько значений одного имени — берём первое', () => {
+    const parsed = parseViewQuery({ status: ['ready', 'failed'], page: ['3', '9'] });
+    expect(parsed.status).toBe('ready');
+    expect(parsed.page).toBe(3);
+  });
+});
+
+describe('viewQueryString', () => {
+  it('дефолтное состояние не пишет ни одного параметра', () => {
+    expect(viewQueryString(viewState())).toBe('');
+    expect(viewQueryString(viewState({ project: ALL, status: 'all', page: 1 }))).toBe('');
+  });
+
+  it('строка без ведущего ? и только с неот defaulted значениями', () => {
+    const qs = viewQueryString(viewState({ status: 'review', page: 3 }));
+    expect(qs.startsWith('?')).toBe(false);
+    expect(qs).toBe('status=review&page=3');
+  });
+
+  it('page=1 не пишется, page=3 пишется; поиск уходит под q', () => {
+    expect(viewQueryString(viewState({ page: 1 }))).toBe('');
+    expect(viewQueryString(viewState({ page: 3 }))).toBe('page=3');
+    const qs = viewQueryString(viewState({ search: 'кофе' }));
+    expect(new URLSearchParams(qs).get('q')).toBe('кофе');
+  });
+
+  it('порядок параметров фиксирован: project, status, q, page', () => {
+    const qs = viewQueryString(
+      viewState({ project: PROJECT, status: 'published', search: 'guides', page: 4 }),
+    );
+    expect(qs.split('&').map((pair) => pair.split('=')[0])).toEqual([
+      'project',
+      'status',
+      'q',
+      'page',
+    ]);
+  });
+
+  it('round-trip: разбор каноничной строки даёт исходное состояние', () => {
+    const states: ArticlesViewState[] = [
+      viewState(),
+      viewState({ project: PROJECT }),
+      viewState({ search: 'кофе', page: 2 }),
+      viewState({ project: PROJECT, status: 'review', search: 'a b', page: 7 }),
+    ];
+    for (const state of states) {
+      expect(parseViewQuery(queryOf(viewQueryString(state)))).toEqual(state);
+    }
   });
 });

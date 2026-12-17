@@ -76,6 +76,7 @@ export function NewsStudioClient({ initial, projects, copy }: Props) {
         <label className="block space-y-1 text-item-body text-secondary">
           <span className="font-medium text-primary">{copy.projectLabel}</span>
           <select
+            name="projectId"
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
             required
@@ -91,6 +92,7 @@ export function NewsStudioClient({ initial, projects, copy }: Props) {
           <span className="font-medium text-primary">{copy.queryLabel}</span>
           <input
             type="text"
+            name="query"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={copy.queryPlaceholder}

@@ -1,24 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { localeFromParam, pseoCopy } from './pseo-copy';
-
-describe('localeFromParam', () => {
-  it('по умолчанию en', () => {
-    expect(localeFromParam({})).toBe('en');
-  });
-
-  it('lang=ru → ru', () => {
-    expect(localeFromParam({ lang: 'ru' })).toBe('ru');
-  });
-
-  it('массив → первое значение', () => {
-    expect(localeFromParam({ lang: ['ru', 'en'] })).toBe('ru');
-  });
-
-  it('неизвестное значение → en', () => {
-    expect(localeFromParam({ lang: 'fr' })).toBe('en');
-  });
-});
+import { pseoCopy } from './pseo-copy';
 
 describe('pseoCopy', () => {
   it('ru и en имеют одинаковый набор ключей', () => {

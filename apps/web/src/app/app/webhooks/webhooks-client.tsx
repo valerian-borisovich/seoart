@@ -47,6 +47,31 @@ export function WebhooksClient({ initial, copy }: Props) {
     setEvents((current) => ({ ...current, [name]: !current[name] }));
   };
 
+  /**
+   * Перечитать список с сервера — источник правды там.
+   *
+   * Возвращает `false` при любой неудаче (не-2xx, в теле нет `webhooks`,
+   * сетевой reject), наружу исключений не выпускает: по этому флагу вызыватель
+   * честно скажет, что произошло, а не «запрос не выполнен» там, где webhook
+   * уже создан.
+   */
+  const refreshList = async (): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/webhooks');
+      if (!res.ok) {
+        return false;
+      }
+      const data: { webhooks?: WebhookItem[] } = await res.json().catch(() => ({}));
+      if (data.webhooks === undefined) {
+        return false;
+      }
+      setWebhooks(data.webhooks);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
@@ -84,17 +109,25 @@ export function WebhooksClient({ initial, copy }: Props) {
       if (data.secret !== undefined) {
         setSecretBox(data.secret);
       }
-      // Перечитываем список с сервера — источник правды там.
-      const list = await (await fetch('/api/webhooks')).json();
-      if (list?.webhooks !== undefined) {
-        setWebhooks(list.webhooks);
+      // Webhook уже создан и секрет показан: сбой перечитывания — не отказ,
+      // а предупреждение. Иначе человек жмёт «Создать» второй раз и получает
+      // вторую подписку на те же события.
+      const refreshed = await refreshList();
+      if (!refreshed) {
+        setError(copy.refreshFailed);
       }
+    } catch {
+      // fetch падает только на сетевой ошибке — статусы POST уже разобраны выше.
+      setError(copy.errorBanner);
     } finally {
       setBusy(false);
     }
   };
 
   const handleDelete = useCallback(async (id: string) => {
+    if (!window.confirm(copy.deleteConfirm)) {
+      return;
+    }
     const res = await fetch(`/api/webhooks/${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (!res.ok) {
       return;
@@ -104,7 +137,7 @@ export function WebhooksClient({ initial, copy }: Props) {
       setOpenId(null);
       setDeliveries([]);
     }
-  }, [openId]);
+  }, [openId, copy.deleteConfirm]);
 
   const loadDeliveries = useCallback(
     async (id: string) => {
@@ -116,6 +149,11 @@ export function WebhooksClient({ initial, copy }: Props) {
         }
         const data: { deliveries?: DeliveryItem[] } = await res.json().catch(() => ({}));
         setDeliveries(data.deliveries ?? []);
+      } catch {
+        // Сетевой reject: пустой список — честный результат, выдумывать
+        // ошибку доставки нечем; `void loadDeliveries(...)` не должен оставлять
+        // необработанное отклонение промиса.
+        setDeliveries([]);
       } finally {
         setDeliveriesLoading(false);
       }
@@ -228,6 +266,8 @@ export function WebhooksClient({ initial, copy }: Props) {
                     <button
                       type="button"
                       onClick={() => handleToggleDeliveries(w.id)}
+                      aria-expanded={openId === w.id}
+                      aria-controls={openId === w.id ? `deliveries-${w.id}` : undefined}
                       className="inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent"
                     >
                       {copy.deliveriesTitle}
@@ -243,7 +283,7 @@ export function WebhooksClient({ initial, copy }: Props) {
                 </div>
 
                 {openId === w.id ? (
-                  <div className="space-y-2 border-t border-subtle pt-2">
+                  <div id={`deliveries-${w.id}`} className="space-y-2 border-t border-subtle pt-2">
                     {deliveriesLoading ? (
                       <p className="text-meta text-tertiary">…</p>
                     ) : deliveries.length === 0 ? (

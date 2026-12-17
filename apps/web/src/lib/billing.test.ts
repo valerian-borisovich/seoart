@@ -166,10 +166,64 @@ describe('usdLabel / isFreePlanPrice / formatDateTime', () => {
     expect(isFreePlanPrice('мусор')).toBe(false);
   });
 
-  it('дата форматируется, битая — пустая строка', () => {
+  it('дата форматируется, пустая и битая — пустая строка', () => {
     expect(formatDateTime('2026-12-01T10:30:00.000Z', 'en')).toContain('2026');
     expect(formatDateTime(null, 'ru')).toBe('');
+    expect(formatDateTime('', 'ru')).toBe('');
     expect(formatDateTime('не дата', 'ru')).toBe('');
+  });
+
+  // ICU в разных версиях Node вставляет узкие пробелы (U+202F) перед AM/PM,
+  // поэтому литеральные эталоны сравниваем после нормализации пробелов.
+  const norm = (s: string): string => s.replace(/[\u202f\u00a0]/g, ' ');
+
+  it('время форматируется в UTC с суффиксом « UTC» (en и ru)', () => {
+    const iso = '2026-12-01T10:30:00.000Z';
+    expect(norm(formatDateTime(iso, 'en'))).toBe('Dec 1, 2026, 10:30 AM UTC');
+    expect(norm(formatDateTime(iso, 'ru'))).toBe('1 дек. 2026 г., 10:30 UTC');
+    // суффикс добавлен нами: ровно один обычный пробел перед UTC в обеих локалях
+    expect(formatDateTime(iso, 'en').endsWith(' UTC')).toBe(true);
+    expect(formatDateTime(iso, 'ru').endsWith(' UTC')).toBe(true);
+  });
+
+  it('в UTC показывается UTC-время, а не местное (23:21Z — тот же день)', () => {
+    const ru = norm(formatDateTime('2026-12-07T23:21:00.000Z', 'ru'));
+    expect(ru).toBe('7 дек. 2026 г., 23:21 UTC');
+  });
+
+  it('эталон — тот же Intl.DateTimeFormat с timeZone: "UTC"', () => {
+    const iso = '2026-12-01T10:30:00.000Z';
+    for (const locale of ['en', 'ru'] as const) {
+      const expected =
+        new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'UTC',
+        }).format(new Date(iso)) + ' UTC';
+      expect(formatDateTime(iso, locale)).toBe(expected);
+    }
+  });
+
+  it('результат не зависит от process.env.TZ', () => {
+    const saved = process.env.TZ;
+    try {
+      process.env.TZ = 'Asia/Vladivostok';
+      const east = formatDateTime('2026-12-07T23:21:00.000Z', 'ru');
+      process.env.TZ = 'America/Sao_Paulo';
+      const west = formatDateTime('2026-12-07T23:21:00.000Z', 'ru');
+      process.env.TZ = 'UTC';
+      expect(west).toBe(east);
+      expect(formatDateTime('2026-12-07T23:21:00.000Z', 'ru')).toBe(east);
+    } finally {
+      if (saved === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = saved;
+      }
+    }
   });
 });
 

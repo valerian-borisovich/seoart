@@ -100,6 +100,7 @@ export interface WebhookCopy {
   readonly secretTitle: string;
   readonly secretOneTime: string;
   readonly deleteCta: string;
+  readonly deleteConfirm: string;
   readonly emptyList: string;
   readonly deliveriesTitle: string;
   readonly deliveryOk: string;
@@ -107,6 +108,8 @@ export interface WebhookCopy {
   readonly deliveryAttempts: string;
   readonly deliveryNoData: string;
   readonly errorBanner: string;
+  /** Создан, но список не перечитался: баннер не должен звучать как отказ. */
+  readonly refreshFailed: string;
   readonly errors: {
     readonly url: string;
     readonly events: string;
@@ -128,6 +131,7 @@ const en: WebhookCopy = {
   secretTitle: 'Secret',
   secretOneTime: 'Copy it now — it is shown only once.',
   deleteCta: 'Delete',
+  deleteConfirm: 'Delete this webhook?',
   emptyList: 'No webhooks yet.',
   deliveriesTitle: 'Deliveries',
   deliveryOk: 'Delivered',
@@ -135,6 +139,7 @@ const en: WebhookCopy = {
   deliveryAttempts: 'attempts',
   deliveryNoData: 'No deliveries yet. Approve an article and a row will appear here.',
   errorBanner: 'Request failed.',
+  refreshFailed: 'The webhook is created, but the list could not be refreshed. Reload the page.',
   errors: {
     url: 'The URL must be http(s) and point at a public host.',
     events: 'Pick at least one known event (e.g. article.published).',
@@ -156,6 +161,7 @@ const ru: WebhookCopy = {
   secretTitle: 'Секрет',
   secretOneTime: 'Скопируйте сейчас — он показывается только один раз.',
   deleteCta: 'Удалить',
+  deleteConfirm: 'Удалить этот вебхук?',
   emptyList: 'Webhook-ов пока нет.',
   deliveriesTitle: 'Доставки',
   deliveryOk: 'Доставлено',
@@ -163,6 +169,7 @@ const ru: WebhookCopy = {
   deliveryAttempts: 'попыток',
   deliveryNoData: 'Доставок пока нет. Одобрите статью — здесь появится строка.',
   errorBanner: 'Запрос не выполнен.',
+  refreshFailed: 'Webhook создан, но список не обновился. Перезагрузите страницу.',
   errors: {
     url: 'URL должен быть http(s) и указывать на публичный хост.',
     events: 'Выберите хотя бы одно известное событие (например, article.published).',

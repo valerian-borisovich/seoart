@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { renderResult, type ToolConfig } from '@/lib/tool-builder';
+import { customToolErrorText } from '@/lib/tool-copy';
 
 interface FieldDef {
   readonly name: string;
@@ -16,13 +17,14 @@ interface Props {
   readonly config: ToolConfig;
   readonly runLabel: string;
   readonly resultLabel: string;
+  readonly errors: Readonly<Record<string, string>>;
 }
 
 /**
  * Клиентская форма публичного кастомного инструмента: поля из config,
  * результат считает `renderResult` (чистая функция, без eval).
  */
-export function CustomToolClient({ title: _title, description: _description, config, runLabel, resultLabel }: Props) {
+export function CustomToolClient({ title: _title, description: _description, config, runLabel, resultLabel, errors }: Props) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export function CustomToolClient({ title: _title, description: _description, con
     const r = renderResult(config, values);
     if (!r.ok) {
       setResult(null);
-      setError(r.error);
+      setError(customToolErrorText(errors, r.error));
       return;
     }
     setResult(r.html);
