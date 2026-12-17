@@ -37,6 +37,9 @@ export function CredentialsClient({ initial, copy }: Props) {
   /** id секрета, отзыв которого подтверждаем; null — диалог закрыт. */
   const [pendingRevokeId, setPendingRevokeId] = useState<string | null>(null);
   const cancelRevokeRef = useRef<HTMLButtonElement>(null);
+  const confirmRevokeRef = useRef<HTMLButtonElement>(null);
+  /** Панель диалога: внутри неё циклюем Tab (focus trap). */
+  const dialogPanelRef = useRef<HTMLDivElement>(null);
   /** Кнопки «Отозвать» по id строки: на них возвращаем фокус после закрытия. */
   const revokeButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   /** Блок ошибки: на него переводим фокус при появлении сообщения. */
@@ -158,11 +161,39 @@ export function CredentialsClient({ initial, copy }: Props) {
     const openId = pendingRevokeId;
     cancelRevokeRef.current?.focus();
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') {
+      if (event.key === 'Escape') {
+        setPendingRevokeId(null);
+        revokeButtonRefs.current.get(openId)?.focus();
         return;
       }
-      setPendingRevokeId(null);
-      revokeButtonRefs.current.get(openId)?.focus();
+      if (event.key !== 'Tab') {
+        return;
+      }
+      // Focus trap: Tab/Shift+Tab циклюют только внутри панели диалога.
+      const panel = dialogPanelRef.current;
+      if (panel === null) {
+        return;
+      }
+      const focusables = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      const first = focusables[0];
+      const last = focusables.at(-1);
+      if (first === undefined || last === undefined) {
+        return;
+      }
+      const active = document.activeElement;
+      if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+        return;
+      }
+      if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -325,13 +356,17 @@ export function CredentialsClient({ initial, copy }: Props) {
           onClick={handleRevokeBackdropClick}
           className="fixed inset-0 z-50 flex items-center justify-center bg-band/60 p-4 overscroll-contain"
         >
-          <div className="w-full max-w-md space-y-4 rounded-card border border-subtle bg-surface p-6 shadow-overlay">
+          <div
+            ref={dialogPanelRef}
+            className="w-full max-w-md space-y-4 rounded-card border border-subtle bg-surface p-6 shadow-overlay"
+          >
             <p id="credential-revoke-confirm" className="text-item-body text-secondary">
               {copy.revokeConfirm}
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"
+                ref={confirmRevokeRef}
                 onClick={confirmRevoke}
                 className="inline-flex min-h-11 items-center justify-center rounded-card bg-danger px-4 text-control text-accent-contrast hover:bg-danger-hover focus-visible:outline-accent"
               >
