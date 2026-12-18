@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 
 import { LocaleSwitcher } from '@/components/locale-switcher';
-import { dictionaries, getDictionary, getLocale } from '@/lib/i18n';
+import { dictionaries, getDictionary, getLocale, localeSwitcherEnabled } from '@/lib/i18n';
 import { getCurrentActor } from '@/lib/session';
 
 import './globals.css';
@@ -88,7 +88,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </Link>
             </nav>
             <div className="flex flex-wrap items-center gap-3">
-              <LocaleSwitcher dictionary={dictionary} active={locale} />
+              {/* Переключатель языка — под флагом LOCALE_SWITCHER_ENABLED.
+                  Выключен: в разметке ничего не остаётся (ни placeholder'а, ни
+                  пустого div), а locale всегда en, поэтому и lang="en". */}
+              {localeSwitcherEnabled() ? (
+                <LocaleSwitcher dictionary={dictionary} active={locale} />
+              ) : null}
               {actor !== null ? (
                 <form action="/api/auth/logout" method="post">
                   {/* Кнопка-призрак: рамка + вторичный текст, высота 44 px. */}

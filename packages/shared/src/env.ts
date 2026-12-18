@@ -32,6 +32,28 @@ const portFromEnv = (fallback: number) =>
       .default(fallback),
   );
 
+/**
+ * Булев флаг из env: наружу приходит `true`/`false`, а не строка.
+ *
+ * `z.coerce.boolean()` тут не годится: в JS `Boolean('false')` — это `true`,
+ * поэтому выключенный флаг оказался бы включённым. Принимаем строго строки
+ * `'true'` и `'false'`; пустая строка — «не задано» (общее соглашение `.env`),
+ * то есть default. Всё остальное (`yes`, `1`, `вкл`) — ошибка валидации на
+ * старте: опечатка в флаге должна быть видна сразу, а не молча означать
+ * «выключено».
+ *
+ * `fallback` — строка, а не boolean: default прогоняется через внутреннюю
+ * схему, то есть должен быть допустимым значением перечисления.
+ */
+const boolFromEnv = (fallback: 'true' | 'false') =>
+  z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'], { error: 'допустимы только true | false' })
+      .default(fallback)
+      .transform((value) => value === 'true'),
+  );
+
 const envSchema = z.object({
   NODE_ENV: z.preprocess(
     emptyToUndefined,
@@ -69,6 +91,18 @@ const envSchema = z.object({
     error: 'нужно не менее 32 символов, сгенерировать: openssl rand -hex 32',
   }),
   WEB_PORT: portFromEnv(3000),
+
+  // --- Флаги интерфейса ---
+  /**
+   * Переключатель языка (EN/RU) в шапке. По умолчанию выключен: интерфейс
+   * всегда английский, `?lang=` и cookie `seoart_locale` игнорируются, а
+   * `/api/locale` не выставляет cookie. Включается строго `'true'` —
+   * `true` | `false`, всё остальное отклоняется на старте.
+   *
+   * ru-словарь и тесты паритета при выключенном флаге остаются в коде:
+   * флаг убирает только вход в другой язык, а не сам перевод.
+   */
+  LOCALE_SWITCHER_ENABLED: boolFromEnv('false'),
 
   // --- Вход через внешних провайдеров: Google и GitHub ---
   /**

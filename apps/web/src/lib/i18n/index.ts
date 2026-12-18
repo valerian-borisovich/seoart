@@ -1,6 +1,9 @@
 /**
  * Язык интерфейса: два словаря, cookie и переопределение через `?lang=`.
  *
+ * Всё это работает только под флагом `LOCALE_SWITCHER_ENABLED` (см. ниже):
+ * по умолчанию он выключен, и тогда ответ всегда на `DEFAULT_LOCALE`.
+ *
  * Префиксов `/en` и `/ru` в URL нет — маршрут остаётся одним, а локаль живёт
  * в cookie `seoart_locale` со сроком в год. Query-параметр `?lang=ru` перебивает
  * cookie на один ответ: им удобно ссылаться из писем и из рассылки, где cookie
@@ -22,6 +25,19 @@ export type Locale = (typeof LOCALES)[number];
 
 /** Язык по умолчанию: продукт выходит на англоязычный рынок. */
 export const DEFAULT_LOCALE: Locale = 'en';
+
+/**
+ * Флаг переключателя языка (`LOCALE_SWITCHER_ENABLED`, см. `.env.example`).
+ * Включён строго при значении `'true'`; всё остальное — выключен.
+ *
+ * Читаем `process.env` при каждом вызове, а не через `getEnv()`: тот кэширует
+ * результат на первом обращении, и тогда тесты не смогли бы переключать флаг,
+ * не перезагружая модуль. Строгое сравнение с `'true'` — та же логика, что у
+ * `boolFromEnv` в схеме окружения (там же и валидация значений при старте).
+ */
+export function localeSwitcherEnabled(): boolean {
+  return process.env.LOCALE_SWITCHER_ENABLED === 'true';
+}
 
 /** Имя cookie с выбранной локалью; его же пишет route handler `/api/locale`. */
 export const LOCALE_COOKIE = 'seoart_locale';
@@ -69,11 +85,19 @@ export type LocaleOverride = {
 /**
  * Локаль ответа: `?lang=` важнее cookie, cookie важнее умолчания.
  *
- * `cookies()` — API времени запроса, поэтому ни одна страница не отдаётся из
- * заготовки: `instant = false` стоит в корневом layout и снимает пререндер со
- * всего приложения.
+ * Выключенный `LOCALE_SWITCHER_ENABLED` отменяет весь выбор: сразу
+ * `DEFAULT_LOCALE`, без override и без cookie. `cookies()` в этой ветке не
+ * зовём вовсе.
+ *
+ * `cookies()` — API времени запроса, поэтому при включённом флаге ни одна
+ * страница не отдаётся из заготовки: `instant = false` стоит в корневом layout
+ * и снимает пререндер со всего приложения.
  */
 export async function getLocale(override?: LocaleOverride): Promise<Locale> {
+  if (!localeSwitcherEnabled()) {
+    return DEFAULT_LOCALE;
+  }
+
   const fromQuery = parseLocale(overrideLang(override));
   if (fromQuery !== null) {
     return fromQuery;

@@ -6,13 +6,23 @@
  * curl или будущий фронт шлют JSON и получают `{ "ok": true, "locale": "ru" }`.
  * Язык живёт только в cookie, поэтому после ответа страница сама перерисует
  * тексты из нужного словаря.
+ *
+ * Всё это — под флагом `LOCALE_SWITCHER_ENABLED`: выключен (по умолчанию) и
+ * эта ручка ничего не пишет, а отвечает так, будто менять язык не с чего
+ * (`switcherDisabled`).
  */
 
 import { NextResponse, type NextRequest } from 'next/server';
 import { AppError } from '@seoart/shared';
 
 import { readFields, wantsJson } from '@/lib/auth-request';
-import { LOCALES, LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS, parseLocale } from '@/lib/i18n';
+import {
+  LOCALES,
+  LOCALE_COOKIE,
+  LOCALE_COOKIE_OPTIONS,
+  localeSwitcherEnabled,
+  parseLocale,
+} from '@/lib/i18n';
 
 /**
  * Адрес возврата: тот же путь и строка запроса, что у пришедшей страницы.
@@ -37,6 +47,13 @@ function backTo(request: NextRequest): string {
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
+  // Флаг LOCALE_SWITCHER_ENABLED выключен: локаль не выбирается, cookie
+  // seoart_locale не выставляется. Тело запроса не читаем — разбирать его
+  // не ради чего.
+  if (!localeSwitcherEnabled()) {
+    return switcherDisabled(request);
+  }
+
   const locale = parseLocale((await readFields(request)).locale);
   if (locale === null) {
     return rejected(request);
@@ -65,5 +82,20 @@ function rejected(request: NextRequest): Response {
     return new NextResponse(null, { status: 303, headers: { location: backTo(request) } });
   }
   const error = new AppError('validation_error', `locale must be one of: ${LOCALES.join(', ')}`);
+  return Response.json(error.toJSON(), { status: error.httpStatus });
+}
+
+/**
+ * Ручка недоступна: переключатель языка выключен флагом
+ * `LOCALE_SWITCHER_ENABLED`. Браузер — молчаливый возврат назад, как при
+ * неизвестной локали (в интерфейсе менять нечего); JSON-клиент — 403: запрос
+ * корректный, но функция в этом окружении отключена, поэтому `forbidden`,
+ * а не 400.
+ */
+function switcherDisabled(request: NextRequest): Response {
+  if (!wantsJson(request)) {
+    return new NextResponse(null, { status: 303, headers: { location: backTo(request) } });
+  }
+  const error = new AppError('forbidden', 'locale switcher is disabled');
   return Response.json(error.toJSON(), { status: error.httpStatus });
 }
