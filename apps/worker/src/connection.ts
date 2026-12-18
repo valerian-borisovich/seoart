@@ -23,6 +23,18 @@ export function getRedisConnection(): ConnectionOptions {
   if (cached !== undefined) {
     return cached;
   }
-  cached = { url: getEnv().REDIS_URL };
+  const url = getEnv().REDIS_URL;
+  // `REDIS_URL` в общей схеме необязателен: web очереди не использует и
+  // стартует без Redis. Воркеру Redis жизненно нужен, поэтому при отсутствии
+  // значения падаем на старте со внятным текстом — и не кэшируем неудачу,
+  // чтобы при повторном обращении (или в тестах) была возможность передать
+  // окружение с уже заданным `REDIS_URL`.
+  if (url === undefined) {
+    throw new Error(
+      'REDIS_URL не задан: воркер не может работать без очереди. ' +
+        'Заданное значение, например REDIS_URL=redis://redis:6379, — в .env',
+    );
+  }
+  cached = { url };
   return cached;
 }

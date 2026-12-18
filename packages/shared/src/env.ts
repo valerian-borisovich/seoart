@@ -68,7 +68,16 @@ const envSchema = z.object({
     }).default('info'),
   ),
   DATABASE_URL: z.url({ error: 'ожидался URL, например postgres://user:pass@host:5432/db' }),
-  REDIS_URL: z.url({ error: 'ожидался URL, например redis://host:6379' }),
+  /**
+   * Redis нужен воркеру (BullMQ-очереди) и планировщику; web очереди не
+   * использует и обязан стартовать без `REDIS_URL` (например, при проверке
+   * сайта без поднимания redis). Пустая строка/отсутствие — `undefined`,
+   * кривой непустой URL — ошибка валидации на старте.
+   */
+  REDIS_URL: z.preprocess(
+    emptyToUndefined,
+    z.url({ error: 'ожидался URL, например redis://host:6379' }).optional(),
+  ),
   SMTP_HOST: z.string().min(1, { error: 'ожидалось непустое значение хоста' }),
   SMTP_PORT: portFromEnv(1025),
   SMTP_USER: z.preprocess(emptyToUndefined, z.string().optional()),

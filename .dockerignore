@@ -5,4 +5,8 @@ dist
 coverage
 *.log
 .env
+.env.prod
 .env.local
+# локальные файлы и дампы — в прод-образ не попадают
+.storage/
+backups/

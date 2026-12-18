@@ -60,12 +60,22 @@ describe('parseEnv', () => {
   });
 
   it('отсутствующую и пустую переменную называет «не задана», а не «неверная»', () => {
+    expect(envError({ ...validEnv(), MAIL_FROM: '' })).toContain(
+      'MAIL_FROM: переменная не задана',
+    );
+  });
+
+  it('REDIS_URL опционален: web стартует без него, а воркер сам упадёт с внятной ошибкой', () => {
     const withoutRedis = { ...validEnv() };
     delete withoutRedis.REDIS_URL;
 
-    expect(envError(withoutRedis)).toContain('REDIS_URL: переменная не задана');
-    expect(envError({ ...validEnv(), MAIL_FROM: '' })).toContain(
-      'MAIL_FROM: переменная не задана',
+    expect(parseEnv(withoutRedis).REDIS_URL).toBeUndefined();
+    expect(parseEnv({ ...validEnv(), REDIS_URL: '' }).REDIS_URL).toBeUndefined();
+  });
+
+  it('REDIS_URL кривым непустым значением отклоняет окружение', () => {
+    expect(envError({ ...validEnv(), REDIS_URL: 'не-url' })).toContain(
+      'REDIS_URL:',
     );
   });
 
@@ -80,7 +90,6 @@ describe('parseEnv', () => {
 
     expect(message).toContain('NODE_ENV:');
     expect(message).toContain('DATABASE_URL:');
-    expect(message).toContain('REDIS_URL:');
     expect(message).toContain('.env.example');
   });
 

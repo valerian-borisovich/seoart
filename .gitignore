@@ -8,6 +8,7 @@ coverage/
 
 # окружение и секреты
 .env
+.env.prod
 .env.local
 .env.*.local
 

@@ -1,0 +1,171 @@
+# Деплой прода на VPS без домена
+
+Прод-контур: приложение из образа ghcr.io, Postgres 17, Redis 7 и Caddy перед
+всем этим. Наружу открыт только Caddy (80/443): режим без домена — HTTP на IP,
+TLS нет. Сборка образа идёт в GitHub Actions, VPS (2 vCPU, 3,8 ГБ RAM) только
+скачивает готовый образ и запускает контейнеры.
+
+Файлы контура: `docker-compose.prod.yml`, `docker/prod.Dockerfile`,
+`docker/Caddyfile`, `.env.prod.example`, `deploy.sh`, `scripts/backup.sh`,
+`.github/workflows/docker.yml`.
+
+Dev-стек (`docker-compose.dev.yml`, проект `seobot`) к проду отношения не имеет;
+на VPS его не существует.
+
+## 1. VPS: Docker Engine + compose plugin (Ubuntu 24.04)
+
+От root (или через sudo). Ставим пакет из репозитория Docker — в репозиториях
+Ubuntu Docker обычно нет или он старый.
+
+```bash
+apt-get update && apt-get install -y ca-certificates curl
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] \
+  https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+  > /etc/apt/sources.list.d/docker.list
+apt-get update
+apt-get install -y docker-ce docker-ce-cli containerd.io \
+  docker-buildx-plugin docker-compose-plugin
+docker --version && docker compose version
+```
+
+Каталог с репозиторием и доступ к docker (чтобы не работать от root):
+
+```bash
+adduser deploy && usermod -aG docker deploy
+git clone git@github.com:valerian-borisovich/seoart.git /srv/seoart  # или https
+```
+
+## 2. Доступ к образу в ghcr.io
+
+Образ публикуется в `ghcr.io/valerian-borisovich/seoart` (теги `latest` и
+`<sha>` коммита). Два варианта:
+
+1. **Пакет публичный** (настройки пакета на GitHub: Packages → seoart →
+   Make public): тогда на VPS логин не нужен вовсе. Публичен и код, и образ —
+   решите, устраивает ли это.
+2. **Пакет приватный**: на VPS один раз залогиниться токеном с правом чтения
+   пакетов. Создать Personal Access Token (личный токен доступа) с областью
+   `read:packages` — Settings → Developer settings → Personal access tokens:
+
+   ```bash
+   echo "github_pat_..." | docker login ghcr.io -u ВАШ_ЛОГИН --password-stdin
+   ```
+
+   Токен — секрет: в репозиторий и в `.env.prod` его не писать.
+
+Образ собирается Actions на каждый push в `main` и по кнопке Run workflow
+(вкладка Actions → docker → Run workflow).
+
+## 3. `.env.prod` и секреты
+
+```bash
+cd /srv/seoart
+cp .env.prod.example .env.prod
+```
+
+Заполнить как минимум:
+
+- `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` — учётка БД, создаётся
+  при первом запуске контейнера postgres;
+- `DATABASE_URL` — та же учётка, хост `postgres` (имя сервиса в docker-сети):
+  `postgres://<user>:<password>@postgres:5432/<db>`;
+- `SESSION_SECRET` — `openssl rand -hex 32` (не менее 32 символов);
+- `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `MAIL_FROM` —
+  боевой SMTP;
+- `OPENROUTER_API_KEY` — без него пайплайн не генерирует статьи
+  (приложение при этом стартует);
+- `APP_URL` — сейчас `http://144.31.227.96`; когда появится домен — поменять
+  на `https://домен` и в `docker/Caddyfile` заменить `:80` на домен: Caddy сам
+  получит сертификат Let's Encrypt и включит редирект HTTP → HTTPS.
+
+Ограничение режима без домена: **вход через Google/GitHub не заработает** —
+провайдеры OAuth не принимают redirect URI на IP по http. Ключи `GOOGLE_*` и
+`GITHUB_*` держим пустыми; кнопки на `/login` при этом видны, а вход отвечает
+redirect на `/login?oauth_error=not_configured`. Это проходит вместе с доменом.
+
+Stripe-ключи (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) пустые — оплата
+честно сообщает «не настроена». `.env.prod` лежит в `.gitignore`; права бы
+сделать потуже: `chmod 600 .env.prod`.
+
+## 4. Первый деплой
+
+```bash
+cd /srv/seoart
+./deploy.sh
+```
+
+Что делает скрипт: `pull` образов → поднимает `postgres`/`redis` и ждёт их
+healthcheck'ов (проверок готовности) → применяет миграции одноразовым
+контейнером (`run --rm --no-deps web pnpm --filter @seoart/db migrate`) →
+поднимает весь стек. Повторный запуск безопасен: docker compose пересоздаёт
+только изменившиеся контейнеры, миграции идемпотентны.
+
+Три тонкости:
+
+- Все команды прод-контура — с `--env-file .env.prod` (deploy.sh и backup.sh
+  делают это сами): иначе compose подставит `${POSTGRES_*}` из соседнего `.env`,
+  если он вдруг окажется рядом.
+- Порты 80/443 заняты Caddy; postgres/redis наружу не публикуются вообще.
+- `web` сам порт наружу не публикует — только `expose: ["3000"]` внутри сети.
+
+## 5. Обновление
+
+1. push в `main` → Actions собирают образ и кладут в ghcr.io (`latest`);
+2. на VPS: `./deploy.sh` (он сделает pull и пересоздаёт контейнеры с новым
+   образом; миграции применятся до перезапуска приложения).
+
+Откат — redeploy предыдущего коммита (run workflow по нему) или явная метка:
+
+```bash
+SEOART_IMAGE=ghcr.io/valerian-borisovich/seoart:<sha-предыдущего-коммита> \
+  docker compose -f docker-compose.prod.yml --env-file .env.prod up -d web worker scheduler
+```
+
+## 6. Бэкапы и ротация
+
+`scripts/backup.sh`: датированный gzip-дамп Postgres (`pg_dump --clean
+--if-exists`) + tar-архив тома `seoart-prod_storage` (обложки). Куда складывать
+— переменная `BACKUP_DIR` (по умолчанию `./backups`). Ротация встроена:
+хранятся 14 последних файлов каждого типа.
+
+Cron (от имени пользователя deploy, `crontab -e`) — ежедневно в 03:40 UTC:
+
+```cron
+40 3 * * * cd /srv/seoart && BACKUP_DIR=/srv/seoart/backups ./scripts/backup.sh >> /var/log/seoart-backup.log 2>&1
+```
+
+Настоящий бэкап — тот, который лежит не на этом VPS: ежедневно уносить копии
+(например, `rsync` на другой сервер или в объектное хранилище).
+
+Проверка восстановления на тестовой базе:
+
+```bash
+gunzip -c backups/seoart-db-<метка>.sql.gz | \
+  docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T postgres \
+  psql -U "$POSTGRES_USER" -d "<тестовая_база>"
+```
+
+## 7. Проверка после деплоя
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod ps   # все Up/healthy
+curl -sI http://144.31.227.96/          # 200 (или 3xx на /login), не 5xx
+docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=50 worker scheduler
+```
+
+Приложение валидирует окружение на старте: если `.env.prod` кривой, web/worker
+падают с понятным русским списком проблем в логах — смотреть
+`docker compose -f docker-compose.prod.yml --env-file .env.prod logs web`.
+
+## 8. Ограничения режима «без домена»
+
+- **Нет TLS**: всё ходит по http, включая пароли и cookies — прозрачно для
+  любого на пути. Как только домен куплен: DNS A-запись на `144.31.227.96`,
+  в `docker/Caddyfile` `:80` → домен (TLS и редирект Caddy возьмёт на себя),
+  в `.env.prod` — `APP_URL=https://домен`.
+- **OAuth (Google/GitHub) не работает** — нужен домен и https (см. п. 3).
+- Cookie-сессии привязаны к IP; смена IP VPS разлогинит всех и сломает
+  пришедшие письма со ссылками.

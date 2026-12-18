@@ -1,0 +1,103 @@
+# Прод-контур на одном VPS без домена: HTTP на IP, наружу торчит только Caddy.
+# Dev-стек (docker-compose.dev.yml) живёт отдельно и этому не мешает.
+#
+#   cp .env.prod.example .env.prod   # заполнить секреты (см. docs/deploy.md)
+#   ./deploy.sh
+#
+# ВАЖНО: файл читается в связке с `--env-file .env.prod` (deploy.sh и
+# scripts/backup.sh передают его сами). Без этого флага compose подставляет
+# ${...} из левого рядом .env — а из него возьмутся и POSTGRES_* для БД.
+name: seoart-prod
+
+# Общее для контейнеров приложения: готовый образ из ghcr.io (или локальный),
+# авторестарт, окружение из .env.prod, volume для обложек и загрузок.
+x-app: &app
+  image: ${SEOART_IMAGE:-ghcr.io/valerian-borisovich/seoart:latest}
+  restart: unless-stopped
+  env_file:
+    - .env.prod
+  working_dir: /app
+  volumes:
+    # Обложки статей живут в volume, а не в слое контейнера.
+    - storage:/app/.storage
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      # Значения обязательны — опечатка в них должна быть видна сразу,
+      # поэтому `:?`, а не дефолты (в dev — наоборот, там дефолты есть).
+      POSTGRES_USER: ${POSTGRES_USER:?задайте POSTGRES_USER в .env.prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env.prod}
+      POSTGRES_DB: ${POSTGRES_DB:?задайте POSTGRES_DB в .env.prod}
+    # Порт наружу НЕ публикуем: БД нужна только контейнерам из этой сети.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # appendonly — очередь BullMQ должна переживать перезапуск redis.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  web:
+    <<: *app
+    # Наружу не публикуем: вход только через Caddy.
+    expose: ["3000"]
+    healthcheck:
+      # next start слушает 0.0.0.0:3000; проверяем, что /login отвечает.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    <<: *app
+    command: ["pnpm", "--filter", "@seoart/worker", "start"]
+
+  scheduler:
+    <<: *app
+    command: ["pnpm", "--filter", "@seoart/worker", "scheduler"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"       # пригодится, когда появится домен и TLS
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redis:
+  storage:
+  caddy_data:
+  caddy_config:
