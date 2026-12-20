@@ -73,6 +73,11 @@ cp .env.prod.example .env.prod
 - `DATABASE_URL` — та же учётка, хост `postgres` (имя сервиса в docker-сети):
   `postgres://<user>:<password>@postgres:5432/<db>`;
 - `SESSION_SECRET` — `openssl rand -hex 32` (не менее 32 символов);
+- `CREDENTIAL_ENCRYPTION_KEY` — `openssl rand -hex 32` (64 hex-символа);
+  ключ шифрует сохранённые секреты клиентов в `credentials`. Без него
+  `credential-vault` выводит ключ из `SESSION_SECRET` (sha256), и смена
+  `SESSION_SECRET` делает сохранённые секреты нечитаемыми. Потеря или смена
+  ключа = потеря секретов: копию храните вне VPS вместе с бэкапами;
 - `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `MAIL_FROM` —
   боевой SMTP;
 - `OPENROUTER_API_KEY` — без него пайплайн не генерирует статьи
@@ -138,7 +143,9 @@ Cron (от имени пользователя deploy, `crontab -e`) — еже�
 ```
 
 Настоящий бэкап — тот, который лежит не на этом VPS: ежедневно уносить копии
-(например, `rsync` на другой сервер или в объектное хранилище).
+(например, `rsync` на другой сервер или в объектное хранилище). Вместе с
+копиями базы уносит и копию `CREDENTIAL_ENCRYPTION_KEY`: без него бэкап
+`credentials` (сохранённые секреты клиентов) расшифровать нельзя.
 
 Проверка восстановления на тестовой базе:
 

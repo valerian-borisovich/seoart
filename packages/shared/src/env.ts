@@ -99,6 +99,24 @@ const envSchema = z.object({
   SESSION_SECRET: z.string().min(32, {
     error: 'нужно не менее 32 символов, сгенерировать: openssl rand -hex 32',
   }),
+  /**
+   * Ключ шифрования сохранённых секретов клиентов в `credentials` (64 hex-символа,
+   * 32 байта). В продакшене обязателен: без него `credential-vault` выводит ключ
+   * из `SESSION_SECRET` (`sha256(SESSION_SECRET)`), и смена `SESSION_SECRET` делает
+   * уже сохранённые секреты нечитаемыми. Потеря или смена ключа = потеря секретов,
+   * поэтому копию ключа хранят вместе с бэкапами, вне VPS.
+   * Пустая строка/отсутствие — «не задано» (dev-режим с fallback на SESSION_SECRET).
+   */
+  CREDENTIAL_ENCRYPTION_KEY: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .regex(/^[0-9a-fA-F]{64}$/, {
+        error:
+          'ожидалось 64 hex-символа, сгенерировать: openssl rand -hex 32',
+      })
+      .optional(),
+  ),
   WEB_PORT: portFromEnv(3000),
 
   // --- Флаги интерфейса ---

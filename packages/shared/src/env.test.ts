@@ -191,6 +191,19 @@ describe('parseEnv', () => {
     expect(env.OPENROUTER_MODEL_FAST).toBe('particle-ai/particle-1:free');
   });
 
+  it('CREDENTIAL_ENCRYPTION_KEY: корректный 64-hex принимается, кривой — ошибка, пустой/отсутствие — undefined', () => {
+    const key = 'a'.repeat(64);
+    expect(parseEnv({ ...validEnv(), CREDENTIAL_ENCRYPTION_KEY: key }).CREDENTIAL_ENCRYPTION_KEY).toBe(key);
+    expect(parseEnv(validEnv()).CREDENTIAL_ENCRYPTION_KEY).toBeUndefined();
+    expect(parseEnv({ ...validEnv(), CREDENTIAL_ENCRYPTION_KEY: '' }).CREDENTIAL_ENCRYPTION_KEY).toBeUndefined();
+    expect(envError({ ...validEnv(), CREDENTIAL_ENCRYPTION_KEY: 'abc' })).toContain(
+      'CREDENTIAL_ENCRYPTION_KEY: ожидалось 64 hex-символа',
+    );
+    expect(envError({ ...validEnv(), CREDENTIAL_ENCRYPTION_KEY: 'a'.repeat(63) })).toContain(
+      'CREDENTIAL_ENCRYPTION_KEY:',
+    );
+  });
+
   it('список fallback-моделей по умолчанию — проверенные бесплатные id', () => {
     const expected = ['recursive/flint-v1.0:free', 'nvidia/nemotron-3.5-super-vl:free'];
 
