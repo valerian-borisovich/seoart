@@ -788,6 +788,8 @@ export const en = {
     errors: {
       validation_error: 'Some details are missing or incorrect. Check the fields and try again.',
       unauthorized: 'That email and password combination did not work.',
+      email_not_verified:
+        'Your email address is not confirmed yet. Open the link in the message we sent you, then sign in again.',
       forbidden: 'Your role is not allowed to do that.',
       not_found: 'We could not find what you were looking for.',
       conflict: 'An account with this email already exists.',

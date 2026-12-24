@@ -3,10 +3,11 @@
  * и будущие тесты ссылаются на одну и ту же сборку URL, иначе «ссылка из
  * письма» и «обработчик ссылки» разъедутся.
  *
- * Порядок выбора адреса — один для всех ссылок:
- *   1) origin, который передал вызывающий (публичный хост запроса);
- *   2) PUBLIC_URL, если задан в окружении;
- *   3) APP_URL — локальный адрес по умолчанию.
+ * Origin запроса больше не принимается: `host` и `x-forwarded-host` подделывает
+ * кто угодно, и в письмо попадал чужой адрес. Порядок выбора адреса один для
+ * всех ссылок и берётся только из окружения:
+ *   1) PUBLIC_URL, если задан;
+ *   2) APP_URL — адрес по умолчанию.
  */
 
 import { getEnv } from '@seoart/shared';
@@ -17,14 +18,10 @@ function trimSlash(url: string): string {
 }
 
 /**
- * Базовый адрес ссылки: origin запроса → PUBLIC_URL → APP_URL.
- * Каждый уровень валиден: origin проверяет `publicOrigin`, PUBLIC_URL и
- * APP_URL — zod-схема окружения.
+ * Базовый адрес ссылки: PUBLIC_URL → APP_URL. Оба уровня проверяет zod-схема
+ * окружения (`getEnv`), своего разбора здесь нет.
  */
-function baseFor(origin?: string): string {
-  if (origin !== undefined && origin !== '') {
-    return trimSlash(origin);
-  }
+function baseFor(): string {
   const env = getEnv();
   if (env.PUBLIC_URL !== undefined) {
     return trimSlash(env.PUBLIC_URL);
@@ -33,11 +30,11 @@ function baseFor(origin?: string): string {
 }
 
 /** Ссылка подтверждения email. */
-export function verificationLink(token: string, origin?: string): string {
-  return `${baseFor(origin)}/verify?token=${token}`;
+export function verificationLink(token: string): string {
+  return `${baseFor()}/verify?token=${token}`;
 }
 
 /** Ссылка сброса пароля. */
-export function passwordResetLink(token: string, origin?: string): string {
-  return `${baseFor(origin)}/reset-password?token=${token}`;
+export function passwordResetLink(token: string): string {
+  return `${baseFor()}/reset-password?token=${token}`;
 }

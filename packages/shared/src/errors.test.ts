@@ -22,6 +22,25 @@ describe('AppError', () => {
     expect(new AppError('external_service_error', 'почта молчит').httpStatus).toBe(502);
   });
 
+  it('email_not_verified — код из списка и 403: вход есть, но доступ закрыт', () => {
+    expect(APP_ERROR_CODES).toContain('email_not_verified');
+    expect(APP_ERROR_HTTP_STATUS.email_not_verified).toBe(403);
+
+    const error = new AppError('email_not_verified', 'Подтвердите email, чтобы войти', {
+      details: { reason: 'email_not_verified' },
+    });
+
+    expect(error.code).toBe('email_not_verified');
+    expect(error.httpStatus).toBe(403);
+    expect(error.toJSON()).toEqual({
+      error: {
+        code: 'email_not_verified',
+        message: 'Подтвердите email, чтобы войти',
+        details: { reason: 'email_not_verified' },
+      },
+    });
+  });
+
   it('остаётся Error и узнаётся через instanceof после наследования', () => {
     const error = new AppError('not_found', 'статьи нет');
 

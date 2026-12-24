@@ -10,6 +10,7 @@
 export const APP_ERROR_CODES = [
   'validation_error',
   'unauthorized',
+  'email_not_verified',
   'forbidden',
   'not_found',
   'conflict',
@@ -29,6 +30,7 @@ export type AppHttpStatus = 400 | 401 | 402 | 403 | 404 | 409 | 429 | 500 | 502;
 export const APP_ERROR_HTTP_STATUS: Readonly<Record<AppErrorCode, AppHttpStatus>> = {
   validation_error: 400,
   unauthorized: 401,
+  email_not_verified: 403,
   forbidden: 403,
   not_found: 404,
   conflict: 409,

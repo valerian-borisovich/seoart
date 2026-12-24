@@ -46,6 +46,7 @@ import {
   type OAuthClient,
   type OAuthProfile,
 } from '@/lib/oauth-flow';
+import { secureCookies } from '@/lib/cookie-security';
 import { setSessionCookie } from '@/lib/session';
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -102,7 +103,7 @@ export async function GET(
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    secure: env.NODE_ENV === 'production',
+    secure: secureCookies(env.APP_URL),
     maxAge: 0,
   });
 

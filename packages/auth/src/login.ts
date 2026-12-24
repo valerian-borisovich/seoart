@@ -35,8 +35,13 @@ const loginInputSchema = z.object({
 /**
  * Проверяет пароль и выпускает сессию.
  *
+ * Пароль проверяем первым и только потом смотрим на подтверждение адреса:
+ * иначе по разным ответам ручка выдавала бы, какие email у нас зарегистрированы
+ * и подтверждены ли они.
+ *
  * @throws AppError('validation_error') — пустой email или пароль.
  * @throws AppError('unauthorized') — аккаунта нет или пароль не подошёл.
+ * @throws AppError('email_not_verified') — пароль верный, но адрес не подтверждён.
  */
 export async function loginWithPassword(db: Db, input: LoginInput): Promise<LoggedIn> {
   const data = parseInput(loginInputSchema, input);
@@ -55,6 +60,14 @@ export async function loginWithPassword(db: Db, input: LoginInput): Promise<Logg
 
   if (!(await verifyPassword(data.password, found.user.passwordHash))) {
     throw new AppError('unauthorized', 'Неверный email или пароль');
+  }
+
+  // Адрес не подтверждён — сессии нет: в кабинет без подтверждения попадать
+  // нельзя, ссылка уже лежит в письме, которое ушло при регистрации.
+  if (found.user.emailVerifiedAt === null) {
+    throw new AppError('email_not_verified', 'Подтвердите email, чтобы войти', {
+      details: { reason: 'email_not_verified' },
+    });
   }
 
   const session = await createSession(db, found.user.id);

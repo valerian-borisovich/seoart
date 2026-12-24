@@ -23,45 +23,39 @@ afterEach(() => {
 });
 
 describe('verificationLink', () => {
-  it('без origin берёт PUBLIC_URL', () => {
+  it('берёт PUBLIC_URL', () => {
     setEnv('http://localhost:3000', 'https://e9c2-aaaa.ngrok-free.app');
     expect(verificationLink('tok')).toBe(
       'https://e9c2-aaaa.ngrok-free.app/verify?token=tok',
     );
   });
 
-  it('без origin и без PUBLIC_URL берёт APP_URL', () => {
+  it('без PUBLIC_URL берёт APP_URL', () => {
     setEnv('http://localhost:3000');
     expect(verificationLink('tok')).toBe('http://localhost:3000/verify?token=tok');
   });
 
-  it('origin приоритетнее PUBLIC_URL', () => {
-    setEnv('http://localhost:3000', 'https://e9c2-aaaa.ngrok-free.app');
-    expect(verificationLink('tok', 'https://live.example.com')).toBe(
-      'https://live.example.com/verify?token=tok',
-    );
+  it('PUBLIC_URL с завершающим слэшем не даёт //verify', () => {
+    setEnv('http://localhost:3000', 'https://app.example.com/');
+    expect(verificationLink('tok')).toBe('https://app.example.com/verify?token=tok');
   });
 
-  it('origin с завершающим слэшем не даёт //verify', () => {
-    setEnv('http://localhost:3000');
-    expect(verificationLink('tok', 'https://live.example.com/')).toBe(
-      'https://live.example.com/verify?token=tok',
-    );
+  it('APP_URL с завершающим слэшем не даёт //verify', () => {
+    setEnv('http://144.31.227.96/');
+    expect(verificationLink('tok')).toBe('http://144.31.227.96/verify?token=tok');
   });
 });
 
 describe('passwordResetLink', () => {
-  it('без origin берёт PUBLIC_URL', () => {
+  it('берёт PUBLIC_URL', () => {
     setEnv('http://localhost:3000', 'https://e9c2-aaaa.ngrok-free.app');
     expect(passwordResetLink('tok')).toBe(
       'https://e9c2-aaaa.ngrok-free.app/reset-password?token=tok',
     );
   });
 
-  it('origin приоритетнее PUBLIC_URL', () => {
-    setEnv('http://localhost:3000', 'https://e9c2-aaaa.ngrok-free.app');
-    expect(passwordResetLink('tok', 'https://live.example.com')).toBe(
-      'https://live.example.com/reset-password?token=tok',
-    );
+  it('без PUBLIC_URL берёт APP_URL, слэш не удваивается', () => {
+    setEnv('http://144.31.227.96/');
+    expect(passwordResetLink('tok')).toBe('http://144.31.227.96/reset-password?token=tok');
   });
 });

@@ -318,8 +318,6 @@ async function pickReferralCode(tx: Transaction): Promise<string> {
 
 /** Необязательные детали регистрации. */
 export interface RegisterOptions {
-  /** Origin запроса — нужен для ссылки в письме подтверждения. */
-  readonly origin?: string;
   /**
    * Адрес подтверждён за нас: так работает вход через провайдера (Google и
    * GitHub отдают только проверенные ими почты), поэтому письмо не нужно.
@@ -455,7 +453,7 @@ export async function registerAccount(
 
   await sendVerificationEmail({
     to: email,
-    link: verificationLink(verification.token.token, options.origin),
+    link: verificationLink(verification.token.token),
   });
   return created;
 }

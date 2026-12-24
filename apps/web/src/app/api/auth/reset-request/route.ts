@@ -10,15 +10,12 @@ import { requestPasswordReset } from '@seoart/auth';
 import { getDb } from '@seoart/db';
 import type { NextRequest } from 'next/server';
 import { fail, ok, readFields } from '@/lib/auth-request';
-import { publicOrigin } from '@/lib/public-origin';
 
 export async function POST(request: NextRequest): Promise<Response> {
   const fields = await readFields(request);
 
   try {
-    await requestPasswordReset(getDb(), fields.email ?? '', {
-      origin: publicOrigin(request),
-    });
+    await requestPasswordReset(getDb(), fields.email ?? '');
   } catch (error) {
     return fail(request, error, '/reset-password');
   }

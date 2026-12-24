@@ -33,6 +33,7 @@ import {
   redirect303,
   safeNext,
 } from '@/lib/oauth-flow';
+import { secureCookies } from '@/lib/cookie-security';
 
 /** Провайдер из URL; неизвестный (`/api/auth/oauth/apple`) не роняет ручку. */
 function providerFrom(raw: string): OAuthProvider | null {
@@ -75,7 +76,7 @@ export async function GET(
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
-      secure: env.NODE_ENV === 'production',
+      secure: secureCookies(env.APP_URL),
       maxAge: OAUTH_STATE_TTL_SECONDS,
     },
   );

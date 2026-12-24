@@ -11,7 +11,8 @@ import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import { getSessionUser, SESSION_COOKIE_NAME, type SessionActor } from '@seoart/auth';
 import { getDb } from '@seoart/db';
-import { SESSION_TTL_DAYS } from '@seoart/shared';
+import { getEnv, SESSION_TTL_DAYS } from '@seoart/shared';
+import { secureCookies } from './cookie-security';
 
 /** Срок cookie в секундах: тот же месяц, что у сессии в базе. */
 const COOKIE_MAX_AGE = SESSION_TTL_DAYS * 24 * 60 * 60;
@@ -49,24 +50,30 @@ export async function requireActor(): Promise<SessionActor> {
   redirect('/login');
 }
 
-/** Ставит сессионный cookie после входа. `secure` — только в бою, на http его не сохранить. */
+/**
+ * Ставит сессионный cookie после входа.
+ *
+ * `secure` — по протоколу `APP_URL`, а не по `NODE_ENV`: прод без домена
+ * открыт по http, и там `Secure` означал бы «cookie не сохраняется», то есть
+ * вход не держался бы вовсе. Подробно — в `./cookie-security`.
+ */
 export async function setSessionCookie(token: string): Promise<void> {
   (await cookies()).set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    secure: process.env.NODE_ENV === 'production',
+    secure: secureCookies(getEnv().APP_URL),
     maxAge: COOKIE_MAX_AGE,
   });
 }
 
-/** Стирает cookie при выходе. Тот же path, что при установке, иначе браузер не поймёт. */
+/** Стирает cookie при выходе. Тот же path и тот же `secure`, что при установке, иначе браузер не поймёт. */
 export async function clearSessionCookie(): Promise<void> {
   (await cookies()).set(SESSION_COOKIE_NAME, '', {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    secure: process.env.NODE_ENV === 'production',
+    secure: secureCookies(getEnv().APP_URL),
     maxAge: 0,
   });
 }

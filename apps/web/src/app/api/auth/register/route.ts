@@ -9,22 +9,17 @@ import { registerAccount } from '@seoart/auth';
 import { getDb } from '@seoart/db';
 import type { NextRequest } from 'next/server';
 import { fail, ok, readFields } from '@/lib/auth-request';
-import { publicOrigin } from '@/lib/public-origin';
 
 export async function POST(request: NextRequest): Promise<Response> {
   const fields = await readFields(request);
 
   try {
-    const created = await registerAccount(
-      getDb(),
-      {
-        email: fields.email ?? '',
-        password: fields.password ?? '',
-        accountName: fields.accountName,
-        referralCode: fields.referralCode,
-      },
-      { origin: publicOrigin(request) },
-    );
+    const created = await registerAccount(getDb(), {
+      email: fields.email ?? '',
+      password: fields.password ?? '',
+      accountName: fields.accountName,
+      referralCode: fields.referralCode,
+    });
 
     return ok(
       request,
