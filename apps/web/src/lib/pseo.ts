@@ -5,9 +5,18 @@
  * Здесь нет БД и HTTP — только строки и объекты: модуль проверяют юнит-тесты
  * без контейнеров. SQL-часть (создание шаблона, генерация статей) живёт в
  * роутах `/api/pseo/**` на тонкой обёртке над `db.$client`.
+ *
+ * Про безопасность. Шаблон пишет пользователь, а его HTML уходит в
+ * `article_versions.html` и оттуда — в браузер на `/blog/<slug>`. Поэтому
+ * шаблон проходит allowlist-санитайзер (`sanitizeHtml`) дважды: при сохранении
+ * (`addTemplate`) и ещё раз при рендере (`renderPage`) — на случай строк,
+ * записанных до появления санитайзера. Значения плейсхолдеров санитайзером не
+ * проходят: они экранируются целиком (`escapeHtml`) и подставляются уже после
+ * чистки шаблона, иначе `&lt;` из данных пользователя стал бы разметкой.
  */
 
 import type { SqlExecutor } from './billing';
+import { sanitizeHtml } from './sanitize-html';
 
 /** Один объект данных: ключ — имя плейсхолдера, значение — текст. */
 export type PseoRow = Readonly<Record<string, string>>;
@@ -171,11 +180,15 @@ export function escapeHtml(value: string): string {
 }
 
 /**
- * Рендер страницы: каждое `{{name}}` заменяется экранированным значением
- * строки. Плейсхолдер без значения в строке — пустая строка.
+ * Рендер страницы: шаблон сначала чистится санитайзером, затем каждое `{{name}}`
+ * заменяется экранированным значением строки. Плейсхолдер без значения в
+ * строке — пустая строка.
+ *
+ * Порядок именно такой: санитайзер знает про теги и атрибуты шаблона, а данные
+ * пользователя — уже готовая HTML-строка, в ней тегов быть не может.
  */
 export function renderPage(template: string, row: PseoRow): string {
-  return template.replace(PLACEHOLDER_RE, (_raw, name: string) => {
+  return sanitizeHtml(template).replace(PLACEHOLDER_RE, (_raw, name: string) => {
     const value = row[name];
     return value === undefined ? '' : escapeHtml(value);
   });
@@ -233,6 +246,10 @@ export type PseoValidation =
  *
  * `name` — непустое ≤ 200; `template` — непустое ≤ 200k; `rows` — массив
  * объектов строк, ≤ 500, значения — строки. Числа/объекты в строках — ошибка.
+ *
+ * Шаблон, который после санитайзера не содержит ничего, кроме пустоты
+ * (например, один `<script>`), — та же ошибка `template`: страница из него не
+ * получилась бы, а молча сохранить мусор значило бы отдать пустую витрину.
  */
 export function validateTemplateBody(body: {
   name?: unknown;
@@ -247,6 +264,9 @@ export function validateTemplateBody(body: {
     body.template.trim() === '' ||
     body.template.length > SEO_LIMITS.templateMax
   ) {
+    return { ok: false, code: 'template' };
+  }
+  if (sanitizeHtml(body.template).trim() === '') {
     return { ok: false, code: 'template' };
   }
   if (
@@ -348,7 +368,12 @@ export async function getTemplate(
   return row === undefined ? null : toView(row);
 }
 
-/** Создать шаблон. `projectId` обязан быть чужеродным ключом аккаунта — роут проверяет. */
+/**
+ * Создать шаблон. `projectId` обязан быть чужеродным ключом аккаунта — роут
+ * проверяет. В базу уходит уже санитайженный шаблон: рендер и так чистит, но
+ * хранить в БД «сырую» разметку нельзя — её читают и другие места (генерация,
+ * экран предпросмотра), и любой новый читатель не должен вспоминать про чистку.
+ */
 export async function addTemplate(
   sql: SqlExecutor,
   input: {
@@ -359,9 +384,10 @@ export async function addTemplate(
     readonly rows: PseoRow[];
   },
 ): Promise<string> {
+  const template = sanitizeHtml(input.template);
   const rows = await sql<{ id: string }>`
     INSERT INTO pseo_templates (account_id, project_id, name, template, rows)
-    VALUES (${input.accountId}, ${input.projectId}, ${input.name}, ${input.template}, ${JSON.stringify(input.rows)}::jsonb)
+    VALUES (${input.accountId}, ${input.projectId}, ${input.name}, ${template}, ${JSON.stringify(input.rows)}::jsonb)
     RETURNING id
   `;
   const created = rows[0];

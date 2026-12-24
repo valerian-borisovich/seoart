@@ -4,12 +4,16 @@
  * Вёрстка одна на оба раздела — иначе две копии разъезжаются при первой же
  * правке; различаются только ссылка «назад» и тексты вокруг.
  *
- * Про `dangerouslySetInnerHTML`: HTML берём из `article_versions.html`, а его
- * делает пайплайн `markdownToHtml` (packages/agents/src/pipeline/markdownToHtml.ts) —
- * там весь исходный текст проходит через `escapeHtml`, теги добавляет только
- * сам рендерер (заголовки, списки, таблицы, ссылки). То есть в поле не бывает
- * чужого разметочного ввода: статья либо результат генерации, либо пустота.
- * Markdown — запасной вывод на случай версии без HTML.
+ * Про `dangerouslySetInnerHTML`: HTML берём из `article_versions.html`. Теоретически
+ * его делает пайплайн `markdownToHtml`
+ * (packages/agents/src/pipeline/markdownToHtml.ts), который весь исходный текст
+ * экранирует и добавляет только свои теги. Но в то же поле пишет и pSEO:
+ * шаблон задаёт пользователь, и строки, сохранённые до появления санитайзера,
+ * могут нести что угодно. Поэтому HTML чистится ещё раз на рендере —
+ * `sanitizeHtml` (allowlist тегов и атрибутов, без `on*`, `style` и
+ * `javascript:`-ссылок). Разметка `markdownToHtml` проходит через него без
+ * потерь. Markdown — запасной вывод на случай версии без HTML; он выводится
+ * как текст, поэтому экранирования React достаточно.
  */
 
 import Link from 'next/link';
@@ -20,6 +24,7 @@ import {
   type DateFormatCopy,
   type PublicArticle,
 } from '@/lib/public-articles';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 
 import './article-body.css';
 
@@ -38,6 +43,9 @@ export function ArticleView({
 }) {
   const date = formatPublicDate(article.publishedAt, copy);
   const readingTime = formatReadingTime(article.readingTime, copy);
+  // HTML чистится здесь (см. комментарий к модулю): полем мог написать pSEO.
+  // Если после санитайзера ничего не осталось, честнее показать markdown.
+  const html = sanitizeHtml(article.html ?? '');
 
   return (
     <div className="space-y-8">
@@ -61,8 +69,8 @@ export function ArticleView({
         </div>
       </header>
 
-      {article.html !== null && article.html !== '' ? (
-        <article className="article-body" dangerouslySetInnerHTML={{ __html: article.html }} />
+      {html !== '' ? (
+        <article className="article-body" dangerouslySetInnerHTML={{ __html: html }} />
       ) : article.markdown !== null && article.markdown !== '' ? (
         <pre className="overflow-x-auto whitespace-pre-wrap rounded-card border border-subtle bg-surface-sunken p-6 font-mono text-item-body leading-relaxed text-primary">
           {article.markdown}
