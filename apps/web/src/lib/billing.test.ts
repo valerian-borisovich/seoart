@@ -12,10 +12,10 @@
  *  - отмена не возвращает кредиты и не трогает баланс.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AppError } from '@seoart/shared';
-import type { BillingProvider, BillingWebhookEvent } from '@seoart/shared';
+import * as shared from '@seoart/shared';
+import { AppError, type BillingProvider, type BillingWebhookEvent } from '@seoart/shared';
 
 import {
   applyBillingEvent,
@@ -227,32 +227,59 @@ describe('usdLabel / isFreePlanPrice / formatDateTime', () => {
   });
 });
 
+/**
+ * billingBaseUrl берёт origin из настроенного окружения (`publicOrigin` →
+ * `getEnv`), а заголовкам запроса не верит. getEnv кэширует первый результат,
+ * поэтому шпигуем его, чтобы каждый it видел свой PUBLIC_URL/APP_URL.
+ */
+let envSpy: ReturnType<typeof vi.spyOn> | undefined;
+
+function setEnv(env: { APP_URL?: string; PUBLIC_URL?: string }) {
+  envSpy?.mockRestore();
+  envSpy = vi
+    .spyOn(shared, 'getEnv')
+    .mockReturnValue(env as unknown as ReturnType<typeof shared.getEnv>);
+}
+
+afterEach(() => {
+  envSpy?.mockRestore();
+  envSpy = undefined;
+});
+
 describe('billingBaseUrl', () => {
-  it('хост запроса важнее APP_URL — возврат из оплаты ведёт на тот же хост', () => {
+  it('поддельные заголовки игнорируются — возврат из оплаты ведёт на настроенный origin', () => {
+    setEnv({
+      APP_URL: 'http://localhost:3000',
+      PUBLIC_URL: 'https://e9c2-aaaa.ngrok-free.app',
+    });
+
     expect(
       billingBaseUrl({
         headers: {
           get: (name: string) =>
-            name === 'x-forwarded-host' ? 'tunnel.example' : name === 'x-forwarded-proto' ? 'https' : null,
+            name === 'x-forwarded-host'
+              ? 'tunnel.example'
+              : name === 'x-forwarded-proto'
+                ? 'https'
+                : name === 'host'
+                  ? 'attacker.example'
+                  : null,
         },
       }),
-    ).toBe('https://tunnel.example');
+    ).toBe('https://e9c2-aaaa.ngrok-free.app');
   });
 
-  it('без заголовков — APP_URL, иначе локальный адрес', () => {
-    const previous = process.env.APP_URL;
-    process.env.APP_URL = 'https://app.seobot.local';
+  it('без PUBLIC_URL берётся APP_URL', () => {
+    setEnv({ APP_URL: 'https://app.seobot.local' });
+
     expect(billingBaseUrl({ headers: { get: () => null } })).toBe('https://app.seobot.local');
-
-    process.env.APP_URL = '';
-    expect(billingBaseUrl({ headers: { get: () => null } })).toBe('http://localhost:3000');
-
-    if (previous === undefined) {
-      delete process.env.APP_URL;
-    } else {
-      process.env.APP_URL = previous;
-    }
   });
+
+  // Ветку «publicOrigin вернул undefined» (process.env.APP_URL →
+  // http://localhost:3000) здесь не покрываем: она недостижима. getEnv по
+  // типам обязан отдать APP_URL строкой, а publicOrigin при undefined
+  // PUBLIC_URL вызывает trimSlash(env.APP_URL) без защиты — поэтому
+  // undefined из publicOrigin произойти не может.
 });
 
 // ── Планы и состояние аккаунта ───────────────────────────────────────────────
@@ -794,6 +821,30 @@ describe('applyBillingEvent', () => {
     expect(result).toEqual({ kind: 'unresolved' });
     expect(has(calls, 'UPDATE accounts')).toBe(false);
     expect(insertOf(calls, 'billing_transactions')?.values).toContain('pending');
+  });
+
+  it('сериализуемся по external_id: advisory lock до FOR UPDATE и с eventId', async () => {
+    const { calls, sql } = createFakeSql(
+      fakeDb({ account: true, plan: planRows[1], credits: 4 }),
+    );
+
+    const result = await applyBillingEvent(sql, webhookEvent());
+
+    expect(result).toEqual({ kind: 'granted', delta: 30, balance: 34 });
+    // Lock запрашиваем первым запросом внутри транзакции, ещё до
+    // SELECT ... FROM billing_transactions FOR UPDATE: именно он закрывает
+    // гонку «строки ещё нет», когда блокировать нечего.
+    const lockIndex = calls.findIndex((call) =>
+      call.text.includes('pg_advisory_xact_lock'),
+    );
+    const forUpdateIndex = calls.findIndex(
+      (call) =>
+        call.text.includes('FROM billing_transactions') && call.text.includes('FOR UPDATE'),
+    );
+    expect(lockIndex).toBe(0);
+    expect(forUpdateIndex).toBeGreaterThan(lockIndex);
+    // Сериализация идёт по external_id события, а не по чему-то другому.
+    expect(calls[lockIndex]?.values).toEqual(['evt_1', 0]);
   });
 });
 

@@ -779,6 +779,18 @@ export async function applyBillingEvent(
   }
 
   return sql.begin(async (tx) => {
+    // Сначала сериализуемся по external_id: транзакционный advisory lock держится
+    // до коммита/отката и отпускается сам. lockTransactionByExternalId блокирует
+    // строку книги `FOR UPDATE`, но когда строки ещё нет (первая доставка),
+    // блокировать нечего — две параллельные транзакции обе увидели бы «строки
+    // нет», обе начислили кредиты, а INSERT ... ON CONFLICT DO NOTHING только
+    // спрятал вторую строку, оставив двойное начисление. Advisory lock закрывает
+    // этот интервал: вторая транзакция подождёт первую и уже увидит готовую
+    // строку. hashtextextended — bigint: для int4 hashtext коллизии между
+    // разными event.id вероятнее (32 бит), и чужие события могли бы мешать друг
+    // другу, а не сериализоваться по своему external_id.
+    await tx`SELECT pg_advisory_xact_lock(hashtextextended(${event.eventId}, ${0}))`;
+
     const prior = await lockTransactionByExternalId(tx, event.eventId);
     if (prior !== null && prior.status !== 'pending') {
       return { kind: 'duplicate' } as const;

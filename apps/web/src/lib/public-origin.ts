@@ -1,77 +1,39 @@
 /**
- * Публичный origin для ссылок в письмах.
+ * Публичный origin для ссылок в письмах и редиректов оплаты.
  *
- * Если пользователь заходит через прокси/туннель (ngrok), «хост запроса» —
- * это публичный адрес: ссылка из письма должна открываться без ручной замены
- * хоста. Протокол берём из x-forwarded-proto, дефолт http — ровно как у
- * ngrok за дефолтным туннелем.
+ * Раньше адрес брали из заголовков запроса (`x-forwarded-host` / `host`), чтобы
+ * под туннелем (ngrok) ссылка из письма открывалась на публичном хосте. Цена у
+ * этого была прямо противоположная: заголовок подделывает кто угодно, и в письмо
+ * подтверждения email или смены пароля попадал чужой адрес — человек уходил на
+ * чужую страницу вместе со своим токеном.
  *
- * Хост валидируем строго: только hostname (латиница, цифры, точки, дефисы)
- * и опциональный порт. Запрещаем пути, запятые (несколько хостов в одном
- * заголовке), пробелы, юзернеймы в authority — иначе можно подставить
- * чужой адрес в письмо.
+ * Поэтому заголовкам больше не верим: адрес только тот, который настроили, —
+ * `PUBLIC_URL`, иначе `APP_URL`. Оба значения уже проверены zod-схемой
+ * окружения, своего разбора хоста здесь больше нет.
  */
 
-/** Валидный hostname: латиница/цифры/точки/дефисы, без путей и запятых. */
-const HOSTNAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/i;
+import { getEnv } from '@seoart/shared';
 
-/** Портируем: цифры 1–9, не начинается с нуля. */
-const PORT_RE = /^[1-9]\d{0,3}$/;
-
-/**
- * Возвращает origin запроса, пригодный для ссылок в письмах, или undefined —
- * пусть links.ts упадёт на PUBLIC_URL/APP_URL. Чистая функция: request не
- * мутируем, header'ы читаем по одному.
- */
-export function publicOrigin(request: {
-  headers: { get(name: string): string | null };
-}): string | undefined {
-  const rawHost = firstHeader(request.headers.get('x-forwarded-host')) ??
-    firstHeader(request.headers.get('host'));
-  if (rawHost === undefined) {
-    return undefined;
-  }
-
-  const authority = rawHost.trim();
-  // Юзернейм в authority («user@host») и пути — отклоняем.
-  if (authority.includes('@') || authority.includes('/')) {
-    return undefined;
-  }
-
-  // Порт отделён двоеточием, если есть.
-  const hostPortSplit = authority.match(/^(.*):(\d+)$/);
-  const hostname = hostPortSplit !== null ? (hostPortSplit[1] ?? '') : authority;
-  const port = hostPortSplit !== null ? (hostPortSplit[2] ?? undefined) : undefined;
-
-  if (hostname === '' || HOSTNAME_RE.test(hostname) === false) {
-    return undefined;
-  }
-  if (port !== undefined && PORT_RE.test(port) === false) {
-    return undefined;
-  }
-
-  const proto = (firstHeader(request.headers.get('x-forwarded-proto')) ?? 'http')
-    .trim()
-    .toLowerCase();
-  if (proto !== 'http' && proto !== 'https') {
-    return undefined;
-  }
-
-  return `${proto}://${hostname.toLowerCase()}${port !== undefined ? `:${port}` : ''}`;
+/** Убирает завершающий слэш, чтобы не получалось «//verify». */
+function trimSlash(url: string): string {
+  return url.trim().replace(/\/$/, '');
 }
 
 /**
- * Заголовок может содержать несколько значений через запятую
- * (x-forwarded-host: a.com, b.com). Берём первое — он ближе к клиенту.
+ * Настроенный origin: `PUBLIC_URL` → `APP_URL`. Заголовки запроса не читаются
+ * вовсе.
+ *
+ * `request` остался необязательным и не используется только затем, чтобы
+ * вызывающий код (`billingBaseUrl` в `./billing.ts`) не требовал правки в этом
+ * изменении. Возвращаемый тип оставлен `string | undefined` по той же причине:
+ * `billingBaseUrl` проверяет `!== undefined` и обязан компилироваться как есть.
  */
-function firstHeader(value: string | null): string | undefined {
-  if (value === null || value === '') {
-    return undefined;
+export function publicOrigin(
+  _request?: { headers: { get(name: string): string | null } },
+): string | undefined {
+  const env = getEnv();
+  if (env.PUBLIC_URL !== undefined) {
+    return trimSlash(env.PUBLIC_URL);
   }
-  const first = value.split(',')[0];
-  if (first === undefined) {
-    return undefined;
-  }
-  const trimmed = first.trim();
-  return trimmed === '' ? undefined : trimmed;
+  return trimSlash(env.APP_URL);
 }

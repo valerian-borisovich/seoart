@@ -1,10 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as shared from '@seoart/shared';
 
 import { publicOrigin } from './public-origin';
 
+let envSpy: ReturnType<typeof vi.spyOn> | undefined;
+
 /**
- * Фейк заголовков: publicOrigin принимает только `headers.get`.
- * Это не NextRequest — но интерфейс один и тот же.
+ * `getEnv` кэширует результат первого вызова, а тестам нужны разные значения
+ * `PUBLIC_URL`/`APP_URL` — шпигуем `getEnv`, чтобы `public-origin.ts` видел
+ * нужный env. Сбрасываем после каждого теста.
+ */
+function setEnv(APP_URL: string, PUBLIC_URL?: string) {
+  envSpy?.mockRestore();
+  envSpy = vi
+    .spyOn(shared, 'getEnv')
+    .mockReturnValue({ APP_URL, PUBLIC_URL } as unknown as ReturnType<typeof shared.getEnv>);
+}
+
+/**
+ * Фейк запроса: раньше сюда клали поддельные `host`/`x-forwarded-*`. Теперь
+ * параметр нужен только чтобы проверить — его содержимое не влияет на ответ.
  */
 function makeRequest(headers: Record<string, string>): {
   headers: { get(name: string): string | null };
@@ -13,101 +28,56 @@ function makeRequest(headers: Record<string, string>): {
 }
 
 describe('publicOrigin', () => {
-  it('берёт x-forwarded-host и x-forwarded-proto, если заданы', () => {
-    const origin = publicOrigin(
-      makeRequest({
-        'x-forwarded-host': 'e9c2-aaaa.ngrok-free.app',
-        'x-forwarded-proto': 'https',
-      }),
-    );
-
-    expect(origin).toBe('https://e9c2-aaaa.ngrok-free.app');
+  afterEach(() => {
+    envSpy?.mockRestore();
+    envSpy = undefined;
   });
 
-  it('без x-forwarded-host берёт host', () => {
-    const origin = publicOrigin(
-      makeRequest({
-        host: 'app.local:8080',
-        'x-forwarded-proto': 'https',
-      }),
-    );
+  it('берёт PUBLIC_URL, если он задан', () => {
+    setEnv('http://localhost:3000', 'https://e9c2-aaaa.ngrok-free.app');
 
-    expect(origin).toBe('https://app.local:8080');
+    expect(publicOrigin()).toBe('https://e9c2-aaaa.ngrok-free.app');
   });
 
-  it('дефолтный протокол — http (ngrok default tunnel)', () => {
-    const origin = publicOrigin(makeRequest({ host: 'app.local:3000' }));
+  it('без PUBLIC_URL берёт APP_URL', () => {
+    setEnv('http://144.31.227.96');
 
-    expect(origin).toBe('http://app.local:3000');
+    expect(publicOrigin()).toBe('http://144.31.227.96');
   });
 
-  it('x-forwarded-host приоритетнее host', () => {
-    const origin = publicOrigin(
-      makeRequest({
-        host: 'localhost:3000',
-        'x-forwarded-host': 'e9c2-aaaa.ngrok-free.app',
-      }),
-    );
+  it('завершающий слэш срезает, чтобы не выходило «//verify»', () => {
+    setEnv('http://144.31.227.96/', 'https://app.example.com/');
 
-    expect(origin).toBe('http://e9c2-aaaa.ngrok-free.app');
+    expect(publicOrigin()).toBe('https://app.example.com');
   });
 
-  it('берёт первый хост из списка через запятую', () => {
-    const origin = publicOrigin(
-      makeRequest({ 'x-forwarded-host': 'a.com, b.com' }),
-    );
+  it('подменённый Host игнорируется: ссылка ведёт на настроенный адрес', () => {
+    setEnv('http://144.31.227.96');
 
-    expect(origin).toBe('http://a.com');
+    const request = makeRequest({ host: 'attacker.example' });
+
+    expect(publicOrigin(request)).toBe('http://144.31.227.96');
   });
 
-  it('заглавные буквы hostname приводит к нижнему регистру', () => {
-    const origin = publicOrigin(makeRequest({ 'x-forwarded-host': 'App.Example.COM' }));
+  it('подменённые x-forwarded-host и x-forwarded-proto игнорируются', () => {
+    setEnv('http://144.31.227.96', 'https://app.example.com');
 
-    expect(origin).toBe('http://app.example.com');
+    const request = makeRequest({
+      host: 'localhost:3000',
+      'x-forwarded-host': 'attacker.example, app.example.com',
+      'x-forwarded-proto': 'https',
+    });
+
+    expect(publicOrigin(request)).toBe('https://app.example.com');
   });
 
-  it('протокол в x-forwarded-proto нормализует к нижнему регистру', () => {
-    const origin = publicOrigin(
-      makeRequest({ host: 'app.com', 'x-forwarded-proto': 'HTTPS' }),
-    );
+  it('кривые значения в заголовках не влияют и не роняют функцию', () => {
+    setEnv('http://144.31.227.96');
 
-    expect(origin).toBe('https://app.com');
-  });
-
-  it('отклоняет хост с путём', () => {
-    expect(
-      publicOrigin(makeRequest({ host: 'app.com/verify?token=abc' })),
-    ).toBeUndefined();
-  });
-
-  it('отклоняет юзернейм в authority', () => {
-    expect(publicOrigin(makeRequest({ host: 'user@app.com' }))).toBeUndefined();
-  });
-
-  it('отклоняет хост со спецсимволами', () => {
-    expect(publicOrigin(makeRequest({ host: 'app com.com' }))).toBeUndefined();
-    expect(publicOrigin(makeRequest({ host: '_app.com' }))).toBeUndefined();
-  });
-
-  it('отклоняет порт 0', () => {
-    expect(publicOrigin(makeRequest({ host: 'app.com:0' }))).toBeUndefined();
-  });
-
-  it('отклоняет порт 100000 (слишком большой)', () => {
-    expect(publicOrigin(makeRequest({ host: 'app.com:100000' }))).toBeUndefined();
-  });
-
-  it('отклоняет порт с пробелом', () => {
-    expect(publicOrigin(makeRequest({ host: 'app.com: 3000' }))).toBeUndefined();
-  });
-
-  it('отклоняет несуществующий протокол', () => {
-    expect(
-      publicOrigin(makeRequest({ host: 'app.com', 'x-forwarded-proto': 'ftp' })),
-    ).toBeUndefined();
-  });
-
-  it('без хостов — undefined, пусть links.ts выберет PUBLIC_URL/APP_URL', () => {
-    expect(publicOrigin(makeRequest({}))).toBeUndefined();
+    for (const host of ['', 'user@app.com', 'app.com/verify?token=abc', 'app com.com', 'app.com:0']) {
+      expect(publicOrigin(makeRequest({ host, 'x-forwarded-proto': 'ftp' }))).toBe(
+        'http://144.31.227.96',
+      );
+    }
   });
 });
