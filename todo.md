@@ -153,41 +153,46 @@
 
 ## 2. Инфраструктура: чтобы генерация реально работала
 
-**Отложено целиком:** решено, что VPS пока не нужен. Всё ниже — план на момент, когда
-появится хост; до тех пор живём на Vercel-стенде и localhost, а дизайн и OAuth от
-инфраструктуры не зависят.
+**Стенд поднят 20.12.2026:** VPS `144.31.227.96` (Ubuntu 24.04, 2 vCPU, 3.8 ГиБ + 2.5 ГиБ
+swap), Docker Compose v5, каталог `/srv/seoart`. Домена пока нет, поэтому HTTP на IP
+через Caddy (`:80` → `web:3000`); CI собирает прод-образ в `ghcr.io`, на VPS — `git pull`
+и `./deploy.sh`. Ниже отмечено, что из этого закрыто, а что ждёт домена и SMTP.
 
 ### 2.1 Redis
 
 Решение: Redis живёт контейнером на том же VPS, внутри docker-сети, наружу не
 публикуется. Upstash и внешние managed-сервисы не нужны.
 
-- [ ] Сервис `redis` в `docker-compose.prod.yml` с volume для AOF (журнал операций,
-      чтобы задачи не терялись при перезапуске).
-- [ ] `REDIS_URL` на Vercel сейчас плейсхолдер `redis://localhost:6379`: валидацию
-      проходит, но ведёт в никуда. Убрать плейсхолдер.
-- [ ] `packages/shared/src/env.ts` — `REDIS_URL` обязателен для всех процессов, хотя web
-      очередь не использует (`api/projects/[id]/generate/route.ts` только двигает
-      `next_run_at`). Разделить схему на базовую и worker-скую (или сделать переменную
-      необязательной и требовать в воркере), чтобы web не нуждался в фиктивном значении.
+- [x] Сервис `redis` в `docker-compose.prod.yml` с volume для AOF (журнал операций,
+      чтобы задачи не терялись при перезапуске): `--appendonly yes`, том `redis:/data`,
+      наружу порт не публикуется.
+- [x] `REDIS_URL`: в `.env.example` и `.env.prod` — `redis://redis:6379` (имя сервиса
+      в docker-сети compose), плейсхолдер `localhost` нигде не нужен.
+- [x] `packages/shared/src/env.ts` — `REDIS_URL` необязателен в общей схеме (web
+      стартует без него); воркер требует его сам и падает с внятной ошибкой
+      («REDIS_URL не задан…») в `apps/worker/src/connection.ts`.
 
 ### 2.2 Воркер и планировщик на VPS
 
 - [x] Скрипт `start` в `apps/worker/package.json` добавлен: `tsx src/index.ts` без watch.
       Проверен запуском в контейнере — воркер пишет «готов, слушаю очередь
-      seoart:ping / seoart:article.generate». `docker/prod.Dockerfile`, сервисы
-      `worker`/`scheduler`, healthcheck и `SCHEDULER_TICK_MS` остаются за VPS.
-- [ ] Healthcheck + автоперезапуск; логи в панель хостинга.
-- [ ] `SCHEDULER_TICK_MS` для прода (например, 5 минут).
-- [ ] Секреты воркера: `DATABASE_URL` (Postgres на том же VPS), `REDIS_URL`,
-      `OPENROUTER_API_KEY`, `SMTP_*`, `APP_URL`/`PUBLIC_URL`, `SESSION_SECRET`.
+      seoart:ping / seoart:article.generate».
+- [x] `docker/prod.Dockerfile` — один образ для web/worker/scheduler (CI в `ghcr.io`);
+      сервисы `worker`/`scheduler` в `docker-compose.prod.yml`; `restart: unless-stopped`;
+      healthcheck'и у web/postgres/redis; логи — `docker compose logs`.
+- [ ] `SCHEDULER_TICK_MS` для прода (например, 5 минут) — в `.env.prod` не задан,
+      работает дефолт 15 минут (900000 мс, видно в логе планировщика).
+- [x] Секреты воркера в `.env.prod`: `DATABASE_URL`, `REDIS_URL`, `OPENROUTER_API_KEY`,
+      `SMTP_*` (SMTP пока пустой), `APP_URL`/`PUBLIC_URL`, `SESSION_SECRET`,
+      `CREDENTIAL_ENCRYPTION_KEY`.
 
 ### 2.3 Ключ LLM
 
-- [ ] `OPENROUTER_API_KEY` в окружение воркера (только бесплатные модели:
-      `baidu/ernie-5.5-flash-preview:free`, `particle-ai/particle-1:free`).
+- [x] `OPENROUTER_API_KEY` и модели в `.env.prod`: сильная и быстрая — бесплатные
+      `baidu/ernie-5.5-flash-preview:free` и `particle-ai/particle-1:free`, запасные на
+      429 — `recursive/flint-v1.0:free`, `nvidia/nemotron-3.5-super-vl:free`.
 - [ ] Живой прогон: проект → «Сгенерировать сейчас» → тик планировщика → задача в Redis
-      → статья в статусе `ready`.
+      → статья в статусе `ready`. Ещё не запускали.
 
 ### 2.4 Медиа и обложки
 
@@ -201,8 +206,8 @@
       max-age=31536000, immutable` и `x-content-type-options: nosniff`.
       Отсутствующий файл, `.exe` (даже если на диске есть), `../`, `%2e%2e`
       и обратные слэши — 404. `docs/integration.md` обновлён.
-      Осталось на VPS: раздавать тот же каталог через обратный прокси — route
-      при этом остаётся запасным.
+      На проде `/media/*` пока идёт тем же route'ом через `web` (Caddy проксирует
+      всё в `web:3000`); прямой раздачи каталога из Caddy нет — не делали.
 
 ### 2.5 SMTP
 
@@ -210,6 +215,9 @@
 нового VPS часто уже в чёрных списках (RBL — списках плохих отправителей), и письма
 пойдут в спам. Поэтому кроме Postfix нужны PTR-запись (обратное имя IP в DNS),
 SPF, DKIM (OpenDKIM) и DMARC, а после запуска — проверка на mail-tester.
+
+**Статус 24.12.2026:** `SMTP_HOST` в `.env.prod` прописан, но `SMTP_USER` и
+`SMTP_PASSWORD` пустые — письма с прода не уходят; Postfix и DNS-записи не делали.
 
 - [ ] Поставить Postfix + OpenDKIM на VPS, `MAIL_FROM` на своём домене.
 - [ ] PTR, SPF, DKIM, DMARC в DNS; прогнать письмо через mail-tester и посмотреть балл.
@@ -224,19 +232,21 @@ SPF, DKIM (OpenDKIM) и DMARC, а после запуска — проверка
 (веб-сервер, который сам выпускает и обновляет сертификаты Let's Encrypt).
 Деплой — скрипт на VPS, миграции отдельным шагом, не в build.
 
-- [ ] `docker-compose.prod.yml`: web, worker, scheduler, redis, postgres, caddy;
+- [x] `docker-compose.prod.yml`: web, worker, scheduler, redis, postgres, caddy;
       ровно по одной реплике воркера и планировщика.
-- [ ] `deploy.sh`: `git pull` → сборка образов → `pnpm --filter @seobot/db migrate`
-      отдельным шагом → `up -d` → healthcheck. При падении healthcheck — откат на
-      предыдущий образ.
-- [ ] `Caddyfile`: домен, TLS, проксирование в web, раздача `/media/*` из каталога
-      `STORAGE_DIR` напрямую с диска.
-- [ ] Volume для Postgres и для файлов, бэкап базы по cron на внешний диск.
-- [ ] Миграции никогда не запускаются на preview-деплоях стенда: они бьют в ту базу,
-      что указана в окружении.
+- [x] `deploy.sh`: `git pull` → `compose pull` → миграции отдельным контейнером
+      (`pnpm --filter @seoart/db migrate`) → `up -d` → web ждёт healthcheck.
+      Автоотката при падении healthcheck нет — откат вручную сменой образа.
+- [x] `Caddyfile`: пока без домена — `:80` → `reverse_proxy web:3000` (TLS на IP
+      не выдаётся); с доменом меняется одна строка. `/media/*` идёт через web.
+- [x] Тома для Postgres, Redis и `STORAGE_DIR`; `scripts/backup.sh` (дамп базы +
+      архив тома, ротация по 14 файлов), cron на VPS `40 3 * * *`, бэкапы в `/srv/backups`.
+      Копия на внешний диск не настроена.
+- [x] Миграции запускаются только из `deploy.sh` на VPS; на Vercel-стенде миграции
+      больше не живой путь.
 - [x] `.vercel/` добавлен в `.gitignore`.
 
-Vercel остаётся тестовым стендом для показа витрины; прод-контуром он не считается.
+Vercel остаётся тестовым стендом для показа витрины; прод-контур — VPS.
 
 ### 2.7 Гигиена стенда
 
@@ -478,7 +488,9 @@ Developer за 99 $ в год и HTTPS-домен для redirect URI, на `loc
       Итого **1772 теста**, зелёные.
 - [ ] 4.8 Apple — отдельной задачей после покупки домена и аккаунта разработчика:
       client secret у Apple — подписанный JWT (JSON Web Token), который живёт не
-      дольше шести месяцев и требует перевыпуска.
+      дольше шести месяцев и требует перевыпуска. На 24.12.2026 сделаны только
+      иконки сайта под iOS (`/apple-icon.png`, 180×180); провайдер `apple` в коде
+      отвечает тем же `not_configured`, живого входа нет.
 
 ---
 
@@ -513,5 +525,30 @@ Developer за 99 $ в год и HTTPS-домен для redirect URI, на `loc
       (108 файлов, 1829 тестов), два независимых ревью: `CHANGES_REQUESTED` → `ACCEPT`.
 - [ ] После OAuth (раздел 4): вход через Google на dev-стенде, привязка к уже
       существующему аккаунту, `referral_code` у нового аккаунта на месте.
-- [ ] После деплоя повторить те же проверки на `https://seoart-khaki.vercel.app`
-      и один живой прогон генерации статьи.
+- [x] Волна 23–24.12.2026 (лендинг без секции языков, иконка, поля форм): полный прогон
+      `pnpm -r typecheck && pnpm -r lint && pnpm -r test` в контейнере `web` — **exit 0**,
+      1842 теста (web 1000, agents 382, worker 212, auth 66, shared 180, db 2).
+- [x] `browse` на `http://localhost:3000`: лендинг — секции 01–07 без «Languages»,
+      тени по §5.3 (одна `shadow-lift`, `shadow-overlay` только во всплывающих слоях);
+      `/faq` — вопроса про язык интерфейса нет, «Which languages does the agent
+      write in?» на месте; `/app/settings` и `/app/credentials` — поля 40 px, hover
+      `border-secondary`, focus `border-accent` + кольцо 2 px со сдвигом 2 px; создание
+      ключа и секрета в диалоге, отзыв секрета; обход 30+ маршрутов (`/`, `/pricing`,
+      `/blog`, `/news`, `/faq`, `/tools`, `/login`, `/register`, `/terms`, `/privacy`,
+      `/referral`, `/app/**`, `/admin`, `/admin/plans`, страницы проекта и статьи) —
+      все 200, горизонтального переполнения нет.
+- [x] Иконка сайта: `/icon.svg` (совпал байт-в-байт, 239 Б), `/favicon.ico` (3 кадра
+      16/32/48), `/apple-icon.png` (180×180) — 200 с нужными MIME; в `<head>` три
+      ссылки `icon`/`apple-touch-icon`. Рендеры 32 px и SVG проверены глазами.
+- [x] Прод 24.12.2026: CI `docker` для `0438e04` — success; на VPS `git pull --ff-only`
+      + `./deploy.sh` (миграции, recreate web/worker/scheduler); снаружи
+      `http://144.31.227.96/` — 200, HTML без `home-languages` и «Languages», секции
+      01–07, иконки отдаются (SVG совпал с репозиторием), контейнеры healthy,
+      планировщик тикает (интервал 900000 мс).
+- [!] Ревью контроллера (`orchestrator_pipeline`) не состоялось: `INCOMPLETE` —
+      «Binary changes cannot be reviewed from a text patch» (ревьюер не принимает
+      бинарные `favicon.ico` и `apple-icon.png`); проверка при этом `exit 0`.
+      Решением пользователя 24.12.2026 волна принята по зелёной проверке и ручной
+      приёмке в браузере (вариант 1).
+- [ ] После деплоя повторить те же проверки на проде (`http://144.31.227.96`, позже
+      домен) и один живой прогон генерации статьи — генерацию ещё не запускали.
