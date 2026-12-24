@@ -552,3 +552,129 @@ Developer за 99 $ в год и HTTPS-домен для redirect URI, на `loc
       приёмке в браузере (вариант 1).
 - [ ] После деплоя повторить те же проверки на проде (`http://144.31.227.96`, позже
       домен) и один живой прогон генерации статьи — генерацию ещё не запускали.
+
+---
+
+## 6. Безопасность: находки аудита (24.12.2026)
+
+Read-only аудит кода (без правок и живых атак): сессии/пароли/токены, OAuth, публичный
+API по ключам, credential vault, админка, вебхуки, `/media`, SSRF при обходе сайтов,
+вебхуках и WordPress, инъекции (SQL/XSS), Stripe webhook, заголовки и CSRF, утечки
+секретов, прод-конфиг, зависимости. Итог: 8 high, 10 medium, 4 low; исправлений пока
+никаких нет. Ключевые high-пункты (П1–П4, П6, П8, П10, П12) сверены по коду вручную;
+остальное — по отчёту аудита. `pnpm audit --prod` не запускался (сеть/контейнер) —
+повторить отдельно. Реальные `.env*` и VPS не трогались.
+
+### 6.1 Чинить первым (высокий риск, до появления пользователей)
+
+- [ ] **П1. Secure-cookie и HTTP на проде.** `apps/web/src/lib/session.ts:52-70`,
+      `docker/Caddyfile:8-10`. Cookie ставится с `secure: NODE_ENV === 'production'`,
+      а прод — `http://144.31.227.96` без TLS: браузер такую cookie не сохранит, вход
+      на проде не держится; пароль и сессия идут открытым текстом. Включить `secure`
+      только при `https://` в `APP_URL` (или отдельный `COOKIE_SECURE`), до домена —
+      явно `false`; затем домен + HTTPS (TLS) через Caddy.
+- [ ] **П2. Отравление ссылок сброса пароля через Host.** `apps/web/src/lib/public-origin.ts:26-60`,
+      `packages/auth/src/links.ts:24-42`, `apps/web/src/app/api/auth/reset-request/route.ts`.
+      Ссылка строится от `x-forwarded-host`/`host` раньше `PUBLIC_URL`/`APP_URL`: запрос
+      с `Host: evil.example` отправит жертве письмо со ссылкой на чужой домен и токеном
+      в URL → захват аккаунта. Для писем и платёжных ссылок использовать только
+      `PUBLIC_URL`/`APP_URL` (запроса не доверять; в dev — явный allowlist).
+- [ ] **П3. Неаутентифицированный SSRF `/api/tools/broken-links`.** `apps/web/src/app/api/tools/broken-links/route.ts:30-87`,
+      `apps/web/src/lib/public-url.ts:167-198`. `POST` без `getCurrentActor`, `fetch` с
+      `redirect: 'follow'`, проверка только по литералу URL (DNS не резолвится) →
+      сканирование внутренней сети без входа. Добавить авторизацию/rate limit, ручные
+      редиректы, проверку всех DNS-адресов (как `assertPublicTarget`), не отдавать
+      текст сетевой ошибки.
+- [ ] **П4. Stored XSS: сырой pSEO-шаблон в публичном HTML.** `apps/web/src/lib/pseo.ts:177-181,425-440`,
+      `apps/web/src/app/blog/article-view.tsx:64-65`. Экранируются только значения,
+      сам `template` идёт как HTML в `article_versions.html`, затем в
+      `dangerouslySetInnerHTML`: `<script>`/`onerror` в шаблоне выполнится у
+      посетителей `/blog`, `/news` и админа. Санитайзер HTML по allowlist на сервере
+      (при сохранении/рендере), плюс CSP.
+- [ ] **П5. Публичная витрина показывает статьи всех аккаунтов.** `apps/web/src/lib/public-articles.ts:348-369,415-436`.
+      `/blog`, `/news` и `/blog/<slug>` выбирают всё с `status IN ('ready','published')`
+      без `account_id`: статья клиента в статусе `ready` (это «готово для API», не
+      «опубликовано у нас») уже публична. Решить продуктово: витрина — только
+      свои/dogfood-статьи или явный флаг `visibility = 'public'`; до решения фильтровать
+      по аккаунту витрины.
+
+### 6.2 Средний и высокий приоритет
+
+- [ ] **П6. SSRF в вебхуках и WordPress: неполный guard.** `apps/web/src/lib/webhook-delivery.ts:73-140,184-198`,
+      `apps/web/src/lib/cms-wordpress.ts:14,72-124`. `isPrivateHost` не блокирует
+      `192.168.0.0/16`, `100.64.0.0/10`, IPv4-mapped IPv6 (`::ffff:127.0.0.1`), нет
+      DNS-резолва; `fetch` идёт по редиректам; WordPress-токен может уйти на
+      непроверенный адрес. Единый guard с полным списком диапазонов, DNS-lookup с
+      закреплением IP, `redirect: 'manual'`.
+- [ ] **П7. Краулер: DNS-rebinding и память.** `packages/agents/src/pipeline/netGuard.ts:82-114,170-228`.
+      `assertPublicTarget` резолвит DNS, а `fetch` резолвит заново (rebinding обходит
+      проверку); `response.text()` читается целиком до проверки `maxBytes`. Пин IP через
+      dispatcher, потоковое чтение с жёстким лимитом и abort.
+- [ ] **П8. Гонка идемпотентности Stripe.** `apps/web/src/lib/billing.ts:720-760,781-865`.
+      `lockTransactionByExternalId` не блокирует отсутствующую строку, `INSERT … ON
+      CONFLICT DO NOTHING` без проверки: две параллельные доставки одного события
+      начислят кредиты дважды. `INSERT … RETURNING` (или advisory lock по `eventId`) и
+      выход проигравшего.
+- [ ] **П9. Абуз trial и рефералов.** `packages/auth/src/register.ts:353-425`.
+      Регистрация даёт trial + бонус реферала без rate limit и anti-self-referral, без
+      требования подтверждённого email. Лимит регистраций по IP, бонус — после
+      подтверждения email, запрет self-referral и лимит бонусов на аккаунт.
+- [ ] **П10. Вход без подтверждения email.** `packages/auth/src/login.ts:44-60`.
+      `loginWithPassword` создаёт сессию при `emailVerifiedAt IS NULL` — подтверждение
+      почты обходится (trial, генерация, API). Требовать подтверждённый адрес.
+- [ ] **П11. IDOR в metadata проектов.** `apps/web/src/app/app/projects/[id]/page.tsx:22-35`,
+      `apps/web/src/app/app/projects/[id]/settings/page.tsx:25-37`. `generateMetadata`
+      читает `name` проекта без `requireActor` и `account_id` — чужое название утекает
+      до проверки доступа на странице. Проверять актора и владельца в metadata.
+- [ ] **П12. Секреты в БД и fallback ключа vault.** `packages/db/src/schema/keys.ts:27-40`,
+      `apps/web/src/lib/credential-vault.ts:76-90`, `packages/shared/src/env.ts:99-119`.
+      HMAC-секрет вебхука лежит открытой строкой; vault без `CREDENTIAL_ENCRYPTION_KEY`
+      выводит ключ из `sha256(SESSION_SECRET)`, а в production ключ не обязателен.
+      Шифровать `webhooks.secret` vault'ом; в production требовать
+      `CREDENTIAL_ENCRYPTION_KEY` (superRefine в env-схеме).
+- [ ] **П13. CSRF и security-заголовки.** `apps/web/src/lib/session.ts`,
+      `apps/web/src/next.config.ts:3-28`, `docker/Caddyfile:8-11`. Меняющие состояние
+      POST-роуты на cookie без проверки Origin/CSRF-токена; нет CSP, X-Frame-Options,
+      Referrer-Policy. Проверка Origin (allowlist = `APP_URL`/`PUBLIC_URL`) +
+      SameSite=Strict где можно; заголовки в Next/Caddy.
+- [ ] **П14. Бэкапы.** `scripts/backup.sh:14-39`, `.gitignore:1-26`. По умолчанию
+      `./backups` без `umask 077`/`chmod`, `backups/` не в `.gitignore` — дамп может
+      попасть в git или быть прочитан другим локальным пользователем. `umask 077`,
+      `chmod 700/600`, `backups/` в `.gitignore`, копия вне VPS (уже просится).
+
+### 6.3 Ниже по приоритету
+
+- [ ] Rate limiting и пагинация: `apps/web/src/middleware.ts:12-29`, `/api/auth/login`,
+      `/api/v1/articles` (лимиты по IP/аккаунту/ключу, 429) и ограничить `page` в API.
+- [ ] Жизненный цикл email-токенов: `packages/auth/src/reset.ts:47-53,79-105`,
+      `verify.ts:29-52` — новый reset-токен не отзывает старые; claim не атомарен
+      (`UPDATE … WHERE used_at IS NULL RETURNING`).
+- [ ] Лимиты pSEO: `lib/pseo.ts:218-225,252-268,417-448` — общий byte-cap на 500 строк
+      по 200 000 символов, лимит страниц за запрос, проверка кредитов/прав.
+- [ ] Энумерация email: `register.ts:377-384` (conflict на существующий email), вход и
+      reset различаются по времени — единый ответ + dummy bcrypt.
+- [ ] Логи ошибок: `apps/worker/src/errors.ts:34-43`, `packages/agents/src/llm/openrouter.ts:411-427`,
+      `apps/worker/src/generate.ts:326-333` — `describeError` тащит `cause` с фрагментом
+      ответа провайдера в лог и `articles.error`/`step_runs.error`; redaction.
+- [ ] Пароли длиннее 72 байт (bcrypt): `packages/auth/src/password.ts:19-32`,
+      `validation.ts:25-26` — отклонять или предхешировать.
+- [ ] Вебхук-ретраи: `lib/webhook-delivery.ts:172-245` — один `rawBody`/подпись на все
+      попытки, нет delivery ID и `Idempotency-Key`; вводить дедуп.
+- [ ] Прод-образ: `docker/prod.Dockerfile:40,59-67` — `USER node`, `no-new-privileges`;
+      `.dockerignore:1-12` не исключает `.env.*.local` из build context.
+- [ ] Dev compose публикует Postgres/Redis на хост с dev-паролями — только локальный
+      стенд, в прод-конфиг не переносить.
+- [ ] Зависимости: запустить `pnpm audit --prod` в контейнере `web` и записать результат.
+
+### 6.4 Проверено и в порядке
+
+bcrypt cost 12, токены 32 случайных байта, в БД SHA-256, httpOnly/SameSite, logout и
+отзыв сессий после reset; OAuth — PKCE S256, state, одноразовая cookie, `safeNext`
+против open redirect, связывание только при подтверждённом адресе; API-ключи — 128 бит,
+хранятся SHA-256, отзыв scoped по аккаунту, IDOR в `/api/v1/articles` нет; vault —
+AES-256-GCM (12-байтовый IV, auth tag), маскирование метаданных; админка — `role ===
+'admin'` на всех `/api/admin/*` и страницах; `/media/*` — алфавит сегментов, traversal,
+`realpath` против symlink, MIME allowlist, `nosniff`; SQL параметризован (сырые
+фрагменты фиксированные); Stripe — HMAC-подпись с `timingSafeEqual` и tolerance;
+секретов в репозитории и истории не найдено (strict pattern scan); прод — наружу
+только Caddy (80/443), Postgres/Redis не опубликованы.
