@@ -220,7 +220,7 @@ export function CredentialsClient({ initial, copy }: Props) {
             onChange={(e) => setProvider(e.target.value)}
             placeholder={copy.providerPlaceholder}
             required
-            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary"
+            className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
         </label>
 
@@ -233,7 +233,7 @@ export function CredentialsClient({ initial, copy }: Props) {
             onChange={(e) => setName(e.target.value)}
             placeholder={copy.namePlaceholder}
             required
-            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary"
+            className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
         </label>
 
@@ -247,7 +247,7 @@ export function CredentialsClient({ initial, copy }: Props) {
             placeholder={copy.secretPlaceholder}
             required
             autoComplete="new-password"
-            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary"
+            className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
         </label>
 
@@ -260,7 +260,7 @@ export function CredentialsClient({ initial, copy }: Props) {
             value={scopes}
             onChange={(e) => setScopes(e.target.value)}
             placeholder={copy.scopesPlaceholder}
-            className="mt-1 block w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary"
+            className="mt-1 block h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
         </label>
 

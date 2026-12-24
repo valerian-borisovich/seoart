@@ -172,7 +172,7 @@ export function KeysForm({
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder={nameHint}
-            className="w-full rounded-field border border-field bg-surface px-3 py-2 text-control text-primary placeholder:text-tertiary"
+            className="h-10 w-full rounded-field border border-field bg-surface px-3 text-control text-primary placeholder:text-tertiary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2"
           />
           <p className="text-meta text-tertiary">{nameHint}</p>
         </div>

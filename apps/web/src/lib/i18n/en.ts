@@ -166,22 +166,6 @@ export const en = {
       note: 'Until an adapter for your CMS is live, the API payload already carries everything an editor needs: slug, title, meta title and description, HTML, markdown and publication date.',
     },
 
-    languages: {
-      heading: 'Languages',
-      text: 'You choose the content language when you add a site, and the whole pipeline writes in it. The interface switches with one click in the header and remembers the choice.',
-      items: [
-        {
-          title: 'English',
-          text: 'Headings, tables, sources and meta description in English.',
-        },
-        {
-          title: 'Russian',
-          text: 'The same pipeline in Russian, including the dates and reading-time labels on this site.',
-        },
-      ],
-      note: 'More content languages are on the roadmap. We would rather ship two properly than fifty badly, so we only promise the ones that work today.',
-    },
-
     examples: {
       heading: 'Articles our own agent wrote',
       subheading:
@@ -256,10 +240,6 @@ export const en = {
           {
             q: 'Which languages does the agent write in?',
             a: 'English and Russian today, chosen per site when you add it; the whole pipeline, including meta fields and the Sources heading, writes in that language. More languages are planned, and we only advertise the ones that work.',
-          },
-          {
-            q: 'Which language is the interface in?',
-            a: 'Both the dashboard and this site come in English and Russian. The switch sits in the header, the choice is kept in a cookie for a year, and ?lang=en or ?lang=ru overrides it for a single request.',
           },
         ],
       },

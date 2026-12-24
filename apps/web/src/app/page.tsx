@@ -4,10 +4,10 @@
  * визуальный ритм макета, а не его CSS: классы макета заменены утилитами
  * Tailwind на токенах из globals.css (таблица «токен → класс» — §8.2).
  *
- * Порядок: hero, затем восемь нумерованных секций — 01 статистика,
+ * Порядок: hero, затем семь нумерованных секций — 01 статистика,
  * 02 «как это работает», 03 журнал прогона, 04 куда попадают статьи,
- * 05 языки, 06 примеры статей, 07 подводка к FAQ, 08 финальный CTA.
- * Инверсная полоса от края до края (`bleed`) только у 08 — как `.s-final`
+ * 05 примеры статей, 06 подводка к FAQ, 07 финальный CTA.
+ * Инверсная полоса от края до края (`bleed`) только у 07 — как `.s-final`
  * в макете; у 01 фона нет, там белая панель surface-raised над hero.
  * Вертикальный ритм — `mt-(--section-…)` по §4.4;
  * общую обёртку со `space-y-16` убираем, она воюет с ритмом макета.
@@ -286,38 +286,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </p>
       </section>
 
-      {/* 05 — языки: плотный список-таблица со швами (.lang-list в макете),
-          рельс языка 8.5rem моношрифтом, текст — пара item-body. */}
-      <section
-        aria-labelledby="home-languages"
-        className="mt-(--section-languages) max-md:mt-(--section-languages-sm)"
-      >
-        <div className={secHeadClasses()}>
-          <span aria-hidden="true" className={indexClasses}>
-            05
-          </span>
-          <h2 id="home-languages" className="text-headline">
-            {copy.languages.heading}
-          </h2>
-        </div>
-        <p className="max-w-(--measure) text-body text-secondary">{copy.languages.text}</p>
-        <ul className="mt-10 grid gap-px border-y border-subtle bg-subtle">
-          {copy.languages.items.map((item) => (
-            <li
-              key={item.title}
-              className="grid grid-cols-1 gap-y-1.5 bg-canvas py-6 pr-1 md:grid-cols-[8.5rem_minmax(0,1fr)] md:gap-x-6"
-            >
-              <h3 className="font-mono text-[0.8125rem] font-medium tracking-[0.08em] text-primary">
-                {item.title}
-              </h3>
-              <p className="max-w-(--measure) text-item-body text-secondary">{item.text}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-6 text-caption text-tertiary">{copy.languages.note}</p>
-      </section>
-
-      {/* 06 — примеры статей: одна колонка на всех ширинах (.ex-grid в макете —
+      {/* 05 — примеры статей: одна колонка на всех ширинах (.ex-grid в макете —
           minmax(0,1fr)): сверху шапка с кнопками, под ней список карточек без
           номеров; первая статья крупнее (.ex-1 = subhead). */}
       <section
@@ -328,7 +297,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
           <div className="flex flex-col gap-7">
             <div className={secHeadClasses(true)}>
               <span aria-hidden="true" className={indexClasses}>
-                06
+                05
               </span>
               <h2 id="home-examples" className="text-headline">
                 {copy.examples.heading}
@@ -382,7 +351,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </div>
       </section>
 
-      {/* 07 — подводка к FAQ: панель с рельсом номера, hairline-рамкой и
+      {/* 06 — подводка к FAQ: панель с рельсом номера, hairline-рамкой и
           кнопкой-призраком. */}
       <section
         aria-labelledby="home-faq"
@@ -390,7 +359,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
       >
         <div className="grid grid-cols-1 gap-x-gutter gap-y-5 rounded-card border border-subtle bg-surface p-[clamp(1.75rem,4vw,3.5rem)] md:grid-cols-[3.25rem_minmax(0,1fr)] lg:grid-cols-[var(--rail)_minmax(0,1fr)]">
           <span aria-hidden="true" className={indexClasses}>
-            07
+            06
           </span>
           <div className="flex flex-col items-start gap-5">
             <h2 id="home-faq" className="text-title">
@@ -412,7 +381,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </div>
       </section>
 
-      {/* 08 — финальный CTA: инверсная полоса bleed на всю ширину, контент
+      {/* 07 — финальный CTA: инверсная полоса bleed на всю ширину, контент
           заново в контейнере; вторая кнопка — «на полосе» (§6.1). */}
       <section className="bleed mt-(--section-final) max-md:mt-(--section-final-sm) bg-band py-[clamp(3.5rem,7vw,6.5rem)]">
         <div className="mx-auto w-full max-w-wrap px-(--wrap-pad)">
@@ -420,7 +389,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
             aria-hidden="true"
             className="mb-10 block select-none font-mono text-meta-tight text-band-muted"
           >
-            08
+            07
           </span>
           {/* Финальный CTA — шаг display-alt (§3.2 и .final-grid h2 в макете),
               не headline. */}

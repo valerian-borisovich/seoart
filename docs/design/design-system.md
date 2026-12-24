@@ -28,7 +28,7 @@
    в 6,75 раза. Пустое место и номер секции делают ту работу, которую в других
    стилях делает цветное пятно.
 5. **Две гарнитуры.** Sans — дисплей, заголовки, наборный текст. Mono — всё, что
-   читается как инженерная мета: номера 01…08, метки, даты, спецификации, цифры.
+   читается как инженерная мета: номера 01…07, метки, даты, спецификации, цифры.
    Третья гарнитура не появляется.
 6. **Ритм неравномерный, но табличный.** Между секциями 5 / 6 / 12 / 13 / 16 rem
    — разница намеренная, но берётся она из списка §4, а не «на глаз».
@@ -48,7 +48,7 @@
 
 | Роль | Hex | Где применяется |
 |---|---|---|
-| `canvas` | `#FAFAF9` | фон страницы, фон `<header>`, фон `<footer>`, ячейки списка языков |
+| `canvas` | `#FAFAF9` | фон страницы, фон `<header>`, фон `<footer>` |
 | `surface` | `#FFFFFF` | карточки, панели, поля ввода, кнопки-призраки, строка «поверх» canvas |
 | `surface-raised` | `#FFFFFF` | единственная приподнятая панель (статистика). От `surface` отличается **не цветом**, а `border-subtle` + `shadow-lift` + `z-index: 1` |
 | `surface-hover` | `#FCFCFB` | подсветка строки/ячейки в hover (`.lrow`, `.ig`) |
@@ -223,7 +223,7 @@
 | `item-body` | `0.9375rem` | 15 px | 15 px | 1.60 | −0.005em | 400 | текст пункта списка; `text-secondary` |
 | `caption` | `0.875rem` | 14 px | 14 px | 1.55 | 0 | 400 | ссылки навигации и подвала, подписи под полями, cells-текст таблицы |
 | `meta` | `0.75rem` mono | 12 px | 12 px | 1.50 | 0.08em | 400 | даты, «9 мин чтения», спецификация, топики FAQ |
-| `meta-tight` | `0.75rem` mono | 12 px | 12 px | 1.50 | 0.12em | 400 | номера секций 01…08 |
+| `meta-tight` | `0.75rem` mono | 12 px | 12 px | 1.50 | 0.12em | 400 | номера секций 01…07 |
 | `meta-xs` | `0.6875rem` mono | 11 px | 11 px | 1.40 | 0.08em | 500 | переключатель RU/EN, бейджи |
 
 Ниже 11 px текст не опускается нигде, включая mono-мету; наборный текст —
@@ -231,7 +231,7 @@
 
 **Ровная иерархия пунктов.** Замечание к варианту A: в макете три вида пунктов с
 разными кеглями — `.step` (18 + 15), `.lrow` (18 + 15) и `.ig` (16 + 14).
-Норматив: пункт любого списка (шаги, журнал, интеграции, языки, примеры, пункты
+Норматив: пункт любого списка (шаги, журнал, интеграции, примеры, пункты
 тарифа, строки кабинета) получает ровно пару токенов `item-title` + `item-body`.
 Единственное допустимое выделение — ведущий пункт (`item-lead-title` +
 `item-lead-body` плюс `text-accent` у номера и `border-accent` 2 px сверху).
@@ -332,7 +332,6 @@
 | как это работает | `how` | 12rem (192 px) | 4.5rem (72 px) | `mt-(--section-how) max-md:mt-(--section-how-sm)` |
 | прогон (журнал) | `run` | 6rem (96 px) | 3rem (48 px) | `mt-(--section-run) max-md:mt-(--section-run-sm)` |
 | интеграции | `integrations` | 13rem (208 px) | 5rem (80 px) | `mt-(--section-integrations) max-md:mt-(--section-integrations-sm)` |
-| языки | `languages` | 6rem (96 px) | 3rem (48 px) | `mt-(--section-languages) max-md:mt-(--section-languages-sm)` |
 | примеры статей | `examples` | 12rem (192 px) | 4.5rem (72 px) | `mt-(--section-examples) max-md:mt-(--section-examples-sm)` |
 | подводка к FAQ | `faq` | 5rem (80 px) | 2.5rem (40 px) | `mt-(--section-faq) max-md:mt-(--section-faq-sm)` |
 | финальный CTA | `final` | 16rem (256 px) | 6rem (96 px) | `mt-(--section-final) max-md:mt-(--section-final-sm)` |
@@ -396,8 +395,8 @@
    var(--color-accent)` у выделенной ячейки, `border-top: 2px solid
    var(--color-accent)` у ведущего пункта. Полностью акцентная рамка запрещена.
 5. Пустое состояние — `border: 1px dashed var(--color-border-strong)`.
-6. Технический приём «шов» для плотных сеток (статистика, интеграции, список
-   языков): `display: grid; gap: 1px; background: var(--color-border-subtle);`
+6. Технический приём «шов» для плотных сеток (статистика, интеграции):
+   `display: grid; gap: 1px; background: var(--color-border-subtle);`
    плюс `border: 1px solid var(--color-border-subtle)` и `overflow: hidden`.
    Линии получаются ровно 1 px и не складываются в 2 px на соседних ячейках.
 
@@ -702,7 +701,6 @@ focus-visible — кольцо `accent`. Обязательна линия по�
   --section-how: 12rem;     --section-how-sm: 4.5rem;
   --section-run: 6rem;      --section-run-sm: 3rem;
   --section-integrations: 13rem; --section-integrations-sm: 5rem;
-  --section-languages: 6rem; --section-languages-sm: 3rem;
   --section-examples: 12rem;  --section-examples-sm: 4.5rem;
   --section-faq: 5rem;      --section-faq-sm: 2.5rem;
   --section-final: 16rem;   --section-final-sm: 6rem;
