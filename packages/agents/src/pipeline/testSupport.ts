@@ -20,7 +20,7 @@ import type {
 } from '../llm';
 import type { SerpProvider, SerpResult, SuggestProvider } from '../serp';
 import type { ImageProvider, CoverImage, CoverRequest } from '../images';
-import type { CrawlFetch, CrawlFetchResponse, DnsResolver } from './types';
+import type { CrawlFetch, CrawlFetchInit, CrawlFetchResponse, DnsResolver } from './types';
 
 export function fakeUsage(promptTokens = 1200, completionTokens = 800): LlmUsage {
   return { promptTokens, completionTokens, costUsd: 0.0123 };
@@ -124,6 +124,8 @@ export interface StubPage {
 
 export interface StubFetch extends CrawlFetch {
   readonly requested: readonly string[];
+  /** `init` каждого запроса в порядке вызовов — для проверки `pin` и `maxBytes`. */
+  readonly inits: readonly CrawlFetchInit[];
 }
 
 /**
@@ -132,10 +134,12 @@ export interface StubFetch extends CrawlFetch {
  */
 export function stubFetch(pages: readonly StubPage[]): StubFetch {
   const requested: string[] = [];
+  const inits: CrawlFetchInit[] = [];
   const byUrl = new Map(pages.map((page) => [page.url, page]));
 
-  const call = async (url: string): Promise<CrawlFetchResponse> => {
+  const call = async (url: string, init: CrawlFetchInit): Promise<CrawlFetchResponse> => {
     requested.push(url);
+    inits.push(init);
     const page = byUrl.get(url);
     if (page === undefined) {
       return {
@@ -159,7 +163,7 @@ export function stubFetch(pages: readonly StubPage[]): StubFetch {
     };
   };
 
-  return Object.assign(call, { requested });
+  return Object.assign(call, { requested, inits });
 }
 
 export interface StubImages extends ImageProvider {

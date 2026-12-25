@@ -12,7 +12,9 @@
  *
  * Каждый HTTP-запрос (sitemap, дочерние sitemap, каждая страница и каждый
  * редирект) идёт через `fetchPublicPage`: проверка публичности, DNS-резолв
- * с повторной проверкой всех адресов, таймаут 10 с и потолок ответа 2 МБ.
+ * с повторной проверкой всех адресов, закрепление IP в запросе (без
+ * повторного резолва — DNS-rebinding закрыт), потоковое чтение с потолком
+ * ответа 2 МБ и таймаут 10 с.
  *
  * Профиль бренда — единственная часть шага, которая зовёт языковую модель
  * («дешёвая» модель по таблице дизайна). Если модель недоступна, профиль
@@ -27,6 +29,7 @@ import {
   CRAWL_MAX_BYTES,
   CRAWL_TIMEOUT_MS,
   assertPublicTarget,
+  defaultPublicFetch,
   fetchPublicPage,
   systemDnsResolver,
   type FetchedResource,
@@ -74,8 +77,6 @@ export interface CrawlInput {
   readonly signal?: AbortSignal;
 }
 
-const defaultCrawlFetch: CrawlFetch = (url, init) => globalThis.fetch(url, init);
-
 /** Отмена задачи: её нельзя проглатывать как «страница не открылась». */
 /** Отменена ли задача (обёртка нужна, чтобы TS не «сужал» флаг до false). */
 function abortRequested(signal: AbortSignal | undefined): boolean {
@@ -103,7 +104,9 @@ interface NetworkOptions {
 
 function networkOptions(deps: PipelineDeps, input: CrawlInput): NetworkOptions {
   return {
-    fetchImpl: deps.fetch ?? defaultCrawlFetch,
+    // Транспорт по умолчанию подключается к закреплённому IP (init.pin),
+    // а не резолвит имя заново; тело читается потоково с лимитом maxBytes.
+    fetchImpl: deps.fetch ?? defaultPublicFetch,
     dns: deps.dns ?? systemDnsResolver,
     timeoutMs: input.timeoutMs ?? CRAWL_TIMEOUT_MS,
     maxBytes: input.maxBytes ?? CRAWL_MAX_BYTES,
