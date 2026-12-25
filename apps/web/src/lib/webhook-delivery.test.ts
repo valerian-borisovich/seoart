@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
   ARTICLE_PUBLISHED_EVENT,
   buildPayload,
+  deliverWebhook,
   isPrivateHost,
   signatureHeader,
   validateWebhookUrl,
 } from './webhook-delivery';
 import { KNOWN_EVENTS, parseWebhookCreateBody } from './webhook-copy';
+import { SafeFetchError, type SafeFetch } from './safe-fetch';
 
 describe('signatureHeader', () => {
   it('формат: sha256=<64 hex>', () => {
@@ -83,6 +85,13 @@ describe('isPrivateHost', () => {
     expect(isPrivateHost('8.8.8.8')).toBe(false);
     expect(isPrivateHost('1.1.1.1')).toBe(false);
   });
+
+  it('отклоняет 192.168/16, 100.64/10 и отображённые IPv6', () => {
+    expect(isPrivateHost('192.168.1.1')).toBe(true);
+    expect(isPrivateHost('100.64.0.1')).toBe(true);
+    expect(isPrivateHost('::ffff:10.0.0.1')).toBe(true);
+    expect(isPrivateHost('::ffff:192.168.0.1')).toBe(true);
+  });
 });
 
 describe('validateWebhookUrl', () => {
@@ -102,6 +111,10 @@ describe('validateWebhookUrl', () => {
   it('отклоняет битые URL', () => {
     expect(validateWebhookUrl('not a url')).toBe('url_parse');
     expect(validateWebhookUrl('')).toBe('url_length');
+  });
+
+  it('отклоняет 192.168 литерал', () => {
+    expect(validateWebhookUrl('https://192.168.1.1/h')).toBe('url_private_host');
   });
 });
 
@@ -145,5 +158,87 @@ describe('parseWebhookCreateBody', () => {
     if (result.ok) {
       expect(result.events).toEqual(['article.published']);
     }
+  });
+});
+
+/**
+ * deliverWebhook с подменённым `fetchImpl` (SafeFetch) и поддельным db:
+ * `upsertDelivery` уходит в tagged-template `db.$client`, поэтому стаб
+ * просто собирает SQL и значения. Сеть не нужна.
+ */
+describe('deliverWebhook', () => {
+  const baseInput = {
+    webhookId: 'wh-1',
+    articleId: 'art-1',
+    url: 'https://example.com/hook',
+    secret: 's',
+    slug: 'my-slug',
+    title: 'My title',
+    publishedAt: '2026-11-24T00:00:00.000Z',
+  };
+
+  function makeFakeDb(): { db: never; queries: Array<readonly unknown[]> } {
+    const queries: Array<readonly unknown[]> = [];
+    const client = (_strings: TemplateStringsArray, ...values: readonly unknown[]) => {
+      queries.push(values);
+      return Promise.resolve([]);
+    };
+    return { db: { $client: client } as never, queries };
+  }
+
+  it('успех 200: один вызов, тело с подписью, ok', async () => {
+    const seen: Array<{ url: string; init?: Parameters<SafeFetch>[1] }> = [];
+    const fetchImpl: SafeFetch = async (url, init) => {
+      seen.push({ url, init });
+      return { status: 200, ok: true, headers: { get: () => null }, text: () => Promise.resolve(''), json: () => Promise.resolve(null) };
+    };
+    const { db, queries } = makeFakeDb();
+    const result = await deliverWebhook(db, baseInput, { fetchImpl, sleepImpl: async () => {} });
+
+    expect(result).toEqual({ ok: true, attempts: 1, error: null });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.url).toBe(baseInput.url);
+    expect(seen[0]?.init?.method).toBe('POST');
+    expect(seen[0]?.init?.body).toContain('"event":"article.published"');
+    expect(seen[0]?.init?.headers?.['x-seoart-signature']).toMatch(/^sha256=[0-9a-f]{64}$/);
+    // Значения INSERT: [webhookId, articleId, event, url, status, ok, error, attempts].
+    expect(queries[0]?.[4]).toBe(200);
+    expect(queries[0]?.[5]).toBe(true);
+    expect(queries[0]?.[6]).toBeNull();
+  });
+
+  it('302 — не следует: http_302 после 3 попыток', async () => {
+    let calls = 0;
+    const fetchImpl: SafeFetch = async () => {
+      calls += 1;
+      return { status: 302, ok: false, headers: { get: () => null }, text: () => Promise.resolve(''), json: () => Promise.resolve(null) };
+    };
+    const { db } = makeFakeDb();
+    const result = await deliverWebhook(db, baseInput, { fetchImpl, sleepImpl: async () => {} });
+
+    expect(calls).toBe(3);
+    expect(result).toEqual({ ok: false, attempts: 3, error: 'http_302' });
+  });
+
+  it("SafeFetchError('blocked') → error 'blocked', попыток 3", async () => {
+    const fetchImpl: SafeFetch = async () => {
+      throw new SafeFetchError('blocked');
+    };
+    const { db, queries } = makeFakeDb();
+    const result = await deliverWebhook(db, baseInput, { fetchImpl, sleepImpl: async () => {} });
+
+    expect(result).toEqual({ ok: false, attempts: 3, error: 'blocked' });
+    expect(queries[0]?.[6]).toBe('blocked');
+  });
+
+  it('произвольная ошибка транспорта → network_error без сырого текста', async () => {
+    const fetchImpl: SafeFetch = async () => {
+      throw new TypeError('getaddrinfo ENOTFOUND evil.internal');
+    };
+    const { db } = makeFakeDb();
+    const result = await deliverWebhook(db, baseInput, { fetchImpl, sleepImpl: async () => {} });
+
+    expect(result.error).toBe('network_error');
+    expect(JSON.stringify(result)).not.toContain('ENOTFOUND');
   });
 });

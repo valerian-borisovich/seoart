@@ -7,8 +7,11 @@
  *   - `isPrivateHost`    — SSRF-защита: только http(s), не приватные хосты
  *   - `sleep`            — пауза между ретраями
  *
- * `deliverWebhook` делает один POST с таймаутом 5 с, до 3 попыток с паузами
- * 1 с / 2 с. Ошибки сети не пробрасывают наружу: одобрение статьи не должно
+ * `deliverWebhook` делает один POST через SSRF-безопасный `safeFetch` с
+ * таймаутом 5 с, до 3 попыток с паузами 1 с / 2 с. IP закрепляется перед
+ * запросом (DNS-резолв проверяется до соединения), редиректы не следуются:
+ * `maxRedirects: 0`, чтобы подпись и полезная нагрузка не утекали на
+ * чужой хост. Ошибки сети не пробрасывают наружу: одобрение статьи не должно
  * падать из-за чужого endpoint. Результат — одна строка в `webhook_deliveries`.
  *
  * `deliverArticlePublished` — точка входа: ищет активные webhooks проекта,
@@ -17,6 +20,11 @@
 
 import { createHmac, randomBytes } from 'node:crypto';
 import { type Db } from '@seoart/db';
+
+import { isPrivateHost } from './public-url';
+import { safeFetch, SafeFetchError, type SafeFetch } from './safe-fetch';
+
+export { isPrivateHost } from './public-url';
 
 /** Таймаут одной попытки доставки, мс. */
 export const DELIVERY_TIMEOUT_MS = 5000;
@@ -60,63 +68,6 @@ export function buildPayload(input: {
 }
 
 /**
- * SSRF-защита: принимаем только `http:` и `https:`, и только публичные хосты.
- *
- * Приватные — это:
- *   - `localhost`, пустой хост, IP из RFC1918 / 169.254 / 127/8 / 10/8 / 172.16/12
- *   - `::1`, `fc00::/7` (unique local), `fe80::/10` (link-local)
- *   - `.local`, `.internal`, `.home.arpa` — DNS, который не резолвится публично
- *
- * Функция чистая, без `dns`: принимает уже распарсенный hostname и проверяет
- * только формат. IP проверяем по суффиксу октета.
- */
-export function isPrivateHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/\.$/, '');
-  if (host === '' || host === 'localhost') {
-    return true;
-  }
-  if (
-    host.endsWith('.local') ||
-    host.endsWith('.internal') ||
-    host.endsWith('.home.arpa') ||
-    host.endsWith('.lan') ||
-    host.endsWith('.intra')
-  ) {
-    return true;
-  }
-
-  // IPv4: приватные — 127/8, 10/8, 172.16/12, 169.254/16, 0/8.
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-    const [first, second] = host.split('.').map(Number);
-    if (first === 0 || first === 127 || first === 10) {
-      return true;
-    }
-    if (first === 172 && (second ?? 0) >= 16 && (second ?? 0) <= 31) {
-      return true;
-    }
-    if (first === 169 && second === 254) {
-      return true;
-    }
-    return false;
-  }
-
-  // IPv6: ::1, fc00::/7, fe80::/10.
-  if (host.includes(':')) {
-    if (host === '::1') {
-      return true;
-    }
-    if (host.startsWith('fc') || host.startsWith('fd')) {
-      return true;
-    }
-    if (host.startsWith('fe80') || host.startsWith('fe9') || host.startsWith('fea')) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-/**
  * Полная валидация webhook URL: scheme http/https, hostname не приватный,
  * длина в пределах разумного. Возвращает `null` — ок, иначе текстовую причину
  * (её кладём в `error` записи доставки).
@@ -149,7 +100,10 @@ export async function sleep(ms: number): Promise<void> {
  * Одна доставка: один POST + до 3 попыток. Записывает строку в
  * `webhook_deliveries`. `sleep` подменяется в тестах.
  *
- * `fetchImpl` подменяем в тестах: по умолчанию — глобальный `fetch`.
+ * `fetchImpl` подменяем в тестах: по умолчанию — SSRF-безопасный
+ * `safeFetch` (DNS-проверка всех адресов, закреплённый IP, редиректы не
+ * следуются). В записи `error` только короткие коды — сырой текст сетевой
+ * ошибки нигде не сохраняется.
  */
 export async function deliverWebhook(
   db: Db,
@@ -163,11 +117,11 @@ export async function deliverWebhook(
     readonly publishedAt: string;
   },
   options: {
-    readonly fetchImpl?: typeof fetch;
+    readonly fetchImpl?: SafeFetch;
     readonly sleepImpl?: (ms: number) => Promise<void>;
   } = {},
 ): Promise<{ ok: boolean; attempts: number; error: string | null }> {
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = options.fetchImpl ?? safeFetch;
   const sleepImpl = options.sleepImpl ?? sleep;
   const sentAt = new Date().toISOString();
   const rawBody = buildPayload({
@@ -194,7 +148,9 @@ export async function deliverWebhook(
           'x-seoart-signature': signature,
         },
         body: rawBody,
-        signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
+        timeoutMs: DELIVERY_TIMEOUT_MS,
+        maxRedirects: 0,
+        maxBytes: 64 * 1024,
       });
       lastStatus = res.status;
       if (res.status >= 200 && res.status < 300) {
@@ -203,7 +159,8 @@ export async function deliverWebhook(
       }
       lastError = `http_${res.status}`;
     } catch (err) {
-      lastError = err instanceof Error ? err.name : 'network_error';
+      // Только коды: ни `err.message`, ни имя ошибки не попадают в журнал.
+      lastError = err instanceof SafeFetchError ? err.code : 'network_error';
       lastStatus = null;
     }
   }
