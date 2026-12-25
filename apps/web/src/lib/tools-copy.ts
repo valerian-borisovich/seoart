@@ -36,6 +36,7 @@ export type ToolErrorCode =
   | 'title_too_long'
   | 'bad_date'
   | 'http_status'
+  | 'unauthorized'
   | 'unknown_error';
 
 /** Замечание canonical-checker: один из кодов `checkCanonical().issues`. */
@@ -95,8 +96,12 @@ export interface ToolResultCopy {
   readonly keywordNote: string;
   /** broken-link-checker: префикс сетевого сбоя в строке результата. */
   readonly linkError: string;
-  /** broken-link-checker: подстановка, когда сообщения сети нет. */
+  /** broken-link-checker: код ошибки сети в строке результата. */
   readonly network: string;
+  /** broken-link-checker: таймаут в строке результата. */
+  readonly timeout: string;
+  /** broken-link-checker: заблокированный адрес в строке результата. */
+  readonly blocked: string;
   /** Инструмент с таким slug не найден. Шаблон: `{slug}`. */
   readonly unknownTool: string;
 }
@@ -272,6 +277,8 @@ export const toolsCopy: Record<Locale, ToolsCopy> = {
         keywordNote: 'Note: heuristic on the word itself, not on SERP/backlink data.',
         linkError: 'error',
         network: 'network',
+        timeout: 'timeout',
+        blocked: 'blocked address',
         unknownTool: 'Unknown tool: {slug}',
       },
       errors: {
@@ -287,6 +294,7 @@ export const toolsCopy: Record<Locale, ToolsCopy> = {
           title_too_long: 'Title is too long.',
           bad_date: 'Date must look like 2026-01-15.',
           http_status: 'Server responded with HTTP {status}.',
+          unauthorized: 'Sign in to check links.',
           unknown_error: 'Something went wrong. Please try again.',
         },
         canonical: {
@@ -457,6 +465,8 @@ export const toolsCopy: Record<Locale, ToolsCopy> = {
         keywordNote: 'Примечание: эвристика по самому слову, не по данным выдачи и бэлинков.',
         linkError: 'ошибка',
         network: 'сеть',
+        timeout: 'таймаут',
+        blocked: 'заблокированный адрес',
         unknownTool: 'Инструмент не найден: {slug}',
       },
       errors: {
@@ -472,6 +482,7 @@ export const toolsCopy: Record<Locale, ToolsCopy> = {
           title_too_long: 'Заголовок слишком длинный.',
           bad_date: 'Дату нужно в формате 2026-01-15.',
           http_status: 'Сервер ответил ошибкой HTTP {status}.',
+          unauthorized: 'Войдите, чтобы проверить ссылки.',
           unknown_error: 'Что-то пошло не так. Попробуйте ещё раз.',
         },
         canonical: {

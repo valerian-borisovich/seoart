@@ -1,60 +1,33 @@
 /**
  * POST /api/tools/broken-links — проверить список URL server-side.
+ * Требуется вход (401 без сессии).
  *
  * Ввод: `{ "urls": "..." }` — строка со списком (по строкам или запятыми).
  * Лимит 20 URL, только публичные http(s) — `checkPublicHttpUrl` отсекает
- * приватные адреса, localhost, не-http схемы.
+ * приватные адреса, localhost, не-http схемы. Проверка сама идёт через
+ * SSRF-безопасный `safeFetch` в `checkBrokenLinks`: DNS каждого адреса
+ * проверяется, IP закрепляется, редиректы (до 3) — с повторной проверкой.
  *
- * Метод: HEAD, таймаут 5 секунд. Если HEAD упал (405/403) — пробуем GET.
- * Ответ: `{ results: [{ url, status, ok, error? }] }`.
+ * Ответ: `{ results: [{ url, status, ok, error? }] }`, где `error` — только
+ * короткие коды `timeout` / `network` / `blocked` (без сырого текста сети).
  *
  * Статусы:
  *   200 — все проверены
  *   400 — битый ввод (пусто / >20 / приватный/мусорный URL)
+ *   401 — не авторизован
  */
 
 import { checkPublicHttpUrl } from '@/lib/public-url';
+import { checkBrokenLinks } from '@/lib/broken-links';
+import { getCurrentActor } from '@/lib/session';
 import { parseUrlList } from '@/lib/tools/url-list';
 
-/** Сколько ждать ответа от удалённого сервера. */
-const TIMEOUT_MS = 5000;
-
-interface LinkCheckResult {
-  url: string;
-  /** HTTP-статус или -1, если не дошли (таймаут/сбой сети). */
-  status: number;
-  ok: boolean;
-  error?: string;
-}
-
-async function checkOne(url: string): Promise<LinkCheckResult> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { method: 'HEAD', redirect: 'follow', signal: controller.signal });
-    // HEAD может быть запрещён (405/403): тогда GET, но только HEAD-метод не
-    // всегда работает — повтор один раз.
-    if (res.status === 405 || res.status === 403) {
-      const controller2 = new AbortController();
-      const timer2 = setTimeout(() => controller2.abort(), TIMEOUT_MS);
-      try {
-        const res2 = await fetch(url, { method: 'GET', redirect: 'follow', signal: controller2.signal });
-        clearTimeout(timer2);
-        return { url, status: res2.status, ok: res2.status >= 200 && res2.status < 400 };
-      } finally {
-        clearTimeout(timer2);
-      }
-    }
-    return { url, status: res.status, ok: res.status >= 200 && res.status < 400 };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'network_error';
-    return { url, status: -1, ok: false, error: message };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 export async function POST(request: Request): Promise<Response> {
+  const actor = await getCurrentActor();
+  if (actor === null) {
+    return Response.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -83,6 +56,6 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
-  const results = await Promise.all(parsed.urls.map((url) => checkOne(url)));
+  const results = await checkBrokenLinks(parsed.urls);
   return Response.json({ results }, { status: 200 });
 }

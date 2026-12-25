@@ -82,6 +82,9 @@ function brokenLinkError(
   body: { readonly error?: string; readonly detail?: string },
   output: ToolOutputCopy,
 ): ToolRunResult {
+  if (status === 401 || body.error === 'unauthorized') {
+    return { error: 'unauthorized' };
+  }
   if (body.error === 'invalid_url') {
     return { error: 'invalid_url', errorValues: { detail: localizeUrlDetail(body.detail, output) } };
   }
@@ -242,11 +245,11 @@ export const TOOL_CONFIGS: Record<string, ToolConfig> = {
         const body = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
         return brokenLinkError(res.status, body, output);
       }
-      const data = (await res.json()) as { results: Array<{ url: string; status: number; ok: boolean; error?: string }> };
+      const data = (await res.json()) as { results: Array<{ url: string; status: number; ok: boolean; error?: 'timeout' | 'network' | 'blocked' }> };
       const lines = data.results.map((item) => {
         const statusText =
           item.status === -1
-            ? `${output.result.linkError}: ${item.error ?? output.result.network}`
+            ? `${output.result.linkError}: ${item.error === 'timeout' ? output.result.timeout : item.error === 'blocked' ? output.result.blocked : output.result.network}`
             : `HTTP ${item.status}`;
         return `${item.ok ? 'OK  ' : 'FAIL'}  ${statusText}  ${item.url}`;
       });
