@@ -204,6 +204,28 @@ describe('parseEnv', () => {
     );
   });
 
+  it('SHOWCASE_ACCOUNT_ID: UUID аккаунта витрины принимается', () => {
+    const account = '3f1a7f2c-8f0e-4c1b-9d2a-0b7c6d5e4f30';
+    expect(parseEnv({ ...validEnv(), SHOWCASE_ACCOUNT_ID: account }).SHOWCASE_ACCOUNT_ID).toBe(
+      account,
+    );
+  });
+
+  it('SHOWCASE_ACCOUNT_ID: пустая строка и отсутствие — undefined (витрина пуста)', () => {
+    expect(parseEnv(validEnv()).SHOWCASE_ACCOUNT_ID).toBeUndefined();
+    expect(parseEnv({ ...validEnv(), SHOWCASE_ACCOUNT_ID: '' }).SHOWCASE_ACCOUNT_ID).toBeUndefined();
+    expect(parseEnv({ ...validEnv(), SHOWCASE_ACCOUNT_ID: '   ' }).SHOWCASE_ACCOUNT_ID).toBeUndefined();
+  });
+
+  it('SHOWCASE_ACCOUNT_ID: не-UUID отклоняет окружение с именем переменной', () => {
+    expect(envError({ ...validEnv(), SHOWCASE_ACCOUNT_ID: 'seoart' })).toContain(
+      'SHOWCASE_ACCOUNT_ID: ожидался UUID аккаунта витрины',
+    );
+    expect(envError({ ...validEnv(), SHOWCASE_ACCOUNT_ID: '3f1a7f2c' })).toContain(
+      'SHOWCASE_ACCOUNT_ID:',
+    );
+  });
+
   it('список fallback-моделей по умолчанию — проверенные бесплатные id', () => {
     const expected = ['recursive/flint-v1.0:free', 'nvidia/nemotron-3.5-super-vl:free'];
 

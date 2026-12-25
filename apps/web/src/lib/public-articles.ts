@@ -1,11 +1,16 @@
 /**
  * Данные публичной витрины статей: `/blog` и `/news`.
  *
- * Витрина показывает готовые статьи **всех** аккаунтов — это наш собственный
- * блог о продукте, наполненный генерацией (dogfooding), а не кабинет клиента.
- * Приватность черновикам обеспечивает фильтр по статусу: наружу выходят только
- * `ready` и `published`, остальные (`planned`, `generating`, `review`,
- * `failed`) не видны никому, кроме владельца в кабинете.
+ * Витрина показывает готовые статьи одного аккаунта — нашего собственного
+ * SEOArt, его UUID задан переменной `SHOWCASE_ACCOUNT_ID` (`lib/showcase.ts`).
+ * Не всех клиентов: связка `articles.project_id → projects.account_id`, и в
+ * каждом запросе витрины есть `p.account_id = <аккаунт витрины>`. Аккаунт не
+ * задан — витрина пуста и в базу не ходит (fail closed): без домена и выбора
+ * аккаунта наружу не должно уходить ничего чужого.
+ *
+ * Приватность черновикам обеспечивает и второй фильтр — по статусу: наружу
+ * выходят только `ready` и `published`, остальные (`planned`, `generating`,
+ * `review`, `failed`) не видны никому, кроме владельца в кабинете.
  *
  * Чистая часть — маппинг строк БД, фильтр статусов, сортировка, форматирование
  * дат и разбор `?page=`/`?limit=` — не знает ни про БД, ни про Next.js и
@@ -72,9 +77,11 @@ export type PublicArticleCard = {
 
 /** Полная статья страницы: всё из карточки плюс сам текст. */
 export type PublicArticle = PublicArticleCard & {
-  /** HTML из `article_versions.html`: сгенерирован пайплайном с полным
-   * экранированием ввода (packages/agents/src/pipeline/markdownToHtml.ts),
-   * поэтому вставка через `dangerouslySetInnerHTML` безопасна. */
+  /** HTML из `article_versions.html`. Его делает пайплайн
+   * `markdownToHtml` (packages/agents/src/pipeline/markdownToHtml.ts) с
+   * экранированием ввода, но поле может содержать и pSEO-шаблон пользователя,
+   * поэтому перед вставкой в страницу HTML чистит allowlist-санитайзер
+   * (`lib/sanitize-html.ts`) — см. `apps/web/src/app/blog/article-view.tsx`. */
   html: string | null;
   /** Markdown той же версии — запасной вывод, когда HTML пуст. */
   markdown: string | null;
@@ -336,7 +343,12 @@ function wholeNumber(
 }
 
 /**
- * Готовые статьи всех проектов, свежие сверху.
+ * Готовые статьи аккаунта витрины, свежие сверху.
+ *
+ * `accountId` — UUID аккаунта SEOArt (см. `lib/showcase.ts`); `null` — аккаунт
+ * не настроен, витрина пуста и запрос в базу не уходит. Статья принадлежит
+ * аккаунту через проект: `articles.project_id → projects.account_id`, поэтому
+ * в запросе JOIN `projects` и условие `p.account_id`.
  *
  * `published_at` может быть null (статья одобрена без даты), поэтому такие
  * строки уходят в конец и порядок по `created_at` делает список стабильным.
@@ -347,8 +359,12 @@ function wholeNumber(
  */
 export async function fetchPublicArticleCards(
   query: PublicListQuery,
+  accountId: string | null,
   db: PublicArticlesDb = getDb(),
 ): Promise<PublicArticleCard[]> {
+  if (accountId === null) {
+    return [];
+  }
   const [statusA, statusB] = PUBLIC_STATUSES;
   const limit = Math.max(1, Math.trunc(query.limit));
   const offset = Math.max(0, Math.trunc(publicListOffset(query)));
@@ -361,19 +377,31 @@ export async function fetchPublicArticleCards(
       av.markdown AS v_markdown,
       av.reading_time AS v_reading_time
     FROM articles a
+    JOIN projects p ON p.id = a.project_id
     LEFT JOIN article_versions av ON av.id = a.current_version_id
-    WHERE a.status IN (${statusA}, ${statusB})
+    WHERE p.account_id = ${accountId}
+      AND a.status IN (${statusA}, ${statusB})
     ORDER BY a.published_at DESC NULLS LAST, a.created_at DESC
     LIMIT ${limit} OFFSET ${offset}
   `;
   return publicCards(rows);
 }
 
-/** Самые свежие готовые статьи для `/news`. */
+/**
+ * Самые свежие готовые статьи аккаунта витрины — список `/news`.
+ *
+ * `accountId` стоит первым, а не вслед за `limit`: у `limit` есть значение по
+ * умолчанию, а параметр со значением по умолчанию не может стоять перед
+ * обязательным — иначе вызов потерял бы `undefined` посередине.
+ */
 export async function fetchLatestPublicArticleCards(
+  accountId: string | null,
   limit: number = NEWS_LIMIT,
   db: PublicArticlesDb = getDb(),
 ): Promise<PublicArticleCard[]> {
+  if (accountId === null) {
+    return [];
+  }
   const [statusA, statusB] = PUBLIC_STATUSES;
   const size = Math.max(1, Math.trunc(limit));
   const rows: PublicArticleDbRow[] = await db.$client`
@@ -385,37 +413,58 @@ export async function fetchLatestPublicArticleCards(
       av.markdown AS v_markdown,
       av.reading_time AS v_reading_time
     FROM articles a
+    JOIN projects p ON p.id = a.project_id
     LEFT JOIN article_versions av ON av.id = a.current_version_id
-    WHERE a.status IN (${statusA}, ${statusB})
+    WHERE p.account_id = ${accountId}
+      AND a.status IN (${statusA}, ${statusB})
     ORDER BY a.published_at DESC NULLS LAST, a.created_at DESC
     LIMIT ${size}
   `;
   return latestPublicCards(rows, size);
 }
 
-/** Сколько готовых статей на витрине — для подписей и пагинации. */
-export async function countPublicArticles(db: PublicArticlesDb = getDb()): Promise<number> {
+/**
+ * Сколько готовых статей на витрине — для подписей и пагинации.
+ *
+ * Считает ровно тот же набор, что и `fetchPublicArticleCards`: аккаунт
+ * витрины плюс публичные статусы. Иначе пагинация обещала бы страницы,
+ * которых нет.
+ */
+export async function countPublicArticles(
+  accountId: string | null,
+  db: PublicArticlesDb = getDb(),
+): Promise<number> {
+  if (accountId === null) {
+    return 0;
+  }
   const [statusA, statusB] = PUBLIC_STATUSES;
   const rows: Array<{ total: string }> = await db.$client`
     SELECT COUNT(*)::text AS total
     FROM articles a
-    WHERE a.status IN (${statusA}, ${statusB})
+    JOIN projects p ON p.id = a.project_id
+    WHERE p.account_id = ${accountId}
+      AND a.status IN (${statusA}, ${statusB})
   `;
   return Number(rows[0]?.total ?? 0);
 }
 
 /**
- * Одна готовая статья по slug или null.
+ * Одна готовая статья аккаунта витрины по slug или null.
  *
  * Slug уникален внутри проекта (`articles_project_id_slug_key`), а не глобально:
- * в двух проектах может быть одинаковый адрес. Витрина показывает первую по
- * свежести строку — это следствие существующей схемы, новой колонки или
- * уникального индекса мы не заводим.
+ * в двух проектах одного аккаунта может быть одинаковый адрес. Витрина
+ * показывает первую по свежести строку — это следствие существующей схемы,
+ * новой колонки или уникального индекса мы не заводим. Чужой аккаунт с таким же
+ * адресом ответа не получает: условие по `p.account_id` в запросе.
  */
 export async function fetchPublicArticleBySlug(
   slug: string,
+  accountId: string | null,
   db: PublicArticlesDb = getDb(),
 ): Promise<PublicArticle | null> {
+  if (accountId === null) {
+    return null;
+  }
   const [statusA, statusB] = PUBLIC_STATUSES;
   const rows: PublicArticleDbRow[] = await db.$client`
     SELECT
@@ -426,8 +475,10 @@ export async function fetchPublicArticleBySlug(
       av.markdown AS v_markdown,
       av.reading_time AS v_reading_time
     FROM articles a
+    JOIN projects p ON p.id = a.project_id
     LEFT JOIN article_versions av ON av.id = a.current_version_id
     WHERE a.slug = ${slug}
+      AND p.account_id = ${accountId}
       AND a.status IN (${statusA}, ${statusB})
     ORDER BY a.published_at DESC NULLS LAST, a.created_at DESC
     LIMIT 1

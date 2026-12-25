@@ -18,9 +18,9 @@
  *
  * Числа панели статистики не выдуманы: три из них — свойства продукта из
  * словаря (шаги пайплайна, цена генерации), четвёртое — реальное количество
- * готовых статей в нашей базе, тот же запрос, что у `/blog`. Если база не
- * ответила, ячейка с числом просто не показывается: лендинг не имеет права
- * падать из-за витрины.
+ * готовых статей витрины (аккаунт из `SHOWCASE_ACCOUNT_ID`), тот же запрос, что
+ * у `/blog`. Если база не ответила, ячейка с числом просто не показывается:
+ * лендинг не имеет права падать из-за витрины.
  *
  * Примеры статей дедуплицируются по slug: адрес уникален только внутри
  * проекта (`articles_project_id_slug_key`), поэтому `key={card.slug}` честен
@@ -39,6 +39,7 @@ import {
   formatReadingTime,
 } from '@/lib/public-articles';
 import { getCurrentActor } from '@/lib/session';
+import { showcaseAccountId } from '@/lib/showcase';
 import { type SearchParams } from '@/lib/search-params';
 
 /** Сколько примеров статей показывать на лендинге. */
@@ -93,14 +94,17 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   // поэтому hero не повторяет ссылку на тарифы третий раз.
   const ctaHref = isSignedIn ? '/app' : '/register';
 
+  // Числа и примеры — из витрины: статьи только аккаунта витрины (SEOArt),
+  // тот же фильтр, что у `/blog`. Не задан — ноль и пустой список.
+  const accountId = showcaseAccountId();
   const [articlesCount, fetchedExamples] = await Promise.all([
-    countPublicArticles().catch(() => null),
-    fetchLatestPublicArticleCards(EXAMPLES_LIMIT).catch(() => []),
+    countPublicArticles(accountId).catch(() => null),
+    fetchLatestPublicArticleCards(accountId, EXAMPLES_LIMIT).catch(() => []),
   ]);
-  // Slug уникален только внутри проекта, две статьи из разных проектов могут
-  // дать одинаковый адрес. `/blog/[slug]` всё равно отдаёт первую по свежести,
-  // так что вторая карточка вела бы в ту же статью; после дедупликации
-  // `key={card.slug}` ниже снова честно уникален.
+  // Slug уникален только внутри проекта, две статьи из разных проектов одного
+  // аккаунта витрины могут дать одинаковый адрес. `/blog/[slug]` всё равно
+  // отдаёт первую по свежести, так что вторая карточка вела бы в ту же статью;
+  // после дедупликации `key={card.slug}` ниже снова честно уникален.
   const examples = dedupeCardsBySlug(fetchedExamples);
   // Ключевая карточка в 04 — работающий сегодня pull API («Любой сайт — REST
   // API», .ig-key в макете). Якорим по содержимому, а не по позиции:

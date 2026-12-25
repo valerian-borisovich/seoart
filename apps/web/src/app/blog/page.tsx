@@ -1,8 +1,9 @@
 /**
- * `/blog` — список готовых статей всех проектов.
+ * `/blog` — список готовых статей аккаунта витрины (нашего SEOArt).
  *
- * Витрина светлая и общая: фильтра по аккаунту нет, наружуходят только статусы
- * `ready`/`published` (фильтр — в `lib/public-articles.ts`). Пагинация через
+ * Витрина светлая, но не общая: наружуходят только статьи проектов аккаунта из
+ * `SHOWCASE_ACCOUNT_ID` и только статусы `ready`/`published` (оба фильтра — в
+ * `lib/public-articles.ts`). Аккаунт не задан — список пуст. Пагинация через
  * `?page=`: мусор в параметре читается как первая страница, а не как ошибка.
  */
 
@@ -18,6 +19,7 @@ import {
   publicPageCount,
 } from '@/lib/public-articles';
 import type { SearchParams } from '@/lib/search-params';
+import { showcaseAccountId } from '@/lib/showcase';
 
 import { ArticleCardList } from './article-card';
 
@@ -42,14 +44,16 @@ export default async function BlogPage({ searchParams }: { readonly searchParams
   const copy = dictionary.blog;
   const common = dictionary.common;
   const query = parsePublicListQuery(params);
+  const accountId = showcaseAccountId();
 
   const [cards, total] = await Promise.all([
-    fetchPublicArticleCards(query),
-    countPublicArticles(),
+    fetchPublicArticleCards(query, accountId),
+    countPublicArticles(accountId),
   ]);
-  // slug уникален только внутри проекта, а витрина показывает все проекты:
-  // дубль-карточка вела бы на `/blog/[slug]` (там первая по свежести) —
-  // убираем её, иначе React получает два одинаковых ключа `card.slug`.
+  // slug уникален только внутри проекта, а в аккаунте витрины проектов может
+  // быть несколько: дубль-карточка вела бы на `/blog/[slug]` (там первая по
+  // свежести) — убираем её, иначе React получает два одинаковых ключа
+  // `card.slug`.
   const uniqueCards = dedupeCardsBySlug(cards);
   const pages = publicPageCount(total, query.limit);
   const isPaged = pages > 1;

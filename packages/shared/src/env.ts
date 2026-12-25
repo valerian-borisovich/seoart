@@ -96,6 +96,19 @@ const envSchema = z.object({
       .url({ error: 'ожидался URL, например https://e9c2-xxxx.ngrok-free.app' })
       .optional(),
   ),
+  /**
+   * UUID аккаунта витрины — чьи статьи показывают публичные `/blog` и `/news`.
+   * Витрина показывает статьи проектов одного аккаунта (нашего SEOArt), а не
+   * всех клиентов: `articles.project_id → projects.account_id`.
+   *
+   * Пустая строка/отсутствие — `undefined`: витрина пуста (fail closed), а не
+   * «показывает всех». Кривое значение — ошибка старта: опечатка в UUID
+   * означала бы пустой блог без объяснения причины.
+   */
+  SHOWCASE_ACCOUNT_ID: z.preprocess(
+    emptyToUndefined,
+    z.uuid({ error: 'ожидался UUID аккаунта витрины' }).optional(),
+  ),
   SESSION_SECRET: z.string().min(32, {
     error: 'нужно не менее 32 символов, сгенерировать: openssl rand -hex 32',
   }),

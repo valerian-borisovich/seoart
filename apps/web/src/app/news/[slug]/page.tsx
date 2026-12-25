@@ -3,8 +3,9 @@
  * ссылка назад ведёт в `/news`, тексты и метаданные — из словаря `news`.
  *
  * Источник один и тот же (см. `/news`): признака новости в базе нет, поэтому
- * страница показывает ту же готовую статью, а различие только в навигации.
- * Вёрстку берём из `../blog/article-view`, чтобы две копии не разъезжались.
+ * страница показывает ту же готовую статью аккаунта витрины, а различие только
+ * в навигации. Вёрстку берём из `../blog/article-view`, чтобы две копии не
+ * разъезжались.
  */
 
 import type { Metadata } from 'next';
@@ -14,6 +15,7 @@ import { notFound } from 'next/navigation';
 import { getDictionary } from '@/lib/i18n';
 import { fetchPublicArticleBySlug, normalizeSlug } from '@/lib/public-articles';
 import type { SearchParams } from '@/lib/search-params';
+import { showcaseAccountId } from '@/lib/showcase';
 
 import { ArticleView } from '@/app/blog/article-view';
 
@@ -35,7 +37,7 @@ export async function generateMetadata({
   const dictionary = await getDictionary(await searchParams);
   const suffix = ` · ${dictionary.product.name}`;
   const slug = await slugOf(params);
-  const article = slug === null ? null : await fetchPublicArticleBySlug(slug);
+  const article = slug === null ? null : await fetchPublicArticleBySlug(slug, showcaseAccountId());
 
   if (article === null) {
     return { title: `${dictionary.news.notFoundHeading}${suffix}` };
@@ -58,7 +60,7 @@ export default async function NewsArticlePage({
   const copy = dictionary.news;
 
   const slug = await slugOf(params);
-  const article = slug === null ? null : await fetchPublicArticleBySlug(slug);
+  const article = slug === null ? null : await fetchPublicArticleBySlug(slug, showcaseAccountId());
   if (article === null) {
     notFound();
   }

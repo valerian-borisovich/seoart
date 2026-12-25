@@ -1,12 +1,12 @@
 /**
- * `/news` — самые свежие готовые статьи.
+ * `/news` — самые свежие готовые статьи аккаунта витрины (нашего SEOArt).
  *
  * Отдельного признака новости в схеме нет: у `articles` нет ни `is_news`, ни
  * типа статьи, и миграцию мы не делаем. Поэтому раздел честно берёт тот же
- * источник, что и `/blog`, и показывает `NEWS_LIMIT` (10) самых свежих по
- * `published_at`. Появится news-генератор (этап P4
- * docs/design/seobot-parity-plan.md) — поменяется только запрос в
- * `fetchLatestPublicArticleCards`, URL раздела останется.
+ * источник, что и `/blog` — статьи аккаунта из `SHOWCASE_ACCOUNT_ID`, — и
+ * показывает `NEWS_LIMIT` (10) самых свежих по `published_at`. Появится
+ * news-генератор (этап P4 docs/design/seobot-parity-plan.md) — поменяется
+ * только запрос в `fetchLatestPublicArticleCards`, URL раздела останется.
  *
  * Карточки импортируем из `../blog/article-card`: вёрстка списка одна, иначе
  * два раздела разъедутся на первой же правке.
@@ -22,6 +22,7 @@ import {
   fetchLatestPublicArticleCards,
 } from '@/lib/public-articles';
 import type { SearchParams } from '@/lib/search-params';
+import { showcaseAccountId } from '@/lib/showcase';
 
 import { ArticleCardList } from '@/app/blog/article-card';
 
@@ -43,10 +44,13 @@ export async function generateMetadata({
 export default async function NewsPage({ searchParams }: { readonly searchParams: SearchParams }) {
   const dictionary = await getDictionary(await searchParams);
   const copy = dictionary.news;
-  // slug уникален только внутри проекта, а витрина показывает все проекты:
-  // дубль-карточка вела бы на ту же статью `/news/[slug]` (там первая по
-  // свежести) — убираем её, иначе React получает два одинаковых ключа `card.slug`.
-  const cards = dedupeCardsBySlug(await fetchLatestPublicArticleCards(NEWS_LIMIT));
+  // slug уникален только внутри проекта, а в аккаунте витрины проектов может
+  // быть несколько: дубль-карточка вела бы на ту же статью `/news/[slug]` (там
+  // первая по свежести) — убираем её, иначе React получает два одинаковых ключа
+  // `card.slug`.
+  const cards = dedupeCardsBySlug(
+    await fetchLatestPublicArticleCards(showcaseAccountId(), NEWS_LIMIT),
+  );
 
   return (
     <div className="space-y-10">

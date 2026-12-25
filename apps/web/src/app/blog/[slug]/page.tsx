@@ -1,10 +1,11 @@
 /**
  * `/blog/<slug>` — одна готовая статья целиком.
  *
- * Неизвестный slug, битый slug и черновик (`planned`/`generating`/`review`/
- * `failed`) дают 404 через `notFound()`: гостю незачем узнавать, что статья
- * существует в черновиках. Тот же порядок, что у публичного REST API
- * (`/api/v1/articles/:slug`). Оформление 404 — в `../not-found.tsx`.
+ * Неизвестный slug, битый slug, чужой аккаунт и черновик
+ * (`planned`/`generating`/`review`/`failed`) дают 404 через `notFound()`: гостю
+ * незачем узнавать, что статья существует в черновиках. Аккаунт витрины не
+ * задан — 404 тоже, и запрос в базу не уходит. Тот же порядок, что у публичного
+ * REST API (`/api/v1/articles/:slug`). Оформление 404 — в `../not-found.tsx`.
  */
 
 import type { Metadata } from 'next';
@@ -14,6 +15,7 @@ import { notFound } from 'next/navigation';
 import { getDictionary } from '@/lib/i18n';
 import { fetchPublicArticleBySlug, normalizeSlug } from '@/lib/public-articles';
 import type { SearchParams } from '@/lib/search-params';
+import { showcaseAccountId } from '@/lib/showcase';
 
 import { ArticleView } from '@/app/blog/article-view';
 
@@ -35,7 +37,7 @@ export async function generateMetadata({
   const dictionary = await getDictionary(await searchParams);
   const suffix = ` · ${dictionary.product.name}`;
   const slug = await slugOf(params);
-  const article = slug === null ? null : await fetchPublicArticleBySlug(slug);
+  const article = slug === null ? null : await fetchPublicArticleBySlug(slug, showcaseAccountId());
 
   if (article === null) {
     return { title: `${dictionary.blog.notFoundHeading}${suffix}` };
@@ -58,7 +60,7 @@ export default async function BlogArticlePage({
   const copy = dictionary.blog;
 
   const slug = await slugOf(params);
-  const article = slug === null ? null : await fetchPublicArticleBySlug(slug);
+  const article = slug === null ? null : await fetchPublicArticleBySlug(slug, showcaseAccountId());
   if (article === null) {
     notFound();
   }

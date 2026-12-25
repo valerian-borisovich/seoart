@@ -6,6 +6,9 @@ import {
   NEWS_LIMIT,
   countPublicArticles,
   dedupeCardsBySlug,
+  fetchLatestPublicArticleCards,
+  fetchPublicArticleBySlug,
+  fetchPublicArticleCards,
   formatPublicDate,
   formatReadingTime,
   isPublicStatus,
@@ -20,6 +23,7 @@ import {
   toPublicArticle,
   toPublicArticleCard,
   type DateFormatCopy,
+  type PublicArticlesDb,
   type PublicArticleCard,
   type PublicArticleDbRow,
 } from './public-articles';
@@ -303,20 +307,90 @@ describe('formatReadingTime', () => {
   });
 });
 
-describe('PUBLIC_STATUSES в SQL', () => {
-  it('счётчик и список готовых статей фильтруются по одним и тем же статусам', async () => {
-    const captured: Array<{ text: string; params: unknown[] }> = [];
-    const db = {
+/** UUID аккаунта витрины (SEOArt) — тот, что приходит из SHOWCASE_ACCOUNT_ID. */
+const SHOWCASE = '3f1a7f2c-8f0e-4c1b-9d2a-0b7c6d5e4f30';
+
+/**
+ * Заглушка подключения: помнит каждый запрос и не даёт сходить в базу молча —
+ * пустой `captured` и есть доказательство того, что запроса не было.
+ */
+function fakeDb(rows: unknown[] = []): {
+  db: PublicArticlesDb;
+  captured: Array<{ text: string; params: unknown[] }>;
+} {
+  const captured: Array<{ text: string; params: unknown[] }> = [];
+  return {
+    captured,
+    db: {
       $client: ((strings: TemplateStringsArray, ...values: unknown[]) => {
         captured.push({ text: strings.join('?'), params: values });
-        return Promise.resolve([{ total: '2' }]);
+        return Promise.resolve(rows);
       }) as never,
-    };
+    },
+  };
+}
 
-    await expect(countPublicArticles(db)).resolves.toBe(2);
+describe('SQL витрины', () => {
+  it('счётчик и список готовых статей фильтруются по одним и тем же статусам', async () => {
+    const { db, captured } = fakeDb([{ total: '2' }]);
+
+    await expect(countPublicArticles(SHOWCASE, db)).resolves.toBe(2);
 
     const query = captured[0];
     expect(query?.text).toContain('a.status IN (');
-    expect(query?.params).toEqual(['ready', 'published']);
+    expect(query?.params).toEqual([SHOWCASE, 'ready', 'published']);
+  });
+
+  it('все четыре выборки джойнят projects и ограничивают выборку аккаунтом витрины', async () => {
+    const { db, captured } = fakeDb([]);
+
+    await fetchPublicArticleCards(parsePublicListQuery({ page: '1', limit: '5' }), SHOWCASE, db);
+    await fetchLatestPublicArticleCards(SHOWCASE, 4, db);
+    await countPublicArticles(SHOWCASE, db);
+    await fetchPublicArticleBySlug('kak-vybrat-kozemolku', SHOWCASE, db);
+
+    expect(captured).toHaveLength(4);
+    for (const query of captured) {
+      expect(query.text).toContain('JOIN projects p ON p.id = a.project_id');
+      expect(query.text).toContain('p.account_id = ?');
+      expect(query.text).toContain('a.status IN (?, ?)');
+      expect(query.params).toContain(SHOWCASE);
+    }
+  });
+
+  it('параметризовано всё: в текст запроса значения не подставляются', async () => {
+    const { db, captured } = fakeDb([]);
+
+    await fetchPublicArticleBySlug('kak-vybrat-kozemolku', SHOWCASE, db);
+    await fetchPublicArticleCards(parsePublicListQuery({ page: '2', limit: '5' }), SHOWCASE, db);
+
+    expect(captured[0]?.params).toEqual(['kak-vybrat-kozemolku', SHOWCASE, 'ready', 'published']);
+    expect(captured[1]?.params).toEqual([SHOWCASE, 'ready', 'published', 5, 10]);
+    expect(captured[1]?.text).not.toContain(SHOWCASE);
+  });
+
+  it('строки из базы становятся карточками и полной статьёй', async () => {
+    const list = fakeDb([dbRow()]);
+    const cards = await fetchPublicArticleCards(parsePublicListQuery({}), SHOWCASE, list.db);
+    expect(cards.map((card) => card.slug)).toEqual(['kak-vybrat-kozemolku']);
+
+    const one = fakeDb([dbRow()]);
+    const article = await fetchPublicArticleBySlug('kak-vybrat-kozemolku', SHOWCASE, one.db);
+    expect(article).toMatchObject({ slug: 'kak-vybrat-kozemolku', html: '<h2>Главное</h2>' });
+
+    const latest = fakeDb([dbRow({ slug: 'свежая' })]);
+    await expect(fetchLatestPublicArticleCards(SHOWCASE, 3, latest.db)).resolves.toHaveLength(1);
+  });
+
+  it('аккаунт витрины не задан: пусто, null и ни одного запроса в базу', async () => {
+    const { db, captured } = fakeDb([dbRow()]);
+
+    await expect(fetchPublicArticleCards(parsePublicListQuery({}), null, db)).resolves.toEqual([]);
+    await expect(fetchLatestPublicArticleCards(null, 5, db)).resolves.toEqual([]);
+    await expect(fetchLatestPublicArticleCards(null, undefined, db)).resolves.toEqual([]);
+    await expect(countPublicArticles(null, db)).resolves.toBe(0);
+    await expect(fetchPublicArticleBySlug('kak-vybrat-kozemolku', null, db)).resolves.toBeNull();
+
+    expect(captured).toEqual([]);
   });
 });
