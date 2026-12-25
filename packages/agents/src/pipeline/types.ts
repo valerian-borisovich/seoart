@@ -125,6 +125,29 @@ export interface CrawlFetchInit {
   /** Редиректы обрабатывает краулер, а не транспорт: каждый переход проверяется. */
   readonly redirect: 'manual';
   readonly signal?: AbortSignal;
+  /**
+   * Проверенный адрес для этого запроса. Транспорт ОБЯЗАН подключаться
+   * именно к нему, а не разрешать имя хоста заново, — иначе между
+   * проверкой и подключением DNS может переключиться (DNS-rebinding).
+   */
+  readonly pin?: { readonly address: string; readonly family: 4 | 6 };
+  /** Потолок размера ответа: транспорт/чтение обязаны оборваться при превышении. */
+  readonly maxBytes?: number;
+}
+
+/**
+ * Reader потока тела ответа — минимальный структурный подмножество
+ * web `ReadableStreamDefaultReader`; DOM-типы не тянутся (в tsconfig
+ * только ES2023).
+ */
+export interface CrawlBodyReader {
+  read(): Promise<{ readonly done: boolean; readonly value?: Uint8Array }>;
+  cancel(reason?: unknown): Promise<void>;
+}
+
+/** Поток тела ответа: читается чанками, без ожидания всего ответа в памяти. */
+export interface CrawlFetchBody {
+  getReader(): CrawlBodyReader;
 }
 
 export interface CrawlFetchResponse {
@@ -132,10 +155,14 @@ export interface CrawlFetchResponse {
   readonly headers: {
     get(name: string): string | null;
   };
+  /** Поток тела, если транспорт умеет отдавать его без считывания целиком. */
+  readonly body?: CrawlFetchBody | null;
+  /** Освободить сокет/поток при обрыве чтения (например, ответ больше лимита). */
+  readonly cancel?: () => void;
   text(): Promise<string>;
 }
 
-/** Seam HTTP для краулера: структурно совместим с глобальным `fetch`. */
+/** Seam HTTP для краулера: форма близка к глобальному `fetch`, плюс `pin`/`maxBytes`. */
 export type CrawlFetch = (url: string, init: CrawlFetchInit) => Promise<CrawlFetchResponse>;
 
 /** Провайдеры и швы, без которых шаги не работают. */
@@ -146,7 +173,7 @@ export interface PipelineDeps {
   /** Обложка: без неё шаг `cover-image` помечается пропущенным. */
   readonly images?: ImageProvider;
   readonly storage?: Storage;
-  /** HTTP для краулера; по умолчанию — глобальный `fetch`. */
+  /** HTTP для краулера; по умолчанию — `defaultPublicFetch` (IP пиннится, тело читается потоково). */
   readonly fetch?: CrawlFetch;
   /** DNS для проверки приватных адресов; по умолчанию — `node:dns/promises`. */
   readonly dns?: DnsResolver;
