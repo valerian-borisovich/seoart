@@ -43,6 +43,10 @@ COPY . .
 # которые на старте валидируют форму окружения (@seoart/shared parseEnv), и без
 # переменных сборка падает. Ни в какие сети отсюда ничего не уходит, а в рантайме
 # эти ENV не действуют — реальные значения приходят из .env.prod (env_file).
+#
+# CREDENTIAL_ENCRYPTION_KEY здесь НЕ нужен: сборка проходит и без него (это
+# проверено отдельной сборкой), а в рантайме его обязательность обеспечивает
+# схема окружения (@seoart/shared), куда значение приходит из .env.prod.
 ENV DATABASE_URL=postgres://build:build@localhost:5432/build \
     REDIS_URL=redis://localhost:6379 \
     SMTP_HOST=localhost \
@@ -59,9 +63,28 @@ RUN pnpm --filter @seoart/web build
 FROM base AS runtime
 
 ENV NODE_ENV=production
+# Каталог реестра pnpm переезжает в домашнюю директорию: /pnpm-store принадлежит
+# root, и под USER node pnpm не смог бы написать туда ни store, ни логи.
+ENV npm_config_store_dir=/home/node/pnpm-store
 
-COPY --from=build /app /app
+# --chown обязателен: приложение под node пишет в .next/cache (next start)
+# и в .storage (обложки), а root-владелец этих путей означал бы EACCES на старте.
+COPY --from=build --chown=node:node /app /app
+
+# Каталог обложек: volume `storage` монтируется в /app/.storage, и при первом
+# монтировании Docker переносит в него права директории из образа. Без неё volume
+# достался бы root, и запись обложек падала бы. .next/cache может отсутствовать
+# в образе (next build его создаёт по месту) — создаём заранее. Владелец /app
+# меняется отдельно: COPY не трогает директорию-приёмник, а её создал WORKDIR от
+# root, и приложению не хватило бы права писать в корень /app.
+RUN mkdir -p /app/.storage /app/.next/cache \
+  && chown node:node /app /app/.storage /app/.next /app/.next/cache
 
 EXPOSE 3000
+
+# Приложение не работает от root: при компрометации процесса (RCE, обход
+# проверки загрузки) у атакующего не будет права писать в слои образа и читать
+# файлы других сервисов в контейнере. Все нужные пути выше принадлежат node.
+USER node
 
 CMD ["pnpm", "--filter", "@seoart/web", "start"]

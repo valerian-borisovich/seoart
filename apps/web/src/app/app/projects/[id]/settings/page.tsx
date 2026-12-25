@@ -5,7 +5,7 @@ import { getDb } from '@seoart/db';
 import { getLocale } from '@/lib/i18n';
 import { getProfileCopy, type ProfileValues } from '@/lib/profile-copy';
 import { getScheduleCopy } from '@/lib/schedule-copy';
-import { requireActor } from '@/lib/session';
+import { getCurrentActor, requireActor } from '@/lib/session';
 
 import { ProfileClient } from './profile-client';
 import { ScheduleClient } from './schedule-client';
@@ -30,8 +30,18 @@ export async function generateMetadata({
   const locale = await getLocale();
   const copy = getProfileCopy(locale);
   const { id } = await params;
-  const rows: Array<{ name: string }> = await getDb().$client`
-    SELECT name FROM projects WHERE id = ${id} LIMIT 1
+  // Тот же контроль доступа, что у самой страницы: актор + `account_id`.
+  // Иначе `<title>` страницы настроек выдавал название чужого проекта любому,
+  // у кого есть id, — имя утекало наружу даже при «не найденном» проекте на
+  // самой странице. Чужому и анониму — общий заголовок без имени: `requireActor`
+  // здесь не годится, он уронил бы metadata редиректом на /login (редирект
+  // делает сама страница).
+  const actor = await getCurrentActor();
+  const rows: Array<{ name: string }> =
+    actor === null
+      ? []
+      : await getDb().$client`
+    SELECT name FROM projects WHERE id = ${id} AND account_id = ${actor.account.id} LIMIT 1
   `;
   const name = rows[0]?.name;
   return { title: (name ? `${name} · ` : '') + copy.heading };

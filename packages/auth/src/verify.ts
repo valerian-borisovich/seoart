@@ -20,6 +20,13 @@ export interface VerifiedEmail {
 /**
  * Подтверждает email.
  *
+ * Claim токена — один `UPDATE ... WHERE used_at IS NULL RETURNING`, а не
+ * «сначала SELECT, потом UPDATE»: два параллельных запроса по одной ссылке
+ * иначе прочитали бы `used_at IS NULL` оба и оба прошли бы подтверждение.
+ * Postgres блокирует вторую транзакцию на этой строке, а после коммита первой
+ * перечитывает условие и не находит подходящей строки — вторая попытка
+ * получает 0 строк и отказ.
+ *
  * @throws AppError('validation_error') — токена нет, он уже использован или истёк.
  */
 export async function verifyEmail(db: Db, token: string): Promise<VerifiedEmail> {
@@ -27,9 +34,9 @@ export async function verifyEmail(db: Db, token: string): Promise<VerifiedEmail>
   const now = new Date();
 
   return db.transaction(async (tx) => {
-    const rows = await tx
-      .select({ id: emailTokens.id, userId: emailTokens.userId })
-      .from(emailTokens)
+    const claimed = await tx
+      .update(emailTokens)
+      .set({ usedAt: now })
       .where(
         and(
           eq(emailTokens.kind, 'verify'),
@@ -38,9 +45,9 @@ export async function verifyEmail(db: Db, token: string): Promise<VerifiedEmail>
           gt(emailTokens.expiresAt, now),
         ),
       )
-      .limit(1);
+      .returning({ userId: emailTokens.userId });
 
-    const row = rows[0];
+    const row = claimed[0];
     if (row === undefined) {
       throw new AppError(
         'validation_error',
@@ -49,7 +56,6 @@ export async function verifyEmail(db: Db, token: string): Promise<VerifiedEmail>
     }
 
     await tx.update(users).set({ emailVerifiedAt: now }).where(eq(users.id, row.userId));
-    await tx.update(emailTokens).set({ usedAt: now }).where(eq(emailTokens.id, row.id));
 
     return { userId: row.userId };
   });

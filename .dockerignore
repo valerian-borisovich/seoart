@@ -7,6 +7,8 @@ coverage
 .env
 .env.prod
 .env.local
+# .env.ru.local, .env.prod.local и прочие локальные варианты — тоже секреты
+.env.*.local
 # локальные файлы и дампы — в прод-образ не попадают
 .storage/
 backups/

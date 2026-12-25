@@ -7,7 +7,7 @@ import { EstimateBlock } from '@/components/usage/estimate-block';
 import { getCountdownCopy } from '@/lib/countdown-copy';
 import { getDictionary, getLocale } from '@/lib/i18n';
 import { loadSchedulerTickState } from '@/lib/scheduler-state';
-import { requireActor } from '@/lib/session';
+import { getCurrentActor, requireActor } from '@/lib/session';
 import {
   articleStatusKey,
   formatDate,
@@ -26,8 +26,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const dictionary = await getDictionary();
   const { id } = await params;
-  const rows: Array<{ name: string }> = await getDb().$client`
-    SELECT name FROM projects WHERE id = ${id} LIMIT 1
+  // Имя проекта — данные владельца, поэтому выборка та же, что у самой страницы:
+  // актор + `account_id`. Без этого `<title>` отдавал название чужого проекта
+  // любому, кто знает id (и анониму), а `<title>` попадает в историю браузера,
+  // кэш поисковиков и заголовки Referer. Чужому и анониму — общий заголовок без
+  // имени: здесь не `requireActor`, иначе metadata для анонима не отдала бы
+  // заголовок вовсе, а уронила бы запрос редиректом (редирект делает страница).
+  const actor = await getCurrentActor();
+  const rows: Array<{ name: string }> =
+    actor === null
+      ? []
+      : await getDb().$client`
+    SELECT name FROM projects WHERE id = ${id} AND account_id = ${actor.account.id} LIMIT 1
   `;
   const name = rows[0]?.name;
   return {

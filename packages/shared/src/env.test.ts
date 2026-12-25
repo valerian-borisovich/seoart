@@ -204,6 +204,37 @@ describe('parseEnv', () => {
     );
   });
 
+  it('production без CREDENTIAL_ENCRYPTION_KEY отклоняет окружение с именем переменной', () => {
+    const message = envError({ ...validEnv(), NODE_ENV: 'production' });
+
+    expect(message).toContain('CREDENTIAL_ENCRYPTION_KEY:');
+    expect(message).toContain('production');
+  });
+
+  it('production с пустой строкой в ключе — та же ошибка: пустая строка значит «не задано»', () => {
+    expect(envError({ ...validEnv(), NODE_ENV: 'production', CREDENTIAL_ENCRYPTION_KEY: '' })).toContain(
+      'CREDENTIAL_ENCRYPTION_KEY:',
+    );
+    expect(envError({ ...validEnv(), NODE_ENV: 'production', CREDENTIAL_ENCRYPTION_KEY: '   ' })).toContain(
+      'CREDENTIAL_ENCRYPTION_KEY:',
+    );
+  });
+
+  it('production с валидным ключом проходит, а dev и test — как раньше, без ключа', () => {
+    const key = 'a'.repeat(64);
+    expect(parseEnv({ ...validEnv(), NODE_ENV: 'production', CREDENTIAL_ENCRYPTION_KEY: key }).NODE_ENV).toBe(
+      'production',
+    );
+    expect(parseEnv({ ...validEnv(), NODE_ENV: 'development' }).CREDENTIAL_ENCRYPTION_KEY).toBeUndefined();
+    expect(parseEnv({ ...validEnv(), NODE_ENV: 'test' }).CREDENTIAL_ENCRYPTION_KEY).toBeUndefined();
+  });
+
+  it('production с кривым ключом ругается на формат, а не на отсутствие', () => {
+    expect(envError({ ...validEnv(), NODE_ENV: 'production', CREDENTIAL_ENCRYPTION_KEY: 'abc' })).toContain(
+      'CREDENTIAL_ENCRYPTION_KEY: ожидалось 64 hex-символа',
+    );
+  });
+
   it('SHOWCASE_ACCOUNT_ID: UUID аккаунта витрины принимается', () => {
     const account = '3f1a7f2c-8f0e-4c1b-9d2a-0b7c6d5e4f30';
     expect(parseEnv({ ...validEnv(), SHOWCASE_ACCOUNT_ID: account }).SHOWCASE_ACCOUNT_ID).toBe(

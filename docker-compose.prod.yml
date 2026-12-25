@@ -17,6 +17,10 @@ x-app: &app
   env_file:
     - .env.prod
   working_dir: /app
+  # no-new-privileges: процесс внутри контейнера не сможет получить новые права
+  # через setuid/setgid-биты бинарников — ни сам web, ни воркер, ни планировщик.
+  security_opt:
+    - no-new-privileges:true
   volumes:
     # Обложки статей живут в volume, а не в слое контейнера.
     - storage:/app/.storage

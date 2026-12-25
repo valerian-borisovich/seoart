@@ -1,11 +1,14 @@
 /**
  * Сброс пароля: письмо со ссылкой на 1 час, ссылка работает один раз.
  *
- * Два правила безопасности из раздела 12 дизайна:
+ * Три правила безопасности из раздела 12 дизайна:
  *  — «письма нет для несуществующего адреса» не показываем: отказ по любому
  *    email дал бы список зарегистрированных ящиков;
  *  — после смены пароля отзываем все сессии: кто бы ни вошёл со старым
- *    паролем, он должен оказаться за дверью.
+ *    паролем, он должен оказаться за дверью;
+ *  — новая ссылка гасит прежние: рабочая ссылка одна, иначе старая ссылка из
+ *    старого письма остаётся живым доступом к смене пароля (письма читают
+ *    годами, а доступ по старой ссылке не отзывается).
  */
 
 import { and, eq, gt, isNull } from 'drizzle-orm';
@@ -35,6 +38,20 @@ export async function requestPasswordReset(db: Db, email: string): Promise<void>
     return;
   }
 
+  // Прежние неиспользованные reset-токены гасим ДО вставки нового: иначе старая
+  // ссылка из прошлого письма продолжает менять пароль ещё час после того,
+  // как человек нажал «забыли пароль» во второй раз.
+  await db
+    .update(emailTokens)
+    .set({ usedAt: new Date() })
+    .where(
+      and(
+        eq(emailTokens.userId, user.id),
+        eq(emailTokens.kind, 'reset'),
+        isNull(emailTokens.usedAt),
+      ),
+    );
+
   const resetToken = generateToken();
   await db.insert(emailTokens).values({
     userId: user.id,
@@ -53,6 +70,10 @@ export async function requestPasswordReset(db: Db, email: string): Promise<void>
  * Меняет пароль по токену из письма: хеш обновляется, токен гаснет,
  * все сессии пользователя удаляются.
  *
+ * Claim токена — один `UPDATE ... WHERE used_at IS NULL RETURNING` (как в
+ * `verifyEmail`): SELECT + UPDATE по отдельности пропустили бы две параллельные
+ * смены пароля по одной и той же ссылке.
+ *
  * @throws AppError('validation_error') — токен не годится или пароль короткий.
  */
 export async function confirmPasswordReset(
@@ -68,9 +89,9 @@ export async function confirmPasswordReset(
   const now = new Date();
 
   await db.transaction(async (tx) => {
-    const rows = await tx
-      .select({ id: emailTokens.id, userId: emailTokens.userId })
-      .from(emailTokens)
+    const claimed = await tx
+      .update(emailTokens)
+      .set({ usedAt: now })
       .where(
         and(
           eq(emailTokens.kind, 'reset'),
@@ -79,9 +100,9 @@ export async function confirmPasswordReset(
           gt(emailTokens.expiresAt, now),
         ),
       )
-      .limit(1);
+      .returning({ userId: emailTokens.userId });
 
-    const row = rows[0];
+    const row = claimed[0];
     if (row === undefined) {
       throw new AppError(
         'validation_error',
@@ -90,7 +111,6 @@ export async function confirmPasswordReset(
     }
 
     await tx.update(users).set({ passwordHash }).where(eq(users.id, row.userId));
-    await tx.update(emailTokens).set({ usedAt: now }).where(eq(emailTokens.id, row.id));
     // Сессии удаляем здесь же, а не вызовом revokeAllSessions: той же транзакцией,
     // чтобы не было момента «пароль новый, а старая сессия ещё жива».
     await tx.delete(sessions).where(eq(sessions.userId, row.userId));

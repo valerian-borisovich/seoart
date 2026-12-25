@@ -54,7 +54,7 @@ const boolFromEnv = (fallback: 'true' | 'false') =>
       .transform((value) => value === 'true'),
   );
 
-const envSchema = z.object({
+const envSchemaBase = z.object({
   NODE_ENV: z.preprocess(
     emptyToUndefined,
     z.enum(['development', 'test', 'production'], {
@@ -118,7 +118,10 @@ const envSchema = z.object({
    * из `SESSION_SECRET` (`sha256(SESSION_SECRET)`), и смена `SESSION_SECRET` делает
    * уже сохранённые секреты нечитаемыми. Потеря или смена ключа = потеря секретов,
    * поэтому копию ключа хранят вместе с бэкапами, вне VPS.
-   * Пустая строка/отсутствие — «не задано» (dev-режим с fallback на SESSION_SECRET).
+   *
+   * Пустая строка/отсутствие — «не задано» (dev-режим с fallback на
+   * SESSION_SECRET). В production отсутствие уже не разрешено: см. `superRefine`
+   * ниже по файлу.
    */
   CREDENTIAL_ENCRYPTION_KEY: z.preprocess(
     emptyToUndefined,
@@ -296,6 +299,32 @@ const envSchema = z.object({
   ),
 });
 
+/**
+ * Кросс-правила, которые нельзя выразить одной схемой поля.
+ *
+ * `CREDENTIAL_ENCRYPTION_KEY` в production обязателен. Без него
+ * `credential-vault` выводит ключ из `SESSION_SECRET`, и смена `SESSION_SECRET`
+ * (обычная операция при утечке) делает уже сохранённые секреты клиентов
+ * нечитаемыми — то есть молча теряет их. В dev и тесте ключ по-прежнему
+ * опционален: там секреты не боевые, а падать на каждом клоне репозитория
+ * окружение не должно.
+ *
+ * Проверка в схеме окружения, а не внутри `credential-vault`: она относится ко
+ * всем процессам приложения сразу и не зависит от того, сохранён ли уже хоть
+ * один клиентский секрет.
+ */
+const envSchema = envSchemaBase.superRefine((env, ctx) => {
+  if (env.NODE_ENV !== 'production' || env.CREDENTIAL_ENCRYPTION_KEY !== undefined) {
+    return;
+  }
+  ctx.addIssue({
+    code: 'custom',
+    path: ['CREDENTIAL_ENCRYPTION_KEY'],
+    message: 'в production ключ обязателен, сгенерировать: openssl rand -hex 32',
+    input: env.CREDENTIAL_ENCRYPTION_KEY,
+  });
+});
+
 /** Валидированный набор переменных окружения. */
 export type Env = z.infer<typeof envSchema>;
 
@@ -308,9 +337,12 @@ export type EnvSource = Record<string, string | undefined>;
  * от «значение не подошло» нельзя: payload почти одинаков.
  * Вложенных полей в схеме нет, поэтому путь из одного сегмента — это имя
  * переменной; для остальных путей причину отдаём текстом zod.
+ *
+ * `custom`-issue (кросс-правила вроде «ключ обязателен в production») текст
+ * несёт сама и он содержательнее, чем «не задана», — не подменяем его.
  */
 function isNotSet(issue: EnvIssue, source: EnvSource): boolean {
-  if (issue.path.length !== 1) {
+  if (issue.code === 'custom' || issue.path.length !== 1) {
     return false;
   }
   const raw = source[issue.path.map(String).join('.')];

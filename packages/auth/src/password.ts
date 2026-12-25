@@ -13,10 +13,30 @@ import { AppError, PASSWORD_MIN_LENGTH } from '@seoart/shared';
 export const BCRYPT_COST = 12;
 
 /**
- * Минимальная длина пароля. Бросает `validation_error`, чтобы форма могла
+ * Верхняя граница пароля в байтах UTF-8.
+ *
+ * bcrypt читает из входа ровно первые 72 байта, а остальное отбрасывает молча.
+ * Без ограничения «пароль из 100 символов» и «тот же пароль + ещё 28 символов»
+ * дали бы один хеш: вход принимал бы не тот пароль, а смена пароля не
+ * объясняла бы пользователю, почему это произошло. Поэтому длиннее 72 байт
+ * пароль отклоняем на входе, а не тихо обрезаем.
+ */
+export const PASSWORD_MAX_BYTES = 72;
+
+/**
+ * Правила приёма пароля от человека: не короче минимума и не длиннее того,
+ * что реально читает bcrypt. Бросает `validation_error`, чтобы форма могла
  * показать то же сообщение, что видит пользователь.
  */
 export function assertPasswordPolicy(plain: string): void {
+  if (Buffer.byteLength(plain, 'utf8') > PASSWORD_MAX_BYTES) {
+    throw new AppError(
+      'validation_error',
+      `Пароль не должен быть длиннее ${PASSWORD_MAX_BYTES} байт — bcrypt учитывает только столько`,
+      { details: { maxBytes: PASSWORD_MAX_BYTES } },
+    );
+  }
+
   if (plain.length >= PASSWORD_MIN_LENGTH) {
     return;
   }

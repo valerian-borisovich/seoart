@@ -18,6 +18,9 @@ coverage/
 # локальное хранилище обложек (в проде — отдельный volume)
 .storage/
 
+# дампы БД и архивы тома из scripts/backup.sh — в git им не место
+backups/
+
 # логи и временные файлы
 *.log
 npm-debug.log*
