@@ -24,6 +24,8 @@ const PRIVATE_SUFFIXES: readonly string[] = [
   '.internal',
   '.localdomain',
   '.home.arpa',
+  '.lan',
+  '.intra',
 ];
 
 export type PublicUrlRejection = {
@@ -92,51 +94,169 @@ function isPrivateIpv4(octets: readonly number[]): boolean {
   return first >= 224;
 }
 
-/** Две hex-группы IPv6 → IPv4 для отображённых адресов `::ffff:x.x.x.x`. */
-function ipv4FromMappedGroups(tail: string): number[] | undefined {
-  const groups = tail.split(':');
-  if (groups.length !== 2) {
-    return undefined;
+/** Hex-группа IPv6: от одной до четырёх шестнадцатеричных цифр. */
+const IPV6_GROUP_RE = /^[0-9a-f]{1,4}$/;
+
+/**
+ * Разобрать перечисление групп IPv6; последний токен может быть IPv4-хвостом
+ * вида `a.b.c.d` — он занимает сразу две группы (младшие 32 бита).
+ *
+ * `allowIpv4Tail` — `false` для начала адреса: IPv4-хвост бывает только в конце.
+ */
+function parseIpv6GroupList(tokens: readonly string[], allowIpv4Tail: boolean): number[] | undefined {
+  const groups: number[] = [];
+  const lastIndex = tokens.length - 1;
+  for (const [index, token] of tokens.entries()) {
+    if (allowIpv4Tail && index === lastIndex && token.includes('.')) {
+      const octets = ipv4Octets(token);
+      if (octets === undefined) {
+        return undefined;
+      }
+      const [a = 0, b = 0, c = 0, d = 0] = octets;
+      groups.push((a << 8) | b, (c << 8) | d);
+      continue;
+    }
+    if (!IPV6_GROUP_RE.test(token)) {
+      return undefined;
+    }
+    groups.push(Number.parseInt(token, 16));
   }
-  const hexA = groups[0] ?? '';
-  const hexB = groups[1] ?? '';
-  if (!/^[0-9a-f]{1,4}$/.test(hexA) || !/^[0-9a-f]{1,4}$/.test(hexB)) {
-    return undefined;
-  }
-  const packed = (Number.parseInt(hexA, 16) << 16) | Number.parseInt(hexB, 16);
-  return [
-    (packed >>> 24) & 0xff,
-    (packed >>> 16) & 0xff,
-    (packed >>> 8) & 0xff,
-    packed & 0xff,
-  ];
+  return groups;
 }
 
-/** Приватные и служебные адреса IPv6 (после нормализации парсером URL). */
-function isPrivateIpv6(host: string): boolean {
-  const address = host.split('%')[0] ?? '';
-  if (address === '::1' || address === '::') {
+/**
+ * Разложить IPv6-литерал (без скобок, зона `%eth0` уже отброшена) в 8 групп по 16 бит.
+ *
+ * Собственный парсер — без `node:*`, модуль остаётся чистым и работает и в web,
+ * и в worker. Принимаются полная и сжатая форма (`::` не более одного раза),
+ * hex-группы по 1–4 цифры и IPv4-хвост в последних 32 битах. Всё IPv6-подобное,
+ * что не складывается ровно в 8 групп («`foo:bar`», «`2001:db8`», «`:::`»,
+ * «`1:2:3`», «`::ffff:999.1.1.1`»), — `undefined`.
+ */
+function parseIpv6Groups(address: string): number[] | undefined {
+  if (address === '') {
+    return undefined;
+  }
+  const compressed = address.indexOf('::');
+  if (compressed === -1) {
+    const groups = parseIpv6GroupList(address.split(':'), true);
+    return groups !== undefined && groups.length === 8 ? groups : undefined;
+  }
+  if (address.indexOf('::', compressed + 1) !== -1) {
+    return undefined;
+  }
+  const headText = address.slice(0, compressed);
+  const tailText = address.slice(compressed + 2);
+  const head = parseIpv6GroupList(headText === '' ? [] : headText.split(':'), false);
+  if (head === undefined) {
+    return undefined;
+  }
+  const tail = parseIpv6GroupList(tailText === '' ? [] : tailText.split(':'), true);
+  if (tail === undefined) {
+    return undefined;
+  }
+  if (head.length + tail.length > 8) {
+    return undefined;
+  }
+  const zeros = Array.from({ length: 8 - head.length - tail.length }, () => 0);
+  return [...head, ...zeros, ...tail];
+}
+
+/**
+ * Приватные и служебные диапазоны IPv6 — сравнение по группам, поэтому форма
+ * записи (сжатая, полная, с ведущими нулями, IPv4-хвостом) на результат не влияет.
+ */
+function isPrivateIpv6Groups(groups: readonly number[]): boolean {
+  const [g0 = 0, g1 = 0, g2 = 0, g3 = 0, g4 = 0, g5 = 0, g6 = 0, g7 = 0] = groups;
+  // Нули в группах g1..g4 — они разделяют первую группу и младшие 32 бита,
+  // в которых живёт вложенный IPv4 (правила :: и ::ffff: ниже).
+  const quiet = (g1 | g2 | g3 | g4) === 0;
+
+  // :: — недействительный адрес, ::1 — петлевой (любая запись: 0:0:0:0:0:0:0:1).
+  if (g0 === 0 && quiet && g5 === 0 && g6 === 0 && (g7 === 0 || g7 === 1)) {
     return true;
   }
-  // fc00::/7 — unique local: первая группа начинается с fc или fd.
-  if (/^f[cd][0-9a-f]{2}:/.test(address)) {
+  // ::ffff:a.b.c.d и ::ffff:xxxx:yyyy — IPv4-отображённые: решение за вложенным IPv4.
+  if (g0 === 0 && quiet && g5 === 0xffff) {
+    return isPrivateIpv4([(g6 >>> 8) & 0xff, g6 & 0xff, (g7 >>> 8) & 0xff, g7 & 0xff]);
+  }
+  // fc00::/7 — unique local.
+  if ((g0 & 0xfe00) === 0xfc00) {
     return true;
   }
   // fe80::/10 — link-local.
-  if (/^fe[89ab][0-9a-f]:/.test(address)) {
+  if ((g0 & 0xffc0) === 0xfe80) {
     return true;
   }
-  const mapped = /^::ffff:([0-9a-f:.]+)$/.exec(address);
-  const embedded = mapped?.[1];
-  if (embedded !== undefined) {
-    const octets = embedded.includes('.') ? ipv4Octets(embedded) : ipv4FromMappedGroups(embedded);
-    return octets === undefined ? true : isPrivateIpv4(octets);
+  // ff00::/8 — multicast (ff02::1 и прочие групповые адреса).
+  if ((g0 & 0xff00) === 0xff00) {
+    return true;
+  }
+  // 2001:db8::/32 — документация (IANA special purpose).
+  if (g0 === 0x2001 && g1 === 0x0db8) {
+    return true;
+  }
+  // 64:ff9b::/96 — well-known префикс NAT64: старшие 96 бит фиксированы,
+  // в младших 32 лежит IPv4, на принадлежность диапазона он не влияет.
+  if (g0 === 0x0064 && g1 === 0xff9b && (g2 | g3 | g4 | g5) === 0) {
+    return true;
+  }
+  // 2002::/16 — 6to4: в адрес упакован IPv4, туннель к собственной сети.
+  if (g0 === 0x2002) {
+    return true;
+  }
+  // 2001:0000::/32 — Teredo: IPv6 поверх UDP по IPv4.
+  if (g0 === 0x2001 && g1 === 0x0000) {
+    return true;
   }
   return false;
 }
 
+/**
+ * Приватные и служебные адреса IPv6.
+ *
+ * Нераспарсиваемое значение — `true` (fail-closed): отсутствие совпадения с
+ * приватным диапазоном не означает, что адрес публичный.
+ */
+function isPrivateIpv6(host: string): boolean {
+  const address = (host.split('%')[0] ?? '').toLowerCase();
+  const groups = parseIpv6Groups(address);
+  if (groups === undefined) {
+    return true;
+  }
+  return isPrivateIpv6Groups(groups);
+}
+
+/**
+ * Приватный ли IP-литерал (IPv4 или IPv6, без скобок и зоны `%eth0`).
+ *
+ * Не-IP значения сюда не подходят: `checkPublicHttpUrl` для доменных имён
+ * смотрит суффиксы, а `safe-fetch` резолвит домен и проверяет каждый адрес
+ * через эту функцию. IPv6 сравнивается по группам, поэтому диапазон опознаётся
+ * в любой записи; для отображённых `::ffff:a.b.c.d` и `::ffff:xxxx:yyyy`
+ * проверяем вложенный IPv4 по тем же диапазонам, что и обычные IPv4.
+ *
+ * Всё, что не распаралось (в том числе IPv6-подобный мусор вроде `foo:bar`),
+ * — `true` (fail-closed).
+ */
+export function isPrivateAddress(address: string): boolean {
+  const normalized = address.trim().toLowerCase();
+  if (normalized === '') {
+    return true;
+  }
+  const octets = ipv4Octets(normalized);
+  if (octets !== undefined) {
+    return isPrivateIpv4(octets);
+  }
+  if (normalized.includes(':')) {
+    return isPrivateIpv6(normalized);
+  }
+  // Не удалось распарсить — считаем непригодным (fail-closed).
+  return true;
+}
+
 /** Приватный ли хост: IP-литерал из запрещённого диапазона или служебное имя. */
-function isPrivateHost(rawHost: string): boolean {
+export function isPrivateHost(rawHost: string): boolean {
   const host = normalizeHost(rawHost);
   if (host === '') {
     return true;
