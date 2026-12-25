@@ -4,8 +4,10 @@
  * Чистые функции отдельно от HTTP, чтобы покрыть юнит-тестами без сети:
  *   - `signatureHeader`  — заголовок `x-seoart-signature: sha256=<HMAC>`
  *   - `buildPayload`     — JSON тела (событие + статья + sentAt)
- *   - `isPrivateHost`    — SSRF-защита: только http(s), не приватные хосты
  *   - `sleep`            — пауза между ретраями
+ * Проверка адреса (`validateWebhookUrl`) и `isPrivateHost` живут в
+ * `./webhook-url` и `./public-url` — здесь только реэкспорт: их берёт и
+ * клиентская форма, которой нельзя тянуть `safe-fetch` с `node:dns/promises`.
  *
  * `deliverWebhook` делает один POST через SSRF-безопасный `safeFetch` с
  * таймаутом 5 с, до 3 попыток с паузами 1 с / 2 с. IP закрепляется перед
@@ -21,10 +23,12 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { type Db } from '@seoart/db';
 
-import { isPrivateHost } from './public-url';
 import { safeFetch, SafeFetchError, type SafeFetch } from './safe-fetch';
 
 export { isPrivateHost } from './public-url';
+// Проверка адреса живёт в `./webhook-url` (её берёт и клиентская форма), а
+// отсюда реэкспортируется, чтобы не менять существующие импорты.
+export { validateWebhookUrl } from './webhook-url';
 
 /** Таймаут одной попытки доставки, мс. */
 export const DELIVERY_TIMEOUT_MS = 5000;
@@ -68,30 +72,7 @@ export function buildPayload(input: {
 }
 
 /**
- * Полная валидация webhook URL: scheme http/https, hostname не приватный,
- * длина в пределах разумного. Возвращает `null` — ок, иначе текстовую причину
- * (её кладём в `error` записи доставки).
- */
-export function validateWebhookUrl(raw: string): string | null {
-  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) {
-    return 'url_length';
-  }
-  let parsed: URL;
-  try {
-    parsed = new URL(raw);
-  } catch {
-    return 'url_parse';
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return 'url_scheme';
-  }
-  if (isPrivateHost(parsed.hostname)) {
-    return 'url_private_host';
-  }
-  return null;
-}
-
-/** Пауза, мс. Вынесена в функцию, чтобы в тестах можно было подменить. */
+ * Пауза, мс. Вынесена в функцию, чтобы в тестах можно было подменить. */
 export async function sleep(ms: number): Promise<void> {
   await new Promise<void>((resolve) => setTimeout(resolve, ms));
 }

@@ -8,7 +8,7 @@
  * строк из известного набора событий, минимум 1, максимум 16).
  */
 
-import { validateWebhookUrl } from './webhook-delivery';
+import { validateWebhookUrl } from './webhook-url';
 
 /** Разрешённые события; расширение списка — это отдельная фича. */
 export const KNOWN_EVENTS = ['article.published'] as const;
