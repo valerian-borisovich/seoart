@@ -25,9 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   const dictionary = dictionaries[locale];
-  // Авторизованный пользователь: логотип и Home ведут в кабинет, в навигации —
-  // Dashboard, а справа от переключателя языка — кнопка Logout. Гость видит
-  // старое меню.
+  // Авторизованный пользователь: логотип ведёт в кабинет, в навигации —
+  // Dashboard, а справа от переключателя языка — кнопка Logout. Гость в
+  // навигации пункта «на главную» не видит: ссылка на главную остаётся только
+  // на логотипе.
   const actor = await getCurrentActor();
   const homeHref = actor !== null ? '/app' : '/';
 
@@ -57,11 +58,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 >
                   {dictionary.nav.dashboard}
                 </Link>
-              ) : (
-                <Link href="/" className="py-[0.3rem] hover:text-primary focus-visible:outline-accent">
-                  {dictionary.nav.home}
-                </Link>
-              )}
+              ) : null}
               <Link
                 href="/pricing"
                 className="py-[0.3rem] hover:text-primary focus-visible:outline-accent"

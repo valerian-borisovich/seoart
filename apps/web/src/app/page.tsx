@@ -4,11 +4,12 @@
  * визуальный ритм макета, а не его CSS: классы макета заменены утилитами
  * Tailwind на токенах из globals.css (таблица «токен → класс» — §8.2).
  *
- * Порядок: hero, затем семь нумерованных секций — 01 статистика,
- * 02 «как это работает», 03 журнал прогона, 04 куда попадают статьи,
- * 05 примеры статей, 06 подводка к FAQ, 07 финальный CTA.
- * Инверсная полоса от края до края (`bleed`) только у 07 — как `.s-final`
- * в макете; у 01 фона нет, там белая панель surface-raised над hero.
+ * Порядок: hero, затем секции — статистика, «как это работает», журнал
+ * прогона, куда попадают статьи, примеры статей, подводка к FAQ, финальный
+ * CTA. Всё содержимое секций начинается от левого края контейнера.
+ * Инверсная полоса от края до края (`bleed`) только у финального CTA — как
+ * `.s-final` в макете; у статистики фона нет, там белая панель
+ * surface-raised над hero.
  * Вертикальный ритм — `mt-(--section-…)` по §4.4;
  * общую обёртку со `space-y-16` убираем, она воюет с ритмом макета.
  *
@@ -45,27 +46,19 @@ import { type SearchParams } from '@/lib/search-params';
 /** Сколько примеров статей показывать на лендинге. */
 const EXAMPLES_LIMIT = 3;
 
-/** Склейка классов: false-значения выбрасываются — для карточки-ключа 04. */
+/** Склейка классов: false-значения выбрасываются — для шапок секций и
+ *  карточки-ключа в секции интеграций. */
 function cx(...parts: Array<string | false>): string {
   return parts.filter(Boolean).join(' ');
 }
 
-/** Метка-номер секции: визуальное украшение, не читается скринридером.
- *  Кегль meta-tight (12 px, трекинг .12em) — как `.idx` в макете. */
-const indexClasses = 'select-none font-mono text-meta-tight text-tertiary';
-
-/** Шапка секции по §4.5: hairline сверху, рельс номера, `h2 text-headline`. */
+/** Шапка секции по §4.5: hairline сверху, `h2 text-headline` от левого края. */
 function secHeadClasses(sm = false): string {
-  return cx(
-    'grid grid-cols-1 items-baseline gap-x-gutter gap-y-3 border-t pt-5',
-    'md:grid-cols-[3.25rem_minmax(0,1fr)] lg:grid-cols-[var(--rail)_minmax(0,1fr)]',
-    sm ? 'mb-0 border-strong' : 'mb-12 border-primary',
-  );
+  return cx('border-t pt-5', sm ? 'mb-0 border-strong' : 'mb-12 border-primary');
 }
 
-/** Подводка под шапкой секции по §4.5: −20 px / 48 px, на мобильном без сдвига. */
-const secNoteClasses =
-  '-mt-5 mb-12 max-w-(--measure) text-lede text-secondary md:ms-[5.75rem] lg:ms-[7rem]';
+/** Подводка под шапкой секции по §4.5: −20 px сверху / 48 px снизу. */
+const secNoteClasses = '-mt-5 mb-12 max-w-(--measure) text-lede text-secondary';
 
 /** Пункт списка: пара `item-title` + `item-body` по §3.2 (ровная иерархия). */
 const itemTitleClasses = 'text-item-title';
@@ -106,8 +99,8 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   // отдаёт первую по свежести, так что вторая карточка вела бы в ту же статью;
   // после дедупликации `key={card.slug}` ниже снова честно уникален.
   const examples = dedupeCardsBySlug(fetchedExamples);
-  // Ключевая карточка в 04 — работающий сегодня pull API («Любой сайт — REST
-  // API», .ig-key в макете). Якорим по содержимому, а не по позиции:
+  // Ключевая карточка секции интеграций — работающий сегодня pull API («Любой
+  // сайт — REST API», .ig-key в макете). Якорим по содержимому, а не по позиции:
   // copy.integrations.items[0].title в обеих локалях — этот заголовок, но
   // перестановка элементов словаря не должна переносить акцент на WordPress.
   const keyIntegrationIndex = copy.integrations.items.findIndex((item) =>
@@ -145,7 +138,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </p>
       </section>
 
-      {/* 01 — статистика: НЕ полоса, в макете .s-stats фона не имеет; панель
+      {/* Статистика: НЕ полоса, в макете .s-stats фона не имеет; панель
           цифр — роль surface-raised (§2.1): цвет surface, отличие border-subtle
           + shadow-lift + z-index. Несёт единственную на страницу тень (§5.3)
           и наезжает на hero отрицательным маргином (§4.4). */}
@@ -154,9 +147,6 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         className="mt-(--section-stats) max-md:mt-(--section-stats-sm)"
       >
         <h2 id="home-stats" className="mb-5 text-item-lead font-semibold">
-          <span aria-hidden="true" className="select-none font-mono text-meta-tight text-tertiary">
-            01 /{' '}
-          </span>
           {copy.stats.heading}
         </h2>
         <dl
@@ -179,23 +169,20 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
           ))}
           {articlesCount === null ? null : (
             <div className="flex flex-col gap-3.5 bg-surface p-[clamp(1.5rem,2.5vw,2.25rem)]">
-              <dt className="font-mono text-metric text-accent">{articlesCount}</dt>
-              <dd className="text-item-body text-primary">{copy.stats.articlesLabel}</dd>
+              <dt className="font-mono text-metric text-primary">{articlesCount}</dt>
+              <dd className="text-item-body text-secondary">{copy.stats.articlesLabel}</dd>
             </div>
           )}
         </dl>
       </section>
 
-      {/* 02 — как это работает: три шага одной типографской парой, отличие
+      {/* «Как это работает»: три шага одной типографской парой, отличие
           первого — только акцентная линия сверху (.step-1 в макете). */}
       <section
         aria-labelledby="home-how"
         className="mt-(--section-how) max-md:mt-(--section-how-sm)"
       >
         <div className={secHeadClasses()}>
-          <span aria-hidden="true" className={indexClasses}>
-            02
-          </span>
           <h2 id="home-how" className="text-headline">
             {copy.howItWorksHeading}
           </h2>
@@ -217,30 +204,24 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </ol>
       </section>
 
-      {/* 03 — журнал прогона: строки с mono-номером в рельсе, а не одинаковые
-          карточки; ведущей строки нет, все шесть равны (§3.2). */}
+      {/* Журнал прогона: строки списка с hairline-разделителями, а не
+          одинаковые карточки; ведущей строки нет, все шесть равны (§3.2). */}
       <section
         aria-labelledby="home-features"
         className="mt-(--section-run) max-md:mt-(--section-run-sm)"
       >
         <div className={secHeadClasses()}>
-          <span aria-hidden="true" className={indexClasses}>
-            03
-          </span>
           <h2 id="home-features" className="text-headline">
             {copy.features.heading}
           </h2>
         </div>
         <p className={secNoteClasses}>{copy.features.subheading}</p>
         <div className="border-b border-subtle">
-          {copy.features.items.map((item, index) => (
+          {copy.features.items.map((item) => (
             <article
               key={item.title}
-              className="grid grid-cols-1 gap-x-gutter gap-y-3 border-t border-subtle py-8 hover:bg-surface-hover md:grid-cols-[3.25rem_minmax(0,1fr)] lg:grid-cols-[var(--rail)_minmax(0,1fr)]"
+              className="grid grid-cols-1 gap-x-gutter gap-y-3 border-t border-subtle py-8 hover:bg-surface-hover"
             >
-              <span aria-hidden="true" className={indexClasses}>
-                {String(index + 1).padStart(2, '0')}
-              </span>
               <div>
                 <h3 className={itemTitleClasses}>{item.title}</h3>
                 <p className={`mt-3 ${itemBodyClasses}`}>{item.text}</p>
@@ -250,7 +231,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </div>
       </section>
 
-      {/* 04 — куда попадают статьи: плотная сетка со швами 1 px (§5.2 п.6,
+      {/* Куда попадают статьи: плотная сетка со швами 1 px (§5.2 п.6,
           .igrid в макете); ключевая ячейка — surface-key с акцентным штрихом
           2 px сверху, полностью акцентная рамка запрещена (§5.2 п.4). */}
       <section
@@ -258,9 +239,6 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         className="mt-(--section-integrations) max-md:mt-(--section-integrations-sm)"
       >
         <div className={secHeadClasses()}>
-          <span aria-hidden="true" className={indexClasses}>
-            04
-          </span>
           <h2 id="home-integrations" className="text-headline">
             {copy.integrations.heading}
           </h2>
@@ -290,9 +268,9 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </p>
       </section>
 
-      {/* 05 — примеры статей: одна колонка на всех ширинах (.ex-grid в макете —
-          minmax(0,1fr)): сверху шапка с кнопками, под ней список карточек без
-          номеров; первая статья крупнее (.ex-1 = subhead). */}
+      {/* Примеры статей: одна колонка на всех ширинах (.ex-grid в макете —
+          minmax(0,1fr)): сверху шапка с кнопками, под ней список карточек;
+          первая статья крупнее (.ex-1 = subhead). */}
       <section
         aria-labelledby="home-examples"
         className="mt-(--section-examples) max-md:mt-(--section-examples-sm)"
@@ -300,9 +278,6 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         <div className="flex flex-col gap-10">
           <div className="flex flex-col gap-7">
             <div className={secHeadClasses(true)}>
-              <span aria-hidden="true" className={indexClasses}>
-                05
-              </span>
               <h2 id="home-examples" className="text-headline">
                 {copy.examples.heading}
               </h2>
@@ -355,16 +330,12 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </div>
       </section>
 
-      {/* 06 — подводка к FAQ: панель с рельсом номера, hairline-рамкой и
-          кнопкой-призраком. */}
+      {/* Подводка к FAQ: панель с hairline-рамкой и кнопкой-призраком. */}
       <section
         aria-labelledby="home-faq"
         className="mt-(--section-faq) max-md:mt-(--section-faq-sm)"
       >
-        <div className="grid grid-cols-1 gap-x-gutter gap-y-5 rounded-card border border-subtle bg-surface p-[clamp(1.75rem,4vw,3.5rem)] md:grid-cols-[3.25rem_minmax(0,1fr)] lg:grid-cols-[var(--rail)_minmax(0,1fr)]">
-          <span aria-hidden="true" className={indexClasses}>
-            06
-          </span>
+        <div className="grid grid-cols-1 gap-x-gutter gap-y-5 rounded-card border border-subtle bg-surface p-[clamp(1.75rem,4vw,3.5rem)]">
           <div className="flex flex-col items-start gap-5">
             <h2 id="home-faq" className="text-title">
               {copy.faqTeaser.heading}
@@ -385,16 +356,10 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </div>
       </section>
 
-      {/* 07 — финальный CTA: инверсная полоса bleed на всю ширину, контент
+      {/* Финальный CTA: инверсная полоса bleed на всю ширину, контент
           заново в контейнере; вторая кнопка — «на полосе» (§6.1). */}
       <section className="bleed mt-(--section-final) max-md:mt-(--section-final-sm) bg-band py-[clamp(3.5rem,7vw,6.5rem)]">
         <div className="mx-auto w-full max-w-wrap px-(--wrap-pad)">
-          <span
-            aria-hidden="true"
-            className="mb-10 block select-none font-mono text-meta-tight text-band-muted"
-          >
-            07
-          </span>
           {/* Финальный CTA — шаг display-alt (§3.2 и .final-grid h2 в макете),
               не headline. */}
           <h2 className="text-display-alt text-band-foreground">{copy.finalCta.heading}</h2>
