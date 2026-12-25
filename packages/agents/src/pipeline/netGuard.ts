@@ -14,14 +14,28 @@
  * 4. ограничить таймаут и размер ответа: страница клиента не должна
  *    съесть всю память воркера.
  *
+ * Проверка и подключение — один и тот же адрес: `resolvePublicTarget`
+ * резолвит имя один раз и закрепляет первый проверенный IP в `init.pin`,
+ * а `defaultPublicFetch` подключается к нему кастомным `lookup` без
+ * повторного DNS-резолва. Повторный резолв давал бы DNS-rebinding:
+ * имя, проверенное как публичное, могло бы вернуться с приватным адресом.
+ * Тело ответа читается потоково с обрывом при превышении `maxBytes` —
+ * не `response.text()` целиком.
+ *
  * Вся сеть — за типами `CrawlFetch` и `DnsResolver`, поэтому тесты краулера
  * не выходят в интернет и не требуют ключей.
  */
 
 import { promises as nodeDns } from 'node:dns';
+import { isIP } from 'node:net';
 import { AppError } from '@seoart/shared';
 import { checkPublicHttpUrl, isPrivateHost } from '../serp';
-import type { CrawlFetch, CrawlFetchInit, CrawlFetchResponse, DnsResolver } from './types';
+import type {
+  CrawlFetch,
+  CrawlFetchInit,
+  CrawlFetchResponse,
+  DnsResolver,
+} from './types';
 
 /** Сколько ждать одну страницу: дольше — шаг уйдёт в ретрай целиком. */
 export const CRAWL_TIMEOUT_MS = 10_000;
@@ -73,13 +87,26 @@ function mapHttpStatus(status: number): never {
   fail('http_status', 'Сайт ответил ошибкой', { status });
 }
 
+/** Разобранный адрес плюс закреплённый IP: по нему и подключаемся. */
+export interface ResolvedPublicTarget {
+  readonly url: URL;
+  /** Первый проверенный адрес — тот, к которому транспорт подключается. */
+  readonly address: string;
+  readonly family: 4 | 6;
+}
+
 /**
- * Проверить адрес целиком: строку и все IP, в которые она разрешается.
+ * Проверить адрес целиком: строку и все IP, в которые она разрешается,
+ * и закрепить первый проверенный адрес для подключения. Резолв — ровно
+ * один на вызов: имя не должно резолвиться второй раз в самом запросе.
  *
  * @throws AppError `validation_error` — приватный или запрещённый адрес,
- * `external_service_error` — имя не разрешилось.
+ * `external_service_error` — имя не разрешилось или DNS вернул не IP.
  */
-export async function assertPublicTarget(rawUrl: string, dns: DnsResolver): Promise<URL> {
+export async function resolvePublicTarget(
+  rawUrl: string,
+  dns: DnsResolver,
+): Promise<ResolvedPublicTarget> {
   const checked = checkPublicHttpUrl(rawUrl);
   if (!checked.ok) {
     throw new AppError('validation_error', 'Нельзя краулить этот адрес', {
@@ -111,7 +138,25 @@ export async function assertPublicTarget(rawUrl: string, dns: DnsResolver): Prom
       });
     }
   }
-  return url;
+  const address = addresses[0];
+  if (address === undefined) {
+    throw new AppError('external_service_error', 'Имя хоста не разрешилось', {
+      details: { reason: 'no_addresses' },
+    });
+  }
+  const version = isIP(address);
+  if (version === 4) {
+    return { url, address, family: 4 };
+  }
+  if (version === 6) {
+    return { url, address, family: 6 };
+  }
+  fail('invalid_address', 'DNS вернул не IP-адрес', { resolved: address });
+}
+
+/** Проверить адрес и вернуть его разобранным (без закреплённого адреса). */
+export async function assertPublicTarget(rawUrl: string, dns: DnsResolver): Promise<URL> {
+  return (await resolvePublicTarget(rawUrl, dns)).url;
 }
 
 /** Объединяем отмену задачи и таймаут запроса. */
@@ -127,6 +172,49 @@ function contentLength(headers: CrawlFetchResponse['headers']): number | undefin
   }
   const value = Number.parseInt(raw, 10);
   return Number.isFinite(value) ? value : undefined;
+}
+
+/**
+ * Прочитать тело ответа потоково, оборвавшись при превышении лимита.
+ *
+ * Если у ответа есть `body`, читаем чанками и считаем суммарные байты:
+ * при превышении лимита освобождаем сокет и отменяем reader, не дожидаясь
+ * остатка. Если `body` нет (старые/тестовые заглушки) — fallback на
+ * `text()` с проверкой размера уже полученной строки.
+ */
+async function readBodyLimited(
+  response: CrawlFetchResponse,
+  maxBytes: number,
+): Promise<{ body: string; bytes: number }> {
+  if (response.body === undefined || response.body === null) {
+    const body = await response.text();
+    const bytes = Buffer.byteLength(body, 'utf8');
+    if (bytes > maxBytes) {
+      fail('too_large', 'Ответ больше допустимого размера', { bytes, maxBytes });
+    }
+    return { body, bytes };
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  for (;;) {
+    const result = await reader.read();
+    if (result.done) {
+      break;
+    }
+    if (result.value === undefined) {
+      continue;
+    }
+    bytes += result.value.byteLength;
+    if (bytes > maxBytes) {
+      response.cancel?.();
+      await reader.cancel('too_large').catch(() => {});
+      fail('too_large', 'Ответ больше допустимого размера', { bytes, maxBytes });
+    }
+    chunks.push(result.value);
+  }
+  return { body: Buffer.concat(chunks).toString('utf8'), bytes };
 }
 
 export interface FetchPublicPageOptions {
@@ -169,12 +257,17 @@ export async function fetchPublicPage(
 
   let current = rawUrl;
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
-    const target = await assertPublicTarget(current, options.dns);
+    const resolved = await resolvePublicTarget(current, options.dns);
+    const target = resolved.url;
     const init: CrawlFetchInit = {
       method: 'GET',
       headers,
       redirect: 'manual',
       signal: requestSignal(options.signal, timeoutMs),
+      // Закреплённый адрес: транспорт подключается к нему без повторного
+      // DNS-резолва, поэтому проверка и подключение — один и тот же IP.
+      pin: { address: resolved.address, family: resolved.family },
+      maxBytes,
     };
 
     let response: CrawlFetchResponse;
@@ -221,14 +314,28 @@ export async function fetchPublicPage(
       fail('too_large', 'Ответ больше допустимого размера', { bytes: declared, maxBytes });
     }
 
-    const body = await response.text();
-    const bytes = Buffer.byteLength(body, 'utf8');
-    if (bytes > maxBytes) {
-      fail('too_large', 'Ответ больше допустимого размера', { bytes, maxBytes });
+    let read: { body: string; bytes: number };
+    try {
+      read = await readBodyLimited(response, maxBytes);
+    } catch (cause) {
+      if (cause instanceof AppError) {
+        throw cause;
+      }
+      if (options.signal?.aborted === true) {
+        throw abortAppError();
+      }
+      const reason = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+      throw new AppError('external_service_error', 'Ответ не удалось прочитать', {
+        details: { reason: 'network' },
+        cause: reason,
+      });
     }
 
-    return { url: target, status, body, hops: hop, bytes };
+    return { url: target, status, body: read.body, hops: hop, bytes: read.bytes };
   }
 
   fail('too_many_redirects', 'Слишком длинная цепочка редиректов', { maxRedirects });
 }
+
+/** Транспорт по умолчанию берётся из `./publicFetch`. */
+export { defaultPublicFetch } from './publicFetch';
