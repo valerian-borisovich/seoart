@@ -61,6 +61,14 @@ export type ArticleDto = {
 };
 
 /**
+ * Верхняя граница `page`. Дальше `OFFSET` становится дороже полезного
+ * ответа: Postgres должен пройти и отбросить `page * limit` строк, а на
+ * 100-тысячной странице каталога клиентов не бывает. Для публичного API это
+ * ещё и защита от «прогулки» по всей таблице одним ключом.
+ */
+export const MAX_PAGE = 1000;
+
+/**
  * Разбор `page` и `limit` из query-параметров списка статей.
  *
  * Чистая функция: отдаёт либо разбор, либо текст ошибки — покрыта
@@ -74,6 +82,10 @@ export function parsePagination(
   if (!/^\d+$/.test(page)) {
     return { ok: false, error: `page должен быть целым числом ≥ 0, прислано: ${page}` };
   }
+  const pageValue = Number(page);
+  if (pageValue > MAX_PAGE) {
+    return { ok: false, error: `page должен быть ≤ ${MAX_PAGE}, прислано: ${pageValue}` };
+  }
 
   const limit = rawLimit ?? '10';
   if (!/^\d+$/.test(limit)) {
@@ -84,7 +96,7 @@ export function parsePagination(
     return { ok: false, error: `limit должен быть в диапазоне 1..50, прислано: ${limitValue}` };
   }
 
-  return { ok: true, page: Number(page), limit: limitValue };
+  return { ok: true, page: pageValue, limit: limitValue };
 }
 
 /**

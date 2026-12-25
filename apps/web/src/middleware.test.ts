@@ -7,7 +7,7 @@
  * разрешённый origin был известен заранее и тест не зависел от `.env`.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { SESSION_COOKIE_NAME } from '@seoart/auth';
 
@@ -19,6 +19,7 @@ vi.mock('@seoart/shared', async (importOriginal) => {
 });
 
 const { config, middleware } = await import('./middleware');
+const { sharedRateLimiter } = await import('./lib/rate-limit');
 
 const HOST = 'http://localhost:3000';
 const OURS = HOST;
@@ -31,16 +32,26 @@ type RequestOptions = {
   referer?: string | null;
   /** Есть ли cookie с сессией. */
   session?: boolean;
+  /** Значение `x-forwarded-for` целиком (может быть списком через запятую). */
+  xff?: string;
+  /** Значение `x-real-ip`. */
+  realIp?: string;
 };
 
 function request(pathWithQuery: string, options: RequestOptions = {}): NextRequest {
-  const { method = 'GET', origin, referer, session = false } = options;
+  const { method = 'GET', origin, referer, session = false, xff, realIp } = options;
   const headers = new Headers();
   if (origin != null) {
     headers.set('origin', origin);
   }
   if (referer != null) {
     headers.set('referer', referer);
+  }
+  if (xff != null) {
+    headers.set('x-forwarded-for', xff);
+  }
+  if (realIp != null) {
+    headers.set('x-real-ip', realIp);
   }
   if (session) {
     headers.set('cookie', `${SESSION_COOKIE_NAME}=tok-abc`);
@@ -52,6 +63,14 @@ function request(pathWithQuery: string, options: RequestOptions = {}): NextReque
 function passedThrough(response: Response): boolean {
   return response.headers.get('x-middleware-next') === '1';
 }
+
+/**
+ * Счётчики лимитера — общие на процесс, а тесты в файле идут подряд. Обнуляем
+ * перед каждым тестом, чтобы «10 попыток» в одном тесте не съели бюджет другого.
+ */
+beforeEach(() => {
+  sharedRateLimiter.reset();
+});
 
 describe('config.matcher', () => {
   it('охватывает /api наряду с /app и /admin', () => {
@@ -171,5 +190,126 @@ describe('прежняя защита /app и /admin', () => {
 
     expect(response.status).toBe(307);
     expect(new URL(response.headers.get('location') ?? '').pathname).toBe('/login');
+  });
+});
+
+describe('лимиты на POST ручек авторизации (пункт 6.3)', () => {
+  /** Адрес из TEST-NET-3: «клиент» теста. */
+  const IP = '203.0.113.7';
+
+  function post(path: string, ip = IP): NextRequest {
+    return request(path, { method: 'POST', xff: ip });
+  }
+
+  /** POST, где адрес пришёл в `x-real-ip` (другой прокси), а не в `x-forwarded-for`. */
+  function postViaRealIp(path: string, realIp: string): NextRequest {
+    return request(path, { method: 'POST', realIp });
+  }
+
+  /**
+   * Первые `limit` запросов проходят, `limit + 1`-й — 429 с `Retry-After`,
+   * который не больше окна правила.
+   */
+  async function expectBlockedAfter(path: string, limit: number, maxRetryAfter: number, ip = IP): Promise<void> {
+    for (let i = 0; i < limit; i += 1) {
+      expect(passedThrough(middleware(post(path, ip)))).toBe(true);
+    }
+
+    const blocked = middleware(post(path, ip));
+
+    expect(blocked.status).toBe(429);
+    expect(await blocked.json()).toEqual({ error: 'too_many_requests' });
+    const retryAfter = Number(blocked.headers.get('retry-after'));
+    expect(Number.isInteger(retryAfter)).toBe(true);
+    expect(retryAfter).toBeGreaterThan(0);
+    expect(retryAfter).toBeLessThanOrEqual(maxRetryAfter);
+  }
+
+  it('login: 10 попыток / 5 минут', async () => {
+    await expectBlockedAfter('/api/auth/login', 10, 300);
+  });
+
+  it('register: 5 попыток / 10 минут', async () => {
+    await expectBlockedAfter('/api/auth/register', 5, 600);
+  });
+
+  it('reset-request: 5 попыток / 15 минут', async () => {
+    await expectBlockedAfter('/api/auth/reset-request', 5, 900);
+  });
+
+  it('reset-confirm: 10 попыток / 15 минут', async () => {
+    await expectBlockedAfter('/api/auth/reset-confirm', 10, 900);
+  });
+
+  it('другой IP не видит чужого лимита', () => {
+    for (let i = 0; i < 10; i += 1) {
+      middleware(post('/api/auth/login', IP));
+    }
+    expect(middleware(post('/api/auth/login', IP)).status).toBe(429);
+
+    expect(passedThrough(middleware(post('/api/auth/login', '203.0.113.8')))).toBe(true);
+  });
+
+  it('ручки не делят бюджет между собой', () => {
+    for (let i = 0; i < 10; i += 1) {
+      middleware(post('/api/auth/login'));
+    }
+    expect(middleware(post('/api/auth/login')).status).toBe(429);
+
+    expect(passedThrough(middleware(post('/api/auth/reset-request')))).toBe(true);
+  });
+
+  it('GET к тем же путям не лимитируется', () => {
+    for (let i = 0; i < 30; i += 1) {
+      expect(passedThrough(middleware(request('/api/auth/login', { xff: IP })))).toBe(true);
+    }
+  });
+
+  it('POST постороннего пути под лимит не попадает', () => {
+    for (let i = 0; i < 20; i += 1) {
+      expect(passedThrough(middleware(post('/api/projects')))).toBe(true);
+    }
+  });
+
+  it('лимит считается по первому адресу x-forwarded-for (его ставит Caddy)', () => {
+    for (let i = 0; i < 10; i += 1) {
+      middleware(post('/api/auth/login', `${IP}, 198.51.100.${i}`));
+    }
+
+    // Тот же первый адрес — та же корзина, даже если справа что-то дописали.
+    expect(middleware(post('/api/auth/login', `${IP}, 198.51.100.99`)).status).toBe(429);
+    expect(middleware(post('/api/auth/login', IP)).status).toBe(429);
+    // Другой первый адрес — своя корзина.
+    expect(passedThrough(middleware(post('/api/auth/login', '203.0.113.99, 198.51.100.1')))).toBe(true);
+  });
+
+  it('без x-forwarded-for берём x-real-ip; вообще без заголовков — отдельный общий бакет', () => {
+    for (let i = 0; i < 10; i += 1) {
+      expect(passedThrough(middleware(postViaRealIp('/api/auth/login', '203.0.113.30')))).toBe(true);
+    }
+    expect(middleware(postViaRealIp('/api/auth/login', '203.0.113.30')).status).toBe(429);
+
+    // Ни одного заголовка про IP (запрос напрямую в контейнер): такие клиенты
+    // делят бакет 'unknown' — отсутствие адреса не должно быть обходом лимита.
+    for (let i = 0; i < 10; i += 1) {
+      expect(passedThrough(middleware(request('/api/auth/login', { method: 'POST' })))).toBe(true);
+    }
+    expect(middleware(request('/api/auth/login', { method: 'POST' })).status).toBe(429);
+  });
+
+  it('окно прошло — лимит снимается', () => {
+    vi.useFakeTimers();
+    try {
+      for (let i = 0; i < 10; i += 1) {
+        middleware(post('/api/auth/login'));
+      }
+      expect(middleware(post('/api/auth/login')).status).toBe(429);
+
+      vi.advanceTimersByTime(5 * 60_000);
+
+      expect(passedThrough(middleware(post('/api/auth/login')))).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
