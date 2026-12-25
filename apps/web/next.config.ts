@@ -18,7 +18,10 @@ import type { NextConfig } from "next";
  *
  * Общая часть для dev и прод. Директивы:
  * - `default-src 'self'` — всё неперечисленное только с нашего origin;
- * - `img-src 'self' data: blob:` — обложки из `/media`, data-URL и blob'ы;
+ * - `img-src 'self' data: blob: https:` — обложки из `/media`, data-URL и
+ *   blob'ы, а также внешние картинки по https из текста статей и pSEO-шаблонов
+ *   (их вставляют редакторы; без `https:` браузер показывал бы вместо них
+ *   пустое место);
  * - `font-src 'self' data:` — шрифты только локальные (Tailwind `font-sans` —
  *   системный стек, внешних хостов в приложении нет);
  * - `object-src 'none'`, `frame-src 'none'` — плагинов и встраиваемых фреймов
@@ -30,7 +33,7 @@ import type { NextConfig } from "next";
  */
 const CSP_SHARED = [
   "default-src 'self'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "object-src 'none'",
   "frame-src 'none'",
