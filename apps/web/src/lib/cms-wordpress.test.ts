@@ -244,6 +244,25 @@ describe('publishToWordPress', () => {
     expect(body.status).toBe('publish');
   });
 
+  it('редирект 302 — не следует: wp_http_302, один вызов fetchImpl', async () => {
+    let calls = 0;
+    const mockFetch = (async () => {
+      calls += 1;
+      return new Response('', { status: 302, headers: { location: 'https://other.example/x' } });
+    }) as unknown as typeof fetch;
+
+    const result = await publishToWordPress(
+      { siteUrl: 'https://myblog.com', token: 'tok', article: ARTICLE },
+      { fetchImpl: mockFetch },
+    );
+
+    expect(calls).toBe(1);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.code).toBe('wp_http_302');
+    }
+  });
+
   it('токен не в ответе', async () => {
     const mockFetch = (async () =>
       new Response(JSON.stringify({ id: 1, link: 'https://wp.com/?p=1' }), {

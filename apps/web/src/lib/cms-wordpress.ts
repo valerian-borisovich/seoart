@@ -6,12 +6,15 @@
  *   - `buildPayload`        — JSON тела: slug/title/content/excerpt/status
  *   - `validateSiteUrl`     — SSRF: только http(s), не приватные хосты
  *
- * `publishToWordPress` — один POST с таймаутом 10 с. Возвращает
+ * `publishToWordPress` — один POST через SSRF-безопасный `safeFetch` с
+ * таймаутом 10 с. Редиректы не следуются (`maxRedirects: 0`): Authorization
+ * никуда не утекает, а 3xx вернётся как `wp_http_<status>`. Возвращает
  * типизированный результат: успех — remote id + link, ошибка — код.
  * Токен в ошибке не появляется.
  */
 
-import { isPrivateHost } from './webhook-delivery';
+import { isPrivateHost } from './public-url';
+import { safeFetch, SafeFetchError, type SafeFetch } from './safe-fetch';
 
 /** Таймаут запроса, мс. */
 export const PUBLISH_TIMEOUT_MS = 10_000;
@@ -66,8 +69,9 @@ export function buildPayload(article: ArticleData): WordPressPostPayload {
 }
 
 /**
- * Валидация siteUrl: scheme http/https, hostname не приватный,
- * длина разумная. Возвращает `null` — ок, иначе код ошибки.
+ * Валидация siteUrl: scheme http/https, hostname не приватный
+ * (`isPrivateHost` — единый список из `./public-url`), длина разумная.
+ * Возвращает `null` — ок, иначе код ошибки.
  */
 export function validateSiteUrl(raw: string): string | null {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) {
@@ -91,8 +95,9 @@ export function validateSiteUrl(raw: string): string | null {
 /**
  * Опубликовать статью в WordPress.
  *
- * `fetchImpl` подменяется в тестах. Таймаут — `PUBLISH_TIMEOUT_MS` (10 с).
- * Токен в ответе и в ошибке не появляется.
+ * `fetchImpl` подменяется в тестах: по умолчанию — SSRF-безопасный
+ * `safeFetch`. Таймаут — `PUBLISH_TIMEOUT_MS` (10 с), тело ограничено
+ * 256 КБ. Токен в ответе и в ошибке не появляется.
  */
 export async function publishToWordPress(
   input: {
@@ -100,7 +105,7 @@ export async function publishToWordPress(
     readonly token: string;
     readonly article: ArticleData;
   },
-  options: { readonly fetchImpl?: typeof fetch } = {},
+  options: { readonly fetchImpl?: SafeFetch } = {},
 ): Promise<PublishResult> {
   const urlError = validateSiteUrl(input.siteUrl);
   if (urlError !== null) {
@@ -113,14 +118,16 @@ export async function publishToWordPress(
   const auth = authorizationHeader(input.token);
 
   try {
-    const res = await (options.fetchImpl ?? fetch)(endpoint, {
+    const res = await (options.fetchImpl ?? safeFetch)(endpoint, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         authorization: auth,
       },
       body: rawBody,
-      signal: AbortSignal.timeout(PUBLISH_TIMEOUT_MS),
+      timeoutMs: PUBLISH_TIMEOUT_MS,
+      maxRedirects: 0,
+      maxBytes: 256 * 1024,
     });
 
     if (!res.ok) {
@@ -130,13 +137,22 @@ export async function publishToWordPress(
       return { ok: false, code, message: `WordPress returned ${status}` };
     }
 
-    const data: { id?: unknown; link?: unknown } = await res
-      .json()
-      .catch(() => ({}));
+    const parsed: unknown = await res.json().catch(() => ({}));
+    const data: { id?: unknown; link?: unknown } =
+      parsed !== null && typeof parsed === 'object' ? (parsed as { id?: unknown; link?: unknown }) : {};
     const remoteId = typeof data.id === 'number' ? data.id : 0;
     const link = typeof data.link === 'string' ? data.link : '';
     return { ok: true, remoteId, link };
   } catch (err) {
+    if (err instanceof SafeFetchError) {
+      // Фиксированные сообщения — без сырого текста и без токена.
+      const message =
+        err.code === 'blocked' ? 'blocked: non-public address'
+        : err.code === 'invalid_url' ? 'invalid siteUrl'
+        : err.code === 'timeout' ? 'request timed out'
+        : 'network error';
+      return { ok: false, code: err.code, message };
+    }
     const name = err instanceof Error ? err.name : 'network_error';
     const code = name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'network';
     return { ok: false, code, message: name };
