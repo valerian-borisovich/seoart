@@ -552,6 +552,34 @@ Developer за 99 $ в год и HTTPS-домен для redirect URI, на `loc
       приёмке в браузере (вариант 1).
 - [ ] После деплоя повторить те же проверки на проде (`http://144.31.227.96`, позже
       домен) и один живой прогон генерации статьи — генерацию ещё не запускали.
+- [x] Волна «Безопасность-1» 25.12.2026 (П1–П8, П10): каждая группа прошла
+      `orchestrator_pipeline` (чистое дерево → правка → `verify` → ревью → `PASS` →
+      коммит). Проверка: `pnpm -r typecheck && pnpm -r lint && pnpm -r test` в контейнере
+      `web` — **exit 0**, **1999 тестов** (web 1134, agents 397, worker 212, shared 184,
+      auth 70, db 2). Новые тесты безопасности: `public-url` 47, `safe-fetch` 22,
+      `safe-fetch-transport` 3, `safe-fetch-types` 7, `webhook-delivery` 24,
+      `cms-wordpress` 21, `broken-links` 11, `cookie-security` 4, `public-origin` 6,
+      `netGuard` 26.
+- [x] Витрина «только статьи SEOArt» (П5): `/blog`, `/news`, `/blog/<slug>`,
+      `/news/<slug>` и счётчик на главной берут `showcaseAccountId()` — статьи только
+      аккаунта из `SHOWCASE_ACCOUNT_ID`, без переменной витрина пуста (fail closed).
+      `all-articles` и `/api/v1/articles` — свои статьи по актору/ключу, не публичная
+      витрина; `/api/news` — за сессией.
+      **Проверено на dev-стенде:** без переменной — на `/blog` 0 карточек при 10
+      статьях `ready` в БД; с `SHOWCASE_ACCOUNT_ID=<аккаунт с 5 статьями>` — на `/blog`
+      и `/news` ровно эти 5 (счётчик на главной 5), а слаги чужих аккаунтов
+      (`editor-qa-check`, `how-to-choose-the-best-platforms-…`,
+      `kak-vybrat-niokr-na-zakaz-…`) отдают 404.
+- [!] Проверка волны 25.12.2026 в браузере (`browse`) не выполнена: браузер
+      пользователя был офлайн (`paired-offline`). Вместо неё — curl по
+      `http://localhost:3000`: гость в шапке без `Home`, номера разделов на лендинге
+      отсутствуют, четыре ячейки статистики с одинаковыми классами; `/api/tools/broken-links`
+      без сессии отвечает 401 `unauthorized`. Отказ входа неподтверждённому адресу
+      (`email_not_verified`) подтверждён тестами `login.test.ts` и `oauth.test.ts`, живьём
+      не перепроверялся. Прокликать руками в `browse` — после подключения браузера.
+- [ ] Открытыми остались: П9, П11, П12, П13, П14 и раздел 6.3 (rate limiting, CSP и
+      заголовки, энумерация email, логи ошибок, пароли >72 байт, вебхук-ретраи,
+      `USER node` в прод-образе, `pnpm audit --prod`).
 
 ---
 
@@ -560,68 +588,117 @@ Developer за 99 $ в год и HTTPS-домен для redirect URI, на `loc
 Read-only аудит кода (без правок и живых атак): сессии/пароли/токены, OAuth, публичный
 API по ключам, credential vault, админка, вебхуки, `/media`, SSRF при обходе сайтов,
 вебхуках и WordPress, инъекции (SQL/XSS), Stripe webhook, заголовки и CSRF, утечки
-секретов, прод-конфиг, зависимости. Итог: 8 high, 10 medium, 4 low; исправлений пока
-никаких нет. Ключевые high-пункты (П1–П4, П6, П8, П10, П12) сверены по коду вручную;
-остальное — по отчёту аудита. `pnpm audit --prod` не запускался (сеть/контейнер) —
-повторить отдельно. Реальные `.env*` и VPS не трогались.
+секретов, прод-конфиг, зависимости. Итог: 8 high, 10 medium, 4 low. Ключевые
+high-пункты (П1–П4, П6, П8, П10, П12) сверены по коду вручную; остальное — по отчёту
+аудита. `pnpm audit --prod` не запускался (сеть/контейнер) — повторить отдельно.
+Реальные `.env*` и VPS не трогались.
+
+**Закрыто волной 25.12.2026: П1, П2, П3, П4, П5, П6, П7, П8, П10** (коммиты `51b00ee`,
+`08fccd6`, `7e35187`, `6f1f5be`, `fff8d4c`…`1dd7d84`, `85ab0ad`…`4778672`, `a535149`).
+Остаются открытыми **П9** (абуз trial/рефералов), **П11** (IDOR в metadata проектов),
+**П12** (секрет вебхука открытым текстом, `CREDENTIAL_ENCRYPTION_KEY` не обязателен в
+production), **П13** (CSRF/security-заголовки/CSP) и **П14** (бэкапы), плюс весь
+раздел 6.3. Подробности — в записях пунктов ниже.
 
 ### 6.1 Чинить первым (высокий риск, до появления пользователей)
 
-- [ ] **П1. Secure-cookie и HTTP на проде.** `apps/web/src/lib/session.ts:52-70`,
+- [x] **П1. Secure-cookie и HTTP на проде.** `apps/web/src/lib/session.ts:52-70`,
       `docker/Caddyfile:8-10`. Cookie ставится с `secure: NODE_ENV === 'production'`,
       а прод — `http://144.31.227.96` без TLS: браузер такую cookie не сохранит, вход
       на проде не держится; пароль и сессия идут открытым текстом. Включить `secure`
       только при `https://` в `APP_URL` (или отдельный `COOKIE_SECURE`), до домена —
       явно `false`; затем домен + HTTPS (TLS) через Caddy.
-- [ ] **П2. Отравление ссылок сброса пароля через Host.** `apps/web/src/lib/public-origin.ts:26-60`,
+      **Сделано (51b00ee):** `secureCookies(appUrl)` в `lib/cookie-security.ts` —
+      `Secure` только если `APP_URL` начинается с `https:`; установка и очистка
+      сессионной cookie идут через него; 4 теста `cookie-security.test.ts`. Осталось
+      вне кода: домен + TLS (тогда флаг включится сам).
+- [x] **П2. Отравление ссылок сброса пароля через Host.** `apps/web/src/lib/public-origin.ts:26-60`,
       `packages/auth/src/links.ts:24-42`, `apps/web/src/app/api/auth/reset-request/route.ts`.
       Ссылка строится от `x-forwarded-host`/`host` раньше `PUBLIC_URL`/`APP_URL`: запрос
       с `Host: evil.example` отправит жертве письмо со ссылкой на чужой домен и токеном
       в URL → захват аккаунта. Для писем и платёжных ссылок использовать только
       `PUBLIC_URL`/`APP_URL` (запроса не доверять; в dev — явный allowlist).
-- [ ] **П3. Неаутентифицированный SSRF `/api/tools/broken-links`.** `apps/web/src/app/api/tools/broken-links/route.ts:30-87`,
+      **Сделано (51b00ee):** `publicOrigin(request)` в `lib/public-origin.ts` берёт
+      origin только из настроек (`PUBLIC_URL`/`APP_URL`), заголовки `Host` и
+      `x-forwarded-*` не читаются; 6 тестов `public-origin.test.ts`.
+- [x] **П3. Неаутентифицированный SSRF `/api/tools/broken-links`.** `apps/web/src/app/api/tools/broken-links/route.ts:30-87`,
       `apps/web/src/lib/public-url.ts:167-198`. `POST` без `getCurrentActor`, `fetch` с
       `redirect: 'follow'`, проверка только по литералу URL (DNS не резолвится) →
       сканирование внутренней сети без входа. Добавить авторизацию/rate limit, ручные
       редиректы, проверку всех DNS-адресов (как `assertPublicTarget`), не отдавать
       текст сетевой ошибки.
-- [ ] **П4. Stored XSS: сырой pSEO-шаблон в публичном HTML.** `apps/web/src/lib/pseo.ts:177-181,425-440`,
+      **Сделано (4dd702b, 4778672, 7245c03):** ручка требует вход (`getCurrentActor`,
+      без сессии 401 `unauthorized`, в UI — подсказка «войдите»); проверка ушла в
+      `lib/broken-links.ts` и ходит через SSRF-безопасный `safeFetch` (DNS каждого
+      адреса, закрепление IP, редиректы до 3 с повторной проверкой); в ответе только
+      коды `timeout`/`network`/`blocked`. 11 тестов `broken-links.test.ts`.
+      Rate limit — в 6.3.
+- [x] **П4. Stored XSS: сырой pSEO-шаблон в публичном HTML.** `apps/web/src/lib/pseo.ts:177-181,425-440`,
       `apps/web/src/app/blog/article-view.tsx:64-65`. Экранируются только значения,
       сам `template` идёт как HTML в `article_versions.html`, затем в
       `dangerouslySetInnerHTML`: `<script>`/`onerror` в шаблоне выполнится у
       посетителей `/blog`, `/news` и админа. Санитайзер HTML по allowlist на сервере
       (при сохранении/рендере), плюс CSP.
-- [ ] **П5. Публичная витрина показывает статьи всех аккаунтов.** `apps/web/src/lib/public-articles.ts:348-369,415-436`.
+      **Сделано (7e35187):** `lib/sanitize-html.ts` — allowlist-санитайзер
+      (`sanitizeHtml`), прогоняется и при сохранении pSEO-шаблона, и в `ArticleView`
+      перед `dangerouslySetInnerHTML`. CSP не делали — она в П13.
+- [x] **П5. Публичная витрина показывает статьи всех аккаунтов.** `apps/web/src/lib/public-articles.ts:348-369,415-436`.
       `/blog`, `/news` и `/blog/<slug>` выбирают всё с `status IN ('ready','published')`
       без `account_id`: статья клиента в статусе `ready` (это «готово для API», не
       «опубликовано у нас») уже публична. Решить продуктово: витрина — только
       свои/dogfood-статьи или явный флаг `visibility = 'public'`; до решения фильтровать
       по аккаунту витрины.
+      **Сделано (6f1f5be):** витрина выбирает только статьи аккаунта из
+      `SHOWCASE_ACCOUNT_ID` (`lib/showcase.ts::showcaseAccountId`, fail-closed: без
+      переменной публичных статей нет вовсе). Значение переменной должен прописать
+      пользователь в `.env.prod` на VPS.
 
 ### 6.2 Средний и высокий приоритет
 
-- [ ] **П6. SSRF в вебхуках и WordPress: неполный guard.** `apps/web/src/lib/webhook-delivery.ts:73-140,184-198`,
+- [x] **П6. SSRF в вебхуках и WordPress: неполный guard.** `apps/web/src/lib/webhook-delivery.ts:73-140,184-198`,
       `apps/web/src/lib/cms-wordpress.ts:14,72-124`. `isPrivateHost` не блокирует
       `192.168.0.0/16`, `100.64.0.0/10`, IPv4-mapped IPv6 (`::ffff:127.0.0.1`), нет
       DNS-резолва; `fetch` идёт по редиректам; WordPress-токен может уйти на
       непроверенный адрес. Единый guard с полным списком диапазонов, DNS-lookup с
       закреплением IP, `redirect: 'manual'`.
-- [ ] **П7. Краулер: DNS-rebinding и память.** `packages/agents/src/pipeline/netGuard.ts:82-114,170-228`.
+      **Сделано (85ab0ad, 4719130, 75b0535, 1fc6510, ac6df06, 7245c03, a535149):**
+      `isPrivateHost` в `lib/public-url.ts` с полным списком диапазонов (в `192.168/16`,
+      `100.64/10`) и собственным разбором IPv6 — 6to4, Teredo, multicast, NAT64
+      закрываются в любой записи; вебхуки и WordPress ходят через SSRF-безопасный
+      `safeFetch` (`lib/safe-fetch.ts`): DNS-резолв, закрепление IP, лимит тела,
+      редиректы не следуются (у WordPress `maxRedirects: 0`, 302 → `wp_http_302`).
+      Тесты: `public-url.test.ts` 47, `safe-fetch-types.test.ts` 7, `safe-fetch.test.ts`
+      22, `safe-fetch-transport.test.ts` 3, `webhook-delivery.test.ts` 24,
+      `cms-wordpress.test.ts` 21.
+- [x] **П7. Краулер: DNS-rebinding и память.** `packages/agents/src/pipeline/netGuard.ts:82-114,170-228`.
       `assertPublicTarget` резолвит DNS, а `fetch` резолвит заново (rebinding обходит
       проверку); `response.text()` читается целиком до проверки `maxBytes`. Пин IP через
       dispatcher, потоковое чтение с жёстким лимитом и abort.
-- [ ] **П8. Гонка идемпотентности Stripe.** `apps/web/src/lib/billing.ts:720-760,781-865`.
+      **Сделано (fff8d4c, ad0cd66, 3df6199, 579d675, 1dd7d84):** проверенный адрес
+      закрепляется (`init.pin`), транспорт `defaultPublicFetch`
+      (`pipeline/publicFetch.ts`) ходит на `node:http`/`node:https` через кастомный
+      `lookup`, отдаёт тело потоком (`Readable.toWeb`), лимит байт и отмена держатся
+      на стороне читателя; `pipeline/testSupport.ts` пишет `init` в stub-транспорт.
+      26 тестов `netGuard.test.ts` и 10 тестов `steps/crawl.test.ts`.
+- [x] **П8. Гонка идемпотентности Stripe.** `apps/web/src/lib/billing.ts:720-760,781-865`.
       `lockTransactionByExternalId` не блокирует отсутствующую строку, `INSERT … ON
       CONFLICT DO NOTHING` без проверки: две параллельные доставки одного события
       начислят кредиты дважды. `INSERT … RETURNING` (или advisory lock по `eventId`) и
       выход проигравшего.
+      **Сделано (08fccd6):** транзакционный `pg_advisory_xact_lock` по хешу `eventId`
+      внутри обработки события — вторая доставка ждёт первую и выходит по уже
+      записанной транзакции.
 - [ ] **П9. Абуз trial и рефералов.** `packages/auth/src/register.ts:353-425`.
       Регистрация даёт trial + бонус реферала без rate limit и anti-self-referral, без
       требования подтверждённого email. Лимит регистраций по IP, бонус — после
       подтверждения email, запрет self-referral и лимит бонусов на аккаунт.
-- [ ] **П10. Вход без подтверждения email.** `packages/auth/src/login.ts:44-60`.
+- [x] **П10. Вход без подтверждения email.** `packages/auth/src/login.ts:44-60`.
       `loginWithPassword` создаёт сессию при `emailVerifiedAt IS NULL` — подтверждение
       почты обходится (trial, генерация, API). Требовать подтверждённый адрес.
+      **Сделано (51b00ee):** `loginWithPassword` при неподтверждённой почте бросает
+      `AppError('email_not_verified')` — страница входа отвечает 403 и показывает
+      подсказку. Ручки повторной отправки письма пока нет (кандидат в отдельную
+      задачу).
 - [ ] **П11. IDOR в metadata проектов.** `apps/web/src/app/app/projects/[id]/page.tsx:22-35`,
       `apps/web/src/app/app/projects/[id]/settings/page.tsx:25-37`. `generateMetadata`
       читает `name` проекта без `requireActor` и `account_id` — чужое название утекает
