@@ -5,14 +5,20 @@
  * (`select → from → innerJoin → where → limit`), `createSession` — шпион.
  * Проверяем в первую очередь порядок: про неподтверждённый адрес узнаёт только
  * тот, кто уже назвал верный пароль.
+ *
+ * `verifyPassword` — обёртка над настоящей функцией: сама проверка не подменена,
+ * но видно, сколько раз и с каким хешем её позвали. Это единственный способ
+ * проверить, что ветка «аккаунта нет» считает bcrypt так же, как ветка
+ * «неверный пароль» (пункт 6.3 аудита: отказ не должен выдавать email временем
+ * ответа).
  */
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '@seoart/db';
 import { AppError } from '@seoart/shared';
 
-import { loginWithPassword } from './login';
-import { hashPassword } from './password';
+import { DUMMY_PASSWORD_HASH, loginWithPassword } from './login';
+import { hashPassword, verifyPassword } from './password';
 
 const createSession = vi.hoisted(() =>
   vi.fn(async (_db: unknown, userId: string) => ({
@@ -21,9 +27,17 @@ const createSession = vi.hoisted(() =>
   })),
 );
 
+const verifySpy = vi.hoisted(() => vi.fn());
+
 vi.mock('./sessions', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./sessions')>();
   return { ...actual, createSession };
+});
+
+vi.mock('./password', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./password')>();
+  verifySpy.mockImplementation((plain: string, hash: string) => actual.verifyPassword(plain, hash));
+  return { ...actual, verifyPassword: verifySpy };
 });
 
 const PASSWORD = 'Sup3rLongPassw0rd';
@@ -70,6 +84,7 @@ describe('loginWithPassword', () => {
 
   beforeEach(() => {
     createSession.mockClear();
+    verifySpy.mockClear();
   });
 
   it('неподтверждённому адресу отказывает email_not_verified и не выпускает сессию', async () => {
@@ -122,4 +137,51 @@ describe('loginWithPassword', () => {
     expect((error as AppError).code).toBe('unauthorized');
     expect(createSession).not.toHaveBeenCalled();
   });
+
+  it('при отсутствии пользователя пароль всё равно сравнивается с bcrypt', async () => {
+    const db = fakeDb([]);
+
+    const error = await loginWithPassword(db, { email: EMAIL, password: PASSWORD }).catch(
+      (thrown: unknown) => thrown,
+    );
+
+    // Сравнение обязано быть — ровно одно, против пустышки, с тем же паролем.
+    expect(verifySpy).toHaveBeenCalledTimes(1);
+    const [comparedPlain, comparedHash] = verifySpy.mock.calls[0] ?? [];
+    expect(comparedPlain).toBe(PASSWORD);
+    expect(comparedHash).toBe(DUMMY_PASSWORD_HASH);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).code).toBe('unauthorized');
+    expect((error as AppError).message).toBe('Неверный email или пароль');
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it('отказ «аккаунта нет» по времени неотличим от «неверный пароль»', async () => {
+    const missingUserMs = await measureRejection(fakeDb([]), PASSWORD);
+    const wrongPasswordMs = await measureRejection(
+      fakeDb([foundRow(passwordHash, null)]),
+      'Wr0ngPassw0rdHere',
+    );
+
+    // Обе ветки делают по одному bcrypt-сравнению. Разница в разы означала бы,
+    // что одна из них перестала считать и по этому сигналу перечисляли бы
+    // зарегистрированные адреса. Запас на шум машины, но не на пустую ветку.
+    expect(missingUserMs).toBeGreaterThanOrEqual(wrongPasswordMs * 0.3);
+  });
+
+  it('пустышка — настоящий bcrypt-хеш: фиктивное сравнение действительно считается', async () => {
+    expect(DUMMY_PASSWORD_HASH).toMatch(/^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/);
+    expect(await verifyPassword(PASSWORD, DUMMY_PASSWORD_HASH)).toBe(false);
+  });
 });
+
+/**
+ * Сколько миллисекунд занимает отказ входа: замер вокруг одного вызова,
+ * ошибка проглатывается — нас интересует только длительность.
+ */
+async function measureRejection(db: Db, password: string): Promise<number> {
+  const startedAt = performance.now();
+  await loginWithPassword(db, { email: EMAIL, password }).catch(() => undefined);
+  return performance.now() - startedAt;
+}
