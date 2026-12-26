@@ -1,20 +1,26 @@
 /**
  * Регистрация: «аккаунт + пользователь-владелец + пробный кредит», плюс
- * реферальная кода — бонус обоим, если человек пришёл по чужой ссылке.
+ * реферальная кода — связь с пригласившим, если человек пришёл по чужой ссылке.
  *
  * Правило из раздела 9 дизайна: trial — 1 кредит без карты, но email обязан
  * подтверждаться, поэтому верификационный токен выпускаем сразу в той же
  * транзакции. Письмо отправляем уже после коммита: почта может лежать,
  * а зарегистрированный аккаунт не должен исчезать из-за SMTP.
  *
- * Реферальная часть (этап P5) живёт здесь же, а не в web: код аккаунта и
- * начисления — это правило предметной области, а route handler обязан остаться
- * тонким. Неверный код не мешает зарегистрироваться: человек всё равно
+ * Реферальный бонус при регистрации НЕ начисляется (раздел 6.2 аудита, П9):
+ * «зарегистрировал временную почту → получил 5+5 кредитов» делало ферму
+ * аккаунтов дешевле тарифа. Регистрация только записывает связь `referredBy`;
+ * начисление — в `verifyEmail`, после подтверждения адреса, через общую
+ * `grantReferralBonusTx` там же. Исключение — вход через провайдера
+ * (`verifiedEmail: true`): адрес подтверждён Google/GitHub, ждать нечего,
+ * бонус начисляется в той же транзакции регистрации.
+ *
+ * Неверный код не мешает зарегистрироваться: человек всё равно
  * становится клиентом, просто без бонуса.
  */
 
 import { randomBytes } from 'node:crypto';
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { sendVerificationEmail, VERIFICATION_TTL_HOURS } from '@seoart/agents';
 import {
@@ -27,24 +33,12 @@ import {
 import { AppError } from '@seoart/shared';
 import { verificationLink } from './links';
 import { assertPasswordPolicy, hashPassword } from './password';
+import { REFERRAL_BONUS_CREDITS, grantReferralBonusTx } from './referral';
 import { generateToken, hoursFromNow } from './tokens';
 import { emailSchema, parseInput, passwordSchema } from './validation';
 
 /** Пробный кредит без карты (раздел 9 дизайна). */
 export const TRIAL_CREDIT = 1;
-
-/**
- * Реферальный бонус: столько кредитов получает каждая из сторон — и тот, кто
- * пригласил, и тот, кто пришёл по коду.
- *
- * Почему 5: пробный кредит (1) — одна статья, её хватает, чтобы посмотреть на
- * результат, но не чтобы составить мнение о серии. Пять статей — минимальный
- * пакет, в котором виден ритм блога; при этом бонус остаётся порядком меньше
- * месячной выдачи платного тарифа, поэтому «нареистрировать» себя на тариф
- * дешевле, чем заплатить. Число правится здесь и больше нигде: и в начислении,
- * и в подсказках интерфейса оно берётся из этой константы.
- */
-export const REFERRAL_BONUS_CREDITS = 5;
 
 /** Длина реферального кода, в символах. */
 export const REFERRAL_CODE_LENGTH = 8;
@@ -84,6 +78,12 @@ export interface RegisterInput {
  * Отдельный тип, а не `boolean`: «кода не было», «код не похож на код» и
  * «такого кода нет» — три разных ответа интерфейсу, и все три не являются
  * ошибкой регистрации.
+ *
+ * `applied` означает «код принят, связь с пригласившим записана». Про кредиты:
+ * `bonusCredits` — размер бонуса, а не факт выдачи. При обычном пароле бонус
+ * придёт обоим после подтверждения email (в `verifyEmail`); при входе через
+ * провайдера (`verifiedEmail: true`) он уже начислен в этой же транзакции.
+ * Интерфейс обязан это различать в тексте, а не обещать «зачислено».
  */
 export type ReferralOutcome =
   | { readonly status: 'none' }
@@ -239,7 +239,7 @@ export async function resolveReferralCode(
 
 /**
  * Тот же разбор, но внутри чужой транзакции — так регистрация видит
- * пригласившего в том же снимке базы, в котором ему начисляет бонус.
+ * пригласившего в том же снимке базы, в котором записывает с ним связь.
  */
 async function resolveReferralCodeTx(
   tx: Transaction,
@@ -335,14 +335,16 @@ export interface RegisterOptions {
 
 /**
  * Создаёт аккаунт, пользователя-владельца и пробный кредит; если код признан —
- * начисляет реферальный бонус обеим сторонам.
+ * записывает связь `accounts.referredBy`, но бонус при обычной регистрации
+ * НЕ начисляет: он ждёт подтверждения email (`verifyEmail`, раздел 6.2 аудита).
  *
- * Всё в одной транзакции: бонус «пригласившему без новичка» или наоборот
- * означает расход между `accounts.credits` и журналом `credit_transactions`,
- * а этот журнал — единственный способ разобрать спор о списаниях.
+ * Всё в одной транзакции: `referredBy` без аккаунта (или наоборот) — висячая
+ * ссылка, по которой потом «забыли» начислить бонус.
  *
  * С `options.verifiedEmail === true` адрес считается подтверждённым извне
- * (вход через Google/GitHub): письмо не создаётся и не отправляется.
+ * (вход через Google/GitHub): письмо не создаётся и не отправляется, а
+ * реферальный бонус начисляется сразу в этой же транзакции — подтверждать
+ * нечего, откладывать выдачу не за чем.
  *
  * @throws AppError('validation_error') — кривой email или короткий пароль.
  * @throws AppError('conflict') — email уже занят.
@@ -383,14 +385,13 @@ export async function registerAccount(
 
       const referral = await resolveReferralCodeTx(tx, data.referralCode);
       const referrerAccountId = referral.status === 'applied' ? referral.referrerAccountId : null;
-      const bonus = referrerAccountId === null ? 0 : REFERRAL_BONUS_CREDITS;
       const referralCode = await pickReferralCode(tx);
 
       const accountRow = await tx
         .insert(accounts)
         .values({
           name: accountName,
-          credits: TRIAL_CREDIT + bonus,
+          credits: TRIAL_CREDIT,
           referralCode,
           referredBy: referrerAccountId,
         })
@@ -407,22 +408,6 @@ export async function registerAccount(
         .insert(creditTransactions)
         .values({ accountId, delta: TRIAL_CREDIT, reason: 'grant' });
 
-      if (referrerAccountId !== null) {
-        // Новичку — своей строкой журнала: пробный кредит и бонус — разные
-        // события, и в разборе «откуда у меня 6 кредитов» они должны читаться.
-        await tx
-          .insert(creditTransactions)
-          .values({ accountId, delta: bonus, reason: 'grant' });
-        // Пригласившему — бонус в баланс и та же строка в его журнал.
-        await tx
-          .update(accounts)
-          .set({ credits: sql`${accounts.credits} + ${bonus}` })
-          .where(eq(accounts.id, referrerAccountId));
-        await tx
-          .insert(creditTransactions)
-          .values({ accountId: referrerAccountId, delta: bonus, reason: 'grant' });
-      }
-
       if (verification !== null) {
         await tx.insert(emailTokens).values({
           userId,
@@ -430,6 +415,11 @@ export async function registerAccount(
           tokenHash: verification.token.hash,
           expiresAt: verification.expiresAt,
         });
+      } else if (referrerAccountId !== null) {
+        // Адрес подтверждён провайдером: `verifyEmail` для такого аккаунта не
+        // будет, и бонус надо выдать здесь — той же общей функцией, включая
+        // лимит на пригласившего.
+        await grantReferralBonusTx(tx, { accountId, referrerAccountId });
       }
 
       return { userId, accountId, referral };

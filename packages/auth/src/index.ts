@@ -13,6 +13,7 @@ export * from './login';
 export * from './notifications';
 export * from './oauth';
 export * from './password';
+export * from './referral';
 export * from './register';
 export * from './reset';
 export * from './sessions';

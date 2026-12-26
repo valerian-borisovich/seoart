@@ -1,12 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getTableName, type Table } from 'drizzle-orm';
+import * as agents from '@seoart/agents';
+import type { Db } from '@seoart/db';
 
+import { REFERRAL_BONUS_CREDITS } from './referral';
 import {
-  REFERRAL_BONUS_CREDITS,
   REFERRAL_CODE_ALPHABET,
   REFERRAL_CODE_LENGTH,
+  TRIAL_CREDIT,
   generateReferralCode,
   isReferralCode,
   normalizeReferralCode,
+  registerAccount,
 } from './register';
 
 describe('REFERRAL_BONUS_CREDITS', () => {
@@ -105,5 +110,212 @@ describe('isReferralCode', () => {
   it('не считает кодом отсутствие кода', () => {
     expect(isReferralCode(null)).toBe(false);
     expect(isReferralCode(undefined)).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// registerAccount: бонус не при регистрации (раздел 6.2 аудита, П9)
+// ---------------------------------------------------------------------------
+
+/**
+ * Здесь уже нужен журнал записей: проверяем, что именно и в каком `reason`
+ * домен написал в `credit_transactions`. Fake — тот же принцип, что в
+ * `oauth.test.ts`: ответы на SELECT по таблицам заготовлены по порядку
+ * обращений, вставки и апдейты складываются в журнал.
+ */
+
+type Row = Record<string, unknown>;
+
+interface Scenario {
+  /** Ответы на SELECT по именам таблиц: по одному на обращение к таблице. */
+  readonly reads?: Record<string, Row[][]>;
+}
+
+interface FakeDatabase {
+  readonly db: Db;
+  readonly inserts: Array<{ readonly table: string; readonly values: Row }>;
+  readonly updates: Array<{ readonly table: string; readonly values: Row }>;
+  rowsInsertedInto: (table: string) => Row[];
+  updatesOnTable: (table: string) => Row[];
+}
+
+function fakeDatabase(scenario: Scenario = {}): FakeDatabase {
+  const inserts: Array<{ table: string; values: Row }> = [];
+  const updates: Array<{ table: string; values: Row }> = [];
+  const queues = new Map<string, Row[][]>();
+
+  for (const [table, responses] of Object.entries(scenario.reads ?? {})) {
+    queues.set(table, responses.map((rows) => [...rows]));
+  }
+
+  const takeRead = (table: string): Row[] => queues.get(table)?.shift() ?? [];
+
+  /** SELECT, который можно достроить (`from`/`where`/`limit`) и `await`. */
+  function selectChain() {
+    let table = '';
+    const chain = {
+      from: (source: Table) => {
+        table = getTableName(source);
+        return chain;
+      },
+      where: () => chain,
+      orderBy: () => chain,
+      limit: () => chain,
+      then: (onOk: (rows: Row[]) => unknown, onErr: (error: unknown) => unknown) =>
+        Promise.resolve(takeRead(table)).then(onOk, onErr),
+    };
+    return chain;
+  }
+
+  const INSERTED_IDS: Readonly<Record<string, Row>> = {
+    accounts: { id: 'acc-new' },
+    users: { id: 'usr-new' },
+  };
+
+  function insertChain(table: string) {
+    const settled = (): Promise<Row[]> => Promise.resolve([INSERTED_IDS[table] ?? {}]);
+    return {
+      values: (row: Row) => {
+        inserts.push({ table, values: row });
+        return {
+          returning: settled,
+          then: (onOk: (rows: Row[]) => unknown, onErr: (error: unknown) => unknown) =>
+            settled().then(onOk, onErr),
+        };
+      },
+    };
+  }
+
+  const fake: Record<string, unknown> = {
+    select: () => selectChain(),
+    insert: (table: Table) => insertChain(getTableName(table)),
+    update: (table: Table) => ({
+      set: (values: Row) => {
+        updates.push({ table: getTableName(table), values });
+        return { where: () => Promise.resolve([]) };
+      },
+    }),
+    // Подстановка играет и подключением, и транзакцией: savepoint для fake —
+    // просто тот же объект.
+    transaction: (callback: (tx: unknown) => Promise<unknown>) => callback(fake),
+  };
+
+  return {
+    db: fake as unknown as Db,
+    inserts,
+    updates,
+    rowsInsertedInto: (table: string) =>
+      inserts.filter((entry) => entry.table === table).map((entry) => entry.values),
+    updatesOnTable: (table: string) =>
+      updates.filter((entry) => entry.table === table).map((entry) => entry.values),
+  };
+}
+
+const sendEmailSpy = vi.spyOn(agents, 'sendVerificationEmail').mockResolvedValue(undefined);
+
+afterEach(() => {
+  sendEmailSpy.mockClear();
+});
+
+const REGISTER_INPUT = {
+  email: 'ivan@example.com',
+  password: 'correct horse battery staple',
+  referralCode: 'ab12cd34',
+};
+
+describe('registerAccount и реферальный код', () => {
+  it('обычная регистрация по коду: только trial, бонуса нет, referredBy записан', async () => {
+    // Чтения по порядку: занятость email → пригласивший по коду → свободен ли
+    // собственный код нового аккаунта.
+    const fake = fakeDatabase({
+      reads: { users: [[]], accounts: [[{ id: 'acc-ref' }], []] },
+    });
+
+    const registered = await registerAccount(fake.db, REGISTER_INPUT);
+
+    expect(registered.referral.status).toBe('applied');
+    expect(registered.referral).toMatchObject({
+      code: 'AB12CD34',
+      referrerAccountId: 'acc-ref',
+      bonusCredits: REFERRAL_BONUS_CREDITS,
+    });
+
+    const account = fake.rowsInsertedInto('accounts')[0] ?? {};
+    expect(account['credits']).toBe(TRIAL_CREDIT);
+    // Связь с пригласившим остаётся — по ней бонус придёт после подтверждения.
+    expect(account['referredBy']).toBe('acc-ref');
+    expect(String(account['referralCode'])).toMatch(/^[A-Z0-9]{8}$/);
+
+    // Журнал: одна строка trial, ни одного начисления бонусной суммы (5).
+    expect(fake.rowsInsertedInto('credit_transactions')).toEqual([
+      { accountId: 'acc-new', delta: TRIAL_CREDIT, reason: 'grant' },
+    ]);
+    // И балансы никто не двигал: начисления нет до подтверждения email.
+    expect(fake.updatesOnTable('accounts')).toEqual([]);
+  });
+
+  it('verifiedEmail (OAuth): код принят — бонус начисляется сразу (grant на сумму бонуса)', async () => {
+    // После вставок `grantReferralBonusTx` считает: начисления новичку, затем
+    // начисления пригласившему.
+    const fake = fakeDatabase({
+      reads: {
+        users: [[]],
+        accounts: [[{ id: 'acc-ref' }], []],
+        credit_transactions: [[{ value: '0' }], [{ value: '0' }]],
+      },
+    });
+
+    const registered = await registerAccount(fake.db, REGISTER_INPUT, { verifiedEmail: true });
+
+    expect(registered.referral.status).toBe('applied');
+    const account = fake.rowsInsertedInto('accounts')[0] ?? {};
+    // Баланс при вставке всё равно trial: бонус докладывается апдейтом.
+    expect(account['credits']).toBe(TRIAL_CREDIT);
+
+    const journal = fake.rowsInsertedInto('credit_transactions');
+    expect(journal).toHaveLength(3);
+    expect(journal[0]).toEqual({ accountId: 'acc-new', delta: TRIAL_CREDIT, reason: 'grant' });
+    // Основание то же `'grant'`, отличимое по сумме: trial — 1, бонус — 5.
+    expect(journal[1]).toEqual({
+      accountId: 'acc-new',
+      delta: REFERRAL_BONUS_CREDITS,
+      reason: 'grant',
+    });
+    expect(journal[2]).toEqual({
+      accountId: 'acc-ref',
+      delta: REFERRAL_BONUS_CREDITS,
+      reason: 'grant',
+    });
+    // Балансы подняты обеим сторонам.
+    expect(fake.updatesOnTable('accounts')).toHaveLength(2);
+    // Подтверждённый провайдером адрес письма не получает.
+    expect(fake.rowsInsertedInto('email_tokens')).toEqual([]);
+    expect(sendEmailSpy).not.toHaveBeenCalled();
+  });
+
+  it('verifiedEmail без кода: только trial, ни одного реферального начисления', async () => {
+    const fake = fakeDatabase({ reads: { users: [[]], accounts: [[]] } });
+
+    await registerAccount(
+      fake.db,
+      { email: REGISTER_INPUT.email, password: REGISTER_INPUT.password },
+      { verifiedEmail: true },
+    );
+
+    expect(fake.rowsInsertedInto('credit_transactions')).toEqual([
+      { accountId: 'acc-new', delta: TRIAL_CREDIT, reason: 'grant' },
+    ]);
+    expect(fake.updatesOnTable('accounts')).toEqual([]);
+  });
+
+  it('незнакомый код: регистрация проходит, referredBy остаётся null', async () => {
+    const fake = fakeDatabase({ reads: { users: [[]], accounts: [[], []] } });
+
+    const registered = await registerAccount(fake.db, REGISTER_INPUT);
+
+    expect(registered.referral).toEqual({ status: 'unknown', code: 'AB12CD34' });
+    const account = fake.rowsInsertedInto('accounts')[0] ?? {};
+    expect(account['referredBy']).toBeNull();
+    expect(fake.rowsInsertedInto('credit_transactions')).toHaveLength(1);
   });
 });
