@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ARTICLE_PUBLISHED_EVENT,
@@ -10,6 +10,7 @@ import {
 } from './webhook-delivery';
 import { KNOWN_EVENTS, parseWebhookCreateBody } from './webhook-copy';
 import { SafeFetchError, type SafeFetch } from './safe-fetch';
+import { sealWebhookSecret } from './webhook-secret';
 
 describe('signatureHeader', () => {
   it('формат: sha256=<64 hex>', () => {
@@ -240,5 +241,142 @@ describe('deliverWebhook', () => {
 
     expect(result.error).toBe('network_error');
     expect(JSON.stringify(result)).not.toContain('ENOTFOUND');
+  });
+
+  /**
+   * В колонке `webhooks.secret` теперь лежит шифротекст `v1:…` (см.
+   * `./webhook-secret`), а не open-текст. Ключ — из окружения, поэтому он
+   * подставляется стабом только вокруг этих тестов.
+   */
+  describe('секрет из БД: v1-шифротекст, старый plain и нечитаемое значение', () => {
+    const KEY_HEX = '22'.repeat(32);
+    const KEY = Buffer.from(KEY_HEX, 'hex');
+    const PLAIN = 'a'.repeat(64);
+
+    beforeEach(() => {
+      vi.stubEnv('CREDENTIAL_ENCRYPTION_KEY', KEY_HEX);
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    function okResponse(): Response {
+      return new Response('', { status: 200 });
+    }
+
+    function okFetch(seen: Array<Parameters<SafeFetch>[1]>): SafeFetch {
+      return async (_url, init) => {
+        seen.push(init);
+        return okResponse();
+      };
+    }
+
+    /** Заменить символ в середине шифротекста — значение перестает расшифровываться. */
+    function corrupt(stored: string): string {
+      const parts = stored.split(':');
+      const cipher = parts[3] ?? '';
+      const index = Math.floor(cipher.length / 2);
+      parts[3] = `${cipher.slice(0, index)}${cipher[index] === 'A' ? 'B' : 'A'}${cipher.slice(index + 1)}`;
+      return parts.join(':');
+    }
+
+    it('v1-значение: подпись считается по расшифрованному секрету', async () => {
+      const seen: Array<Parameters<SafeFetch>[1]> = [];
+      const { db } = makeFakeDb();
+      const stored = sealWebhookSecret(PLAIN, KEY);
+
+      const result = await deliverWebhook(
+        db,
+        { ...baseInput, secret: stored },
+        { fetchImpl: okFetch(seen), sleepImpl: async () => {} },
+      );
+
+      expect(result).toEqual({ ok: true, attempts: 1, error: null });
+      const rawBody = String(seen[0]?.body);
+      const sent = seen[0]?.headers?.['x-seoart-signature'];
+      expect(sent).toBe(signatureHeader(PLAIN, rawBody));
+      expect(sent).not.toBe(signatureHeader(stored, rawBody));
+    });
+
+    it('старый plain-секрет подписывается как раньше', async () => {
+      const seen: Array<Parameters<SafeFetch>[1]> = [];
+      const { db } = makeFakeDb();
+
+      const result = await deliverWebhook(db, baseInput, {
+        fetchImpl: okFetch(seen),
+        sleepImpl: async () => {},
+      });
+
+      expect(result).toEqual({ ok: true, attempts: 1, error: null });
+      expect(seen[0]?.headers?.['x-seoart-signature']).toBe(
+        signatureHeader(baseInput.secret, String(seen[0]?.body)),
+      );
+    });
+
+    it('испорченный шифротекст: ни одного запроса, attempts 0, короткий код', async () => {
+      let calls = 0;
+      const fetchImpl: SafeFetch = async () => {
+        calls += 1;
+        return okResponse();
+      };
+      const { db, queries } = makeFakeDb();
+      const stored = sealWebhookSecret(PLAIN, KEY);
+
+      const result = await deliverWebhook(
+        db,
+        { ...baseInput, secret: corrupt(stored) },
+        { fetchImpl, sleepImpl: async () => {} },
+      );
+
+      expect(calls).toBe(0);
+      expect(result).toEqual({ ok: false, attempts: 0, error: 'secret_unreadable' });
+      // Строка журнала при этом есть: [webhookId, articleId, event, url,
+      // status, ok, error, attempts].
+      expect(queries[0]?.[6]).toBe('secret_unreadable');
+      expect(queries[0]?.[7]).toBe(0);
+      const serialized = JSON.stringify([result, queries]);
+      expect(serialized).not.toContain(PLAIN);
+      expect(serialized).not.toContain(stored.slice(0, 24));
+    });
+
+    it('ключ не подошёл: та же ошибка доставки, запрос не уходит', async () => {
+      let calls = 0;
+      const fetchImpl: SafeFetch = async () => {
+        calls += 1;
+        return okResponse();
+      };
+      const { db } = makeFakeDb();
+      const stored = sealWebhookSecret(PLAIN, Buffer.alloc(32, 0x77));
+
+      const result = await deliverWebhook(
+        db,
+        { ...baseInput, secret: stored },
+        { fetchImpl, sleepImpl: async () => {} },
+      );
+
+      expect(calls).toBe(0);
+      expect(result).toEqual({ ok: false, attempts: 0, error: 'secret_unreadable' });
+    });
+
+    it('ключа нет в окружении: secret_key_unavailable, а не падение approve', async () => {
+      let calls = 0;
+      const fetchImpl: SafeFetch = async () => {
+        calls += 1;
+        return okResponse();
+      };
+      const { db } = makeFakeDb();
+      const stored = sealWebhookSecret(PLAIN, KEY);
+      vi.stubEnv('CREDENTIAL_ENCRYPTION_KEY', '');
+      vi.stubEnv('SESSION_SECRET', '');
+
+      const result = await deliverWebhook(
+        db,
+        { ...baseInput, secret: stored },
+        { fetchImpl, sleepImpl: async () => {} },
+      );
+
+      expect(calls).toBe(0);
+      expect(result).toEqual({ ok: false, attempts: 0, error: 'secret_key_unavailable' });
+    });
   });
 });

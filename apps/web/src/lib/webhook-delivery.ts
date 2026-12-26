@@ -13,17 +13,22 @@
  * таймаутом 5 с, до 3 попыток с паузами 1 с / 2 с. IP закрепляется перед
  * запросом (DNS-резолв проверяется до соединения), редиректы не следуются:
  * `maxRedirects: 0`, чтобы подпись и полезная нагрузка не утекали на
- * чужой хост. Ошибки сети не пробрасывают наружу: одобрение статьи не должно
- * падать из-за чужого endpoint. Результат — одна строка в `webhook_deliveries`.
+ * чужой хост. Секрет приходит из колонки `webhooks.secret` и перед подписанием
+ * читается `openWebhookSecret`: шифротекст `v1:` расшифровывается, старое
+ * значение берётся как есть. Нечитаемый секрет — ошибка доставки без единого
+ * запроса (см. `deliverWebhook`). Ошибки сети не пробрасывают наружу:
+ * одобрение статьи не должно падать из-за чужого endpoint. Результат — одна
+ * строка в `webhook_deliveries`.
  *
  * `deliverArticlePublished` — точка входа: ищет активные webhooks проекта,
  * подписанные на `article.published`, и шлёт каждому.
  */
 
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { type Db } from '@seoart/db';
 
 import { safeFetch, SafeFetchError, type SafeFetch } from './safe-fetch';
+import { WebhookSecretError, openWebhookSecret } from './webhook-secret';
 
 export { isPrivateHost } from './public-url';
 // Проверка адреса живёт в `./webhook-url` (её берёт и клиентская форма), а
@@ -41,7 +46,9 @@ export const RETRY_DELAYS_MS = [1000, 2000] as const;
 export const ARTICLE_PUBLISHED_EVENT = 'article.published';
 
 /**
- * HMAC-SHA256 подписи над сырым телом. Секрет — строка из `webhooks.secret`.
+ * HMAC-SHA256 подписи над сырым телом. Секрет — уже прочитанная строка:
+ * значение из `webhooks.secret` сначала проходит `openWebhookSecret`
+ * (см. `./webhook-secret`), сюда шифротекст попадать не должен.
  * Возвращает заголовок целиком: `sha256=<hex>`.
  */
 export function signatureHeader(secret: string, rawBody: string): string {
@@ -81,10 +88,19 @@ export async function sleep(ms: number): Promise<void> {
  * Одна доставка: один POST + до 3 попыток. Записывает строку в
  * `webhook_deliveries`. `sleep` подменяется в тестах.
  *
+ * `input.secret` — значение колонки `webhooks.secret` как оно лежит в БД:
+ * шифротекст `v1:…` или старый секрет открытым текстом. Перед подписанием оно
+ * читается `openWebhookSecret`, то есть подпись всегда считается по настоящему
+ * секрету, а не по шифротексту. Если прочитать не удалось (битый шифротекст,
+ * другой ключ, ключ не настроен), запрос не уходит вообще: иначе клиент
+ * получил бы тело с заведомо мусорной подписью вместо честной ошибки. В журнал
+ * идёт короткий код `secret_unreadable` / `secret_key_unavailable` и
+ * `attempts: 0` — HTTP-попыток не было.
+ *
  * `fetchImpl` подменяем в тестах: по умолчанию — SSRF-безопасный
  * `safeFetch` (DNS-проверка всех адресов, закреплённый IP, редиректы не
  * следуются). В записи `error` только короткие коды — сырой текст сетевой
- * ошибки нигде не сохраняется.
+ * ошибки и секрет нигде не сохраняются.
  */
 export async function deliverWebhook(
   db: Db,
@@ -92,6 +108,7 @@ export async function deliverWebhook(
     readonly webhookId: string;
     readonly articleId: string;
     readonly url: string;
+    /** Значение `webhooks.secret`: `v1:`-шифротекст или старое plain-значение. */
     readonly secret: string;
     readonly slug: string;
     readonly title: string;
@@ -104,6 +121,16 @@ export async function deliverWebhook(
 ): Promise<{ ok: boolean; attempts: number; error: string | null }> {
   const fetchImpl = options.fetchImpl ?? safeFetch;
   const sleepImpl = options.sleepImpl ?? sleep;
+
+  let secret: string;
+  try {
+    secret = openWebhookSecret(input.secret);
+  } catch (err) {
+    const code = err instanceof WebhookSecretError ? err.code : 'secret_unreadable';
+    await upsertDelivery(db, input, { ok: false, status: null, error: code, attempts: 0 });
+    return { ok: false, attempts: 0, error: code };
+  }
+
   const sentAt = new Date().toISOString();
   const rawBody = buildPayload({
     slug: input.slug,
@@ -111,7 +138,7 @@ export async function deliverWebhook(
     publishedAt: input.publishedAt,
     sentAt,
   });
-  const signature = signatureHeader(input.secret, rawBody);
+  const signature = signatureHeader(secret, rawBody);
 
   let lastStatus: number | null = null;
   let lastError: string | null = null;
@@ -190,6 +217,8 @@ async function upsertDelivery(
  *
  * Сетевые ошибки не пробрасываются: вызывающий код (approve) обязан ответить
  * 200 на успех одобрения, независимо от того, что случилось с webhook'ами.
+ * `w.secret` передаётся как есть — расшифровка внутри `deliverWebhook`, чтобы
+ * у сбоя чтения секрета была одна точка записи в журнал доставок.
  */
 export async function deliverArticlePublished(
   db: Db,
@@ -231,12 +260,4 @@ export async function deliverArticlePublished(
 
 function sentAtNow(): string {
   return new Date().toISOString();
-}
-
-/**
- * Секрет webhook'а: 32 случайных байта в hex (64 символа).
- * Возвращается клиенту один раз — в ответе POST /api/webhooks.
- */
-export function generateWebhookSecret(): string {
-  return randomBytes(32).toString('hex');
 }

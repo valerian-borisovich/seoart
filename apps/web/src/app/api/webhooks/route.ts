@@ -13,18 +13,24 @@
  *
  * Тело: `{ url: string, events: string[] }`.
  * Секрет генерируется здесь и возвращается один раз: `secret` в ответе.
+ * В БД он уходит зашифрованным (`sealWebhookSecret`, формат `v1:…`), колонка
+ * та же текстовая — схема не менялась.
  *
  * Ответы:
  *   200 { webhooks: [...] }    — GET
  *   201 { id, url, secret, events } — POST
  *   400 { error }              — битый url / events
  *   401 { error }              — нет сессии
+ *   500 { error }              — нет ключа шифрования, вебхук не создан
  */
 
 import { getDb } from '@seoart/db';
-import { getCurrentActor } from '@/lib/session';
-import { generateWebhookSecret } from '@/lib/webhook-delivery';
-import { parseWebhookCreateBody } from '@/lib/webhook-copy';
+// Импорты из `src/lib` — относительные, а не через алиас `@/`: в `vitest.config.mts`
+// этого пакета нет `resolve.alias`, а `route.test.ts` импортирует роут напрямую
+// (так же, как в `api/v1/articles/route.ts`). В остальном `app/**` живёт на `@/`.
+import { getCurrentActor } from '../../../lib/session';
+import { generateWebhookSecret, sealWebhookSecret } from '../../../lib/webhook-secret';
+import { parseWebhookCreateBody } from '../../../lib/webhook-copy';
 
 interface WebhookRow {
   id: string;
@@ -122,9 +128,25 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const secret = generateWebhookSecret();
+
+  // В колонку — только шифротекст vault'а (`v1:<iv>:<tag>:<ciphertext>`),
+  // open-текст уходит один раз в ответе ниже. Без ключа шифрования вебхук не
+  // создаём: подписывать доставки было бы нечем, а 500 виден сразу, тогда как
+  // plain-запись молча легла бы в базу и всплыла бы только при доставке.
+  let storedSecret: string;
+  try {
+    storedSecret = sealWebhookSecret(secret);
+  } catch (err) {
+    console.error(
+      'webhook-secret-seal-failed',
+      err instanceof Error ? err.message : 'unknown',
+    );
+    return Response.json({ error: 'url' }, { status: 500 });
+  }
+
   const rows: Array<{ id: string }> = await db.$client`
     INSERT INTO webhooks (project_id, url, secret, events)
-    VALUES (${projectId}, ${parsed.url}, ${secret}, ${JSON.stringify(parsed.events)}::jsonb)
+    VALUES (${projectId}, ${parsed.url}, ${storedSecret}, ${JSON.stringify(parsed.events)}::jsonb)
     RETURNING id
   `;
   const id = rows[0]?.id;
