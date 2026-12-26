@@ -5,7 +5,7 @@
  * версия 1 с отрендеренным (эскированным) текстом, slug — из первого
  * плейсхолдера, уникальный в проекте. Возвращает счётчик созданных.
  *
- *   200 { created } · 401 · 404 · 500
+ *   200 { created } · 400 { error: 'too_many_pages' } · 401 · 404 · 500
  */
 
 import { getDb } from '@seoart/db';
@@ -37,6 +37,11 @@ export async function POST(
   } catch (error) {
     if (error instanceof Error && error.message === 'template_not_found') {
       return Response.json({ error: 'not_found' }, { status: 404 });
+    }
+    // Отказ по лимиту страниц — это не поломка сервера, а запрос, который
+    // надо разбить на части: отсюда 400 и тот же код, что бросила функция.
+    if (error instanceof Error && error.message === 'too_many_pages') {
+      return Response.json({ error: 'too_many_pages' }, { status: 400 });
     }
     return Response.json({ error: 'server_error' }, { status: 500 });
   }

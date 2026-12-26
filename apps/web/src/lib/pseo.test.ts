@@ -9,6 +9,7 @@ import {
   parseTemplate,
   pageTitle,
   renderPage,
+  SEO_LIMITS,
   slugFromRow,
   validateTemplateBody,
   type PseoRow,
@@ -235,6 +236,47 @@ describe('generatePages: версия статьи без исполняемог
   });
 });
 
+describe('generatePages: лимит страниц за один запрос', () => {
+  /** Шаблон с slug-плейсхолдером и указанным числом строк данных «в базе». */
+  function sqlWithRows(rows: PseoRow[]) {
+    return fakeSql((text) => {
+      if (text.includes('SELECT id, project_id, template, rows FROM pseo_templates')) {
+        return [{ id: 'tpl-1', project_id: 'proj-1', template: '# {{city}}', rows }];
+      }
+      if (text.includes('INSERT INTO articles')) {
+        return [{ id: 'art-1' }];
+      }
+      return [];
+    });
+  }
+
+  it('строк больше лимита — отказ too_many_pages и ни одной записи в базу', async () => {
+    const rows = Array.from({ length: SEO_LIMITS.pagesPerRequestMax + 1 }, (_, i) => ({ city: `c${i}` }));
+    const { queries, sql } = sqlWithRows(rows);
+
+    await expect(
+      generatePages(sql, { accountId: 'acc-1', templateId: 'tpl-1' }),
+    ).rejects.toThrow('too_many_pages');
+
+    // Отказ бросается до первой вставки, поэтому частичных статей нет: все
+    // запросы — только чтение шаблона (SELECT), ни одного INSERT/UPDATE.
+    const writes = queries.filter((query) => !query.text.trimStart().startsWith('SELECT'));
+    expect(writes).toEqual([]);
+  });
+
+  it('строк ровно по лимиту — генерируются все', async () => {
+    const rows = Array.from({ length: SEO_LIMITS.pagesPerRequestMax }, (_, i) => ({ city: `c${i}` }));
+    const { queries, sql } = sqlWithRows(rows);
+
+    await expect(
+      generatePages(sql, { accountId: 'acc-1', templateId: 'tpl-1' }),
+    ).resolves.toBe(SEO_LIMITS.pagesPerRequestMax);
+    expect(queries.filter((query) => query.text.includes('INSERT INTO articles'))).toHaveLength(
+      SEO_LIMITS.pagesPerRequestMax,
+    );
+  });
+});
+
 describe('validateTemplateBody', () => {
   const valid = {
     name: 'Cities',
@@ -282,5 +324,37 @@ describe('validateTemplateBody', () => {
   it('rows больше 500 — ошибка', () => {
     const rows = Array.from({ length: 501 }, (_, i) => ({ city: `c${i}` }));
     expect(validateTemplateBody({ ...valid, rows })).toEqual({ ok: false, code: 'rows' });
+  });
+
+  it('byte-cap: 10 строк по 200 000 символов — ошибка rows_bytes', () => {
+    // Каждое значение само по себе в `rowValueMax`, поэтому старый проверка
+    // их пропускала; вместе это 2 МБ текста в одном запросе.
+    const big = 'x'.repeat(SEO_LIMITS.rowValueMax);
+    const rows = Array.from({ length: 10 }, () => ({ city: big }));
+    expect(validateTemplateBody({ ...valid, rows })).toEqual({ ok: false, code: 'rows_bytes' });
+  });
+
+  it('byte-cap: предел включительно проходит, на символ больше — ошибка', () => {
+    const chunk = 'y'.repeat(2000);
+    const atLimit = Array.from({ length: 500 }, () => ({ city: chunk }));
+    expect(atLimit.reduce((sum, row) => sum + row.city.length, 0)).toBe(SEO_LIMITS.rowsBytesMax);
+    expect(validateTemplateBody({ ...valid, rows: atLimit })).toEqual({ ok: true });
+
+    const overLimit = [...atLimit.slice(0, 499), { city: `${chunk}y` }];
+    expect(validateTemplateBody({ ...valid, rows: overLimit })).toEqual({
+      ok: false,
+      code: 'rows_bytes',
+    });
+  });
+
+  it('byte-cap: реальный объём данных проходит', () => {
+    // 300 строк по три колонки с текстом ~1 КБ — 0,9 МБ: много, но не запретно.
+    const body = 'word '.repeat(200);
+    const rows = Array.from({ length: 300 }, (_, i) => ({
+      city: `c${i}-${body}`,
+      category: body,
+      text: body,
+    }));
+    expect(validateTemplateBody({ ...valid, rows })).toEqual({ ok: true });
   });
 });

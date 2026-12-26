@@ -3,7 +3,11 @@
  * POST /api/pseo/templates — создать шаблон.
  *
  * Тело POST: `{ projectId, name, template, rows }`.
- *   200 { templates } · 201 { id } · 400 { error } · 401 · 500
+ *   200 { templates } · 201 { id } · 400 { error: name|template|rows|rows_bytes|project } · 401 · 500
+ *
+ * Коды валидации уходят из `validateTemplateBody` как есть: `rows_bytes` —
+ * суммарный объём значений строк больше `SEO_LIMITS.rowsBytesMax`, то же 400,
+ * отдельной ветки не требует.
  */
 
 import { getDb } from '@seoart/db';
