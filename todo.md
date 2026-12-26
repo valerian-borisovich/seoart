@@ -560,6 +560,28 @@ Developer за 99 $ в год и HTTPS-домен для redirect URI, на `loc
       `safe-fetch-transport` 3, `safe-fetch-types` 7, `webhook-delivery` 24,
       `cms-wordpress` 21, `broken-links` 11, `cookie-security` 4, `public-origin` 6,
       `netGuard` 26.
+- [x] Волна «Безопасность-1», вторая половина 26.12.2026 (П9 без self-referral, П11–П14,
+      раздел 6.3): каждая группа — `orchestrator_pipeline` с ревью (`PASS`) и коммитом;
+      правки лендинга и шапки — там же (`81a8b61`). Итоговая проверка `pnpm -r typecheck
+      && pnpm -r lint && pnpm -r test` в контейнере `web` — **exit 0**, **2142 теста**
+      (web 1258, agents 397, worker 220, shared 188, auth 101, db 2). Новые наборы:
+      `csrf` 40, `middleware` 27, `rate-limit` 11, `webhook-secret` 16,
+      `api/webhooks/route` 4, `api/auth/register/route` 9, `referral` 7; `pSEO` +5,
+      `webhook-delivery` +5, `password` +N, `env` +4, `verify`/`reset` и
+      `login` обновлены; `pnpm audit --prod` — чисто.
+- [x] Деплой 26.12.2026 (`8333e7a` → `origin/main`, CI `docker` success): на VPS
+      `git pull --ff-only` и `sudo ./deploy.sh`. По дороге: `next build` падал на
+      Turbopack из-за клиентского импорта `safe-fetch` — вынесен `validateWebhookUrl` в
+      `webhook-url.ts` (`8333e7a`); миграции упали на `password authentication failed` —
+      в `.env.prod` были перегенерированы `DATABASE_URL`/`SESSION_SECRET`/
+      `CREDENTIAL_ENCRYPTION_KEY` (старые скомпрометированы), пароль пользователя
+      `seoart` в БД приведён к новому `ALTER USER`. После деплоя: контейнеры healthy,
+      `/`, `/blog`, `/news`, `/pricing`, `/faq`, `/tools`, `/login`, `/register` — 200,
+      шапка без Home, номеров разделов нет, `/api/tools/broken-links` анонимно — 401.
+      **Осталось на VPS:** `sudo docker compose -f docker-compose.prod.yml --env-file
+      .env.prod run --rm --no-deps --user root web chown -R node:node /app/.storage`
+      (том создан от root, а образ теперь работает от `node`) и удалить временные файлы
+      `/tmp/alter.sql` и прочие из `/tmp`.
 - [x] Витрина «только статьи SEOArt» (П5): `/blog`, `/news`, `/blog/<slug>`,
       `/news/<slug>` и счётчик на главной берут `showcaseAccountId()` — статьи только
       аккаунта из `SHOWCASE_ACCOUNT_ID`, без переменной витрина пуста (fail closed).
@@ -590,15 +612,17 @@ API по ключам, credential vault, админка, вебхуки, `/media
 вебхуках и WordPress, инъекции (SQL/XSS), Stripe webhook, заголовки и CSRF, утечки
 секретов, прод-конфиг, зависимости. Итог: 8 high, 10 medium, 4 low. Ключевые
 high-пункты (П1–П4, П6, П8, П10, П12) сверены по коду вручную; остальное — по отчёту
-аудита. `pnpm audit --prod` не запускался (сеть/контейнер) — повторить отдельно.
-Реальные `.env*` и VPS не трогались.
+аудита. `pnpm audit --prod` прогнан 26.12.2026 в контейнере `web`: «No known
+vulnerabilities found». Реальные `.env*` и VPS не трогались (кроме деплоя).
 
-**Закрыто волной 25.12.2026: П1, П2, П3, П4, П5, П6, П7, П8, П10** (коммиты `51b00ee`,
-`08fccd6`, `7e35187`, `6f1f5be`, `fff8d4c`…`1dd7d84`, `85ab0ad`…`4778672`, `a535149`).
-Остаются открытыми **П9** (абуз trial/рефералов), **П11** (IDOR в metadata проектов),
-**П12** (секрет вебхука открытым текстом, `CREDENTIAL_ENCRYPTION_KEY` не обязателен в
-production), **П13** (CSRF/security-заголовки/CSP) и **П14** (бэкапы), плюс весь
-раздел 6.3. Подробности — в записях пунктов ниже.
+**Волна «Безопасность-1» 25–26.12.2026: закрыто всё, кроме двух оговорок.**
+25.12 — П1–П8, П10 (`51b00ee`, `08fccd6`, `7e35187`, `6f1f5be`, `fff8d4c`…`1dd7d84`,
+`85ab0ad`…`4778672`, `a535149`). 26.12 — П9 (без self-referral), П11–П14 и раздел 6.3
+кроме вебхук-ретраев (`d32e9c9`, `d75e9c3`, `2410f26`, `cf879c7`, `2128d73`, `9906e28`,
+`bfcef06`, `8b5dbcc`, `7893bd9`, `62d74ba`). Открыто: **self-referral в П9** (нужен
+продуктовый признак «свой/чужой»), **проверка кредитов/прав в pSEO** (продуктовое
+решение), **вебхук-ретраи с delivery ID / Idempotency-Key** (новая фича, контракт не
+определён). Подробности — в записях пунктов ниже.
 
 ### 6.1 Чинить первым (высокий риск, до появления пользователей)
 
@@ -688,10 +712,17 @@ production), **П13** (CSRF/security-заголовки/CSP) и **П14** (бэк
       **Сделано (08fccd6):** транзакционный `pg_advisory_xact_lock` по хешу `eventId`
       внутри обработки события — вторая доставка ждёт первую и выходит по уже
       записанной транзакции.
-- [ ] **П9. Абуз trial и рефералов.** `packages/auth/src/register.ts:353-425`.
+- [x] **П9. Абуз trial и рефералов.** `packages/auth/src/register.ts:353-425`.
       Регистрация даёт trial + бонус реферала без rate limit и anti-self-referral, без
       требования подтверждённого email. Лимит регистраций по IP, бонус — после
       подтверждения email, запрет self-referral и лимит бонусов на аккаунт.
+      **Сделано (9906e28, cf879c7):** лимит регистраций по IP — в `middleware.ts`
+      (5 за 10 минут, `429`); бонус начисляется один раз при подтверждении почты
+      (`verifyEmail`), а при OAuth — сразу (адрес подтверждён провайдером), факт
+      выдачи отличается по сумме (`grant` на 5 против trial на 1); лимит
+      `REFERRAL_BONUS_MAX_PER_ACCOUNT = 10` на пригласившего. **Открыто:**
+      self-referral — нужен продуктовый признак «свой/чужой» (IP, домен почты,
+      устройство), в этот заход не входил.
 - [x] **П10. Вход без подтверждения email.** `packages/auth/src/login.ts:44-60`.
       `loginWithPassword` создаёт сессию при `emailVerifiedAt IS NULL` — подтверждение
       почты обходится (trial, генерация, API). Требовать подтверждённый адрес.
@@ -699,49 +730,93 @@ production), **П13** (CSRF/security-заголовки/CSP) и **П14** (бэк
       `AppError('email_not_verified')` — страница входа отвечает 403 и показывает
       подсказку. Ручки повторной отправки письма пока нет (кандидат в отдельную
       задачу).
-- [ ] **П11. IDOR в metadata проектов.** `apps/web/src/app/app/projects/[id]/page.tsx:22-35`,
+- [x] **П11. IDOR в metadata проектов.** `apps/web/src/app/app/projects/[id]/page.tsx:22-35`,
       `apps/web/src/app/app/projects/[id]/settings/page.tsx:25-37`. `generateMetadata`
       читает `name` проекта без `requireActor` и `account_id` — чужое название утекает
       до проверки доступа на странице. Проверять актора и владельца в metadata.
-- [ ] **П12. Секреты в БД и fallback ключа vault.** `packages/db/src/schema/keys.ts:27-40`,
+      **Сделано (d32e9c9):** оба `generateMetadata` берут `getCurrentActor()` и
+      выбирают имя с условием `account_id = актор`; анониму и чужому — общий заголовок
+      без имени (проверено в браузере и curl: имя проекта в ответе 0 раз).
+- [x] **П12. Секреты в БД и fallback ключа vault.** `packages/db/src/schema/keys.ts:27-40`,
       `apps/web/src/lib/credential-vault.ts:76-90`, `packages/shared/src/env.ts:99-119`.
       HMAC-секрет вебхука лежит открытой строкой; vault без `CREDENTIAL_ENCRYPTION_KEY`
       выводит ключ из `sha256(SESSION_SECRET)`, а в production ключ не обязателен.
       Шифровать `webhooks.secret` vault'ом; в production требовать
       `CREDENTIAL_ENCRYPTION_KEY` (superRefine в env-схеме).
-- [ ] **П13. CSRF и security-заголовки.** `apps/web/src/lib/session.ts`,
+      **Сделано (d32e9c9, bfcef06):** env-схема в production без
+      `CREDENTIAL_ENCRYPTION_KEY` не стартует (superRefine); секрет вебхука пишется
+      шифротекстом `v1:<iv>:<tag>:<ciphertext>` (AES-256-GCM из vault) и
+      расшифровывается при доставке, старые plain-значения читаются как есть; схема
+      БД не менялась.
+- [x] **П13. CSRF и security-заголовки.** `apps/web/src/lib/session.ts`,
       `apps/web/src/next.config.ts:3-28`, `docker/Caddyfile:8-11`. Меняющие состояние
       POST-роуты на cookie без проверки Origin/CSRF-токена; нет CSP, X-Frame-Options,
       Referrer-Policy. Проверка Origin (allowlist = `APP_URL`/`PUBLIC_URL`) +
       SameSite=Strict где можно; заголовки в Next/Caddy.
-- [ ] **П14. Бэкапы.** `scripts/backup.sh:14-39`, `.gitignore:1-26`. По умолчанию
+      **Сделано (d75e9c3, 2410f26):** `next.config.ts` отдаёт CSP (`img-src` с
+      `https:`), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`,
+      `Permissions-Policy`; `middleware.ts` проверяет `Origin` (fallback `Referer`) на
+      изменяющих запросах к `/api` с cookie сессии (403 `forbidden_origin`), исключения
+      — `/api/billing/webhook` и `/api/v1/*`; SameSite сессии осознанно `lax`
+      (комментарий в `cookie-security.ts`).
+- [x] **П14. Бэкапы.** `scripts/backup.sh:14-39`, `.gitignore:1-26`. По умолчанию
       `./backups` без `umask 077`/`chmod`, `backups/` не в `.gitignore` — дамп может
       попасть в git или быть прочитан другим локальным пользователем. `umask 077`,
       `chmod 700/600`, `backups/` в `.gitignore`, копия вне VPS (уже просится).
+      **Сделано (d32e9c9):** `umask 077`, каталог 700, файлы 600, `backups/` в
+      `.gitignore`. Копия вне VPS — организационное, остаётся за владельцем.
 
 ### 6.3 Ниже по приоритету
 
-- [ ] Rate limiting и пагинация: `apps/web/src/middleware.ts:12-29`, `/api/auth/login`,
+- [x] Rate limiting и пагинация: `apps/web/src/middleware.ts:12-29`, `/api/auth/login`,
       `/api/v1/articles` (лимиты по IP/аккаунту/ключу, 429) и ограничить `page` в API.
-- [ ] Жизненный цикл email-токенов: `packages/auth/src/reset.ts:47-53,79-105`,
+      **Сделано (cf879c7):** `lib/rate-limit.ts` (скользящее окно, in-memory),
+      лимиты по IP: login 10/5 мин, register 5/10 мин, reset-request 5/15 мин,
+      reset-confirm 10/15 мин → `429` + `Retry-After`; `/api/v1/articles` — 60/мин по
+      хешу ключа, `page` ≤ 1000 (`400` сверх). IP — первый адрес `x-forwarded-for`
+      (Caddy перезаписывает заголовок адресом клиента).
+- [x] Жизненный цикл email-токенов: `packages/auth/src/reset.ts:47-53,79-105`,
       `verify.ts:29-52` — новый reset-токен не отзывает старые; claim не атомарен
       (`UPDATE … WHERE used_at IS NULL RETURNING`).
-- [ ] Лимиты pSEO: `lib/pseo.ts:218-225,252-268,417-448` — общий byte-cap на 500 строк
+      **Сделано (d32e9c9):** claim стал одним `UPDATE … WHERE used_at IS NULL AND
+      expires_at > now RETURNING` (verify и reset), новый reset-токен гасит прежние
+      неиспользованные.
+- [x] Лимиты pSEO: `lib/pseo.ts:218-225,252-268,417-448` — общий byte-cap на 500 строк
       по 200 000 символов, лимит страниц за запрос, проверка кредитов/прав.
-- [ ] Энумерация email: `register.ts:377-384` (conflict на существующий email), вход и
+      **Сделано (2128d73):** `rowsBytesMax = 1_000_000` (суммарная длина значений
+      строк, `400 rows_bytes`) и `pagesPerRequestMax = 100` (`400 too_many_pages`, без
+      частичной генерации). **Открыто:** проверка кредитов/прав — продуктовое решение.
+- [x] Энумерация email: `register.ts:377-384` (conflict на существующий email), вход и
       reset различаются по времени — единый ответ + dummy bcrypt.
-- [ ] Логи ошибок: `apps/worker/src/errors.ts:34-43`, `packages/agents/src/llm/openrouter.ts:411-427`,
+      **Сделано (8b5dbcc):** `loginWithPassword` при несуществующем адресе всё равно
+      считает bcrypt по фиктивному хешу; ручка регистрации при занятом email отвечает
+      тем же `{ ok: true }` / `303 /login?registered=1` и отправляет письмо со ссылкой
+      сброса; `registerAccount` по-прежнему бросает `conflict` (нужно OAuth-связыванию).
+- [x] Логи ошибок: `apps/worker/src/errors.ts:34-43`, `packages/agents/src/llm/openrouter.ts:411-427`,
       `apps/worker/src/generate.ts:326-333` — `describeError` тащит `cause` с фрагментом
       ответа провайдера в лог и `articles.error`/`step_runs.error`; redaction.
-- [ ] Пароли длиннее 72 байт (bcrypt): `packages/auth/src/password.ts:19-32`,
+      **Сделано (7893bd9):** `redactSecrets` в `describeError` (до `truncate`) маскирует
+      `sk-…`, `Bearer`, `Authorization:` до конца строки, hex 32+, base64-подобные
+      32+ (если есть цифра или заглавная), `api_key=`/`key=`/`token=`/`password=`/
+      `secret=`; пути и обычный текст не трогает.
+- [x] Пароли длиннее 72 байт (bcrypt): `packages/auth/src/password.ts:19-32`,
       `validation.ts:25-26` — отклонять или предхешировать.
+      **Сделано (d32e9c9):** `assertPasswordPolicy` отклоняет пароль длиннее 72 байт
+      UTF-8 (`validation_error`).
 - [ ] Вебхук-ретраи: `lib/webhook-delivery.ts:172-245` — один `rawBody`/подпись на все
       попытки, нет delivery ID и `Idempotency-Key`; вводить дедуп.
-- [ ] Прод-образ: `docker/prod.Dockerfile:40,59-67` — `USER node`, `no-new-privileges`;
+      **Оставлено:** новая фича, контракт (формат delivery ID, где хранить ключ
+      идемпотентности, что отдавать получателю) не определён — нужно решение.
+- [x] Прод-образ: `docker/prod.Dockerfile:40,59-67` — `USER node`, `no-new-privileges`;
       `.dockerignore:1-12` не исключает `.env.*.local` из build context.
+      **Сделано (d32e9c9):** образ работает от `node` (кэш и `/app` ему доступны),
+      `security_opt: no-new-privileges:true` в `docker-compose.prod.yml` для
+      web/worker/scheduler, `.env.*.local` в `.dockerignore`. На VPS после деплоя нужен
+      разовый `chown -R node:node /app/.storage` (том создан от root).
 - [ ] Dev compose публикует Postgres/Redis на хост с dev-паролями — только локальный
-      стенд, в прод-конфиг не переносить.
-- [ ] Зависимости: запустить `pnpm audit --prod` в контейнере `web` и записать результат.
+      стенд, в прод-конфиг не переносить. (Так и оставлено: это локальный стенд.)
+- [x] Зависимости: запустить `pnpm audit --prod` в контейнере `web` и записать результат.
+      **Сделано 26.12.2026:** «No known vulnerabilities found» (exit 0).
 
 ### 6.4 Проверено и в порядке
 
