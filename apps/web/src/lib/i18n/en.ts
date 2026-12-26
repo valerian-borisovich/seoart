@@ -351,7 +351,7 @@ export const en = {
       label: 'Friend’s code (optional)',
       hint: 'Filled in by itself when you arrive from an invite link.',
       appliedText:
-        'Code {{code}} checks out: you and the friend who invited you each get {{bonus}} credits.',
+        'Code {{code}} checks out: you and the friend who invited you each get {{bonus}} credits once you confirm your email.',
       unknownText:
         'We have no account with code {{code}}, so nothing is credited. You can register anyway.',
       invalidText:
