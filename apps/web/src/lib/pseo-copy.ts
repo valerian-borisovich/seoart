@@ -24,10 +24,14 @@ export interface PseoCopy {
   readonly list: {
     readonly empty: string;
     readonly rows: (count: number) => string;
+    readonly kind: string;
+    readonly kindArticle: string;
+    readonly kindNews: string;
     readonly generate: string;
     readonly delete: string;
     readonly generated: (count: number) => string;
     readonly error: string;
+    readonly noCredits: string;
     readonly deleted: string;
   };
   readonly hints: {
@@ -40,7 +44,7 @@ export const pseoCopy: Record<PseoLocale, PseoCopy> = {
   en: {
     heading: 'pSEO pages',
     subheading:
-      'Define a page template with {{placeholders}} and paste data rows — every row becomes a ready article in your project.',
+      'Define a page template with {{placeholders}} and paste data rows — every row becomes a draft article in review, published only after you approve it. Each page costs 1 credit.',
     newTemplate: 'New template',
     fields: {
       name: 'Name',
@@ -56,10 +60,14 @@ export const pseoCopy: Record<PseoLocale, PseoCopy> = {
     list: {
       empty: 'No templates yet — create one above.',
       rows: (count) => `${count} rows`,
+      kind: 'Type',
+      kindArticle: 'Article',
+      kindNews: 'News',
       generate: 'Generate pages',
       delete: 'Delete',
       generated: (count) => `${count} page${count === 1 ? '' : 's'} created`,
       error: 'Something went wrong',
+      noCredits: 'Not enough credits — each page costs 1 credit.',
       deleted: 'Template deleted',
     },
     hints: {
@@ -70,7 +78,7 @@ export const pseoCopy: Record<PseoLocale, PseoCopy> = {
   ru: {
     heading: 'pSEO-страницы',
     subheading:
-      'Определите шаблон страницы с {{плейсхолдерами}} и вставьте строки данных — каждая строка станет готовой статьёй вашего проекта.',
+      'Определите шаблон страницы с {{плейсхолдерами}} и вставьте строки данных — каждая строка станет черновиком статьи в статусе review, он выйдет на витрину только после одобрения. Каждая страница стоит 1 кредит.',
     newTemplate: 'Новый шаблон',
     fields: {
       name: 'Название',
@@ -86,10 +94,14 @@ export const pseoCopy: Record<PseoLocale, PseoCopy> = {
     list: {
       empty: 'Шаблонов пока нет — создайте первый выше.',
       rows: (count) => `строк: ${count}`,
+      kind: 'Тип',
+      kindArticle: 'Статья',
+      kindNews: 'Новость',
       generate: 'Сгенерировать страницы',
       delete: 'Удалить',
       generated: (count) => `создано страниц: ${count}`,
       error: 'Что-то пошло не так',
+      noCredits: 'Не хватает кредитов — каждая страница стоит 1 кредит.',
       deleted: 'Шаблон удалён',
     },
     hints: {

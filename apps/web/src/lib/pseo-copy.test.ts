@@ -16,4 +16,16 @@ describe('pseoCopy', () => {
     expect(pseoCopy.ru.list.generated(3)).toBe('создано страниц: 3');
     expect(pseoCopy.ru.list.rows(12)).toBe('строк: 12');
   });
+
+  it('list содержит выбор типа и текст про нехватку кредитов', () => {
+    for (const copy of [pseoCopy.en, pseoCopy.ru]) {
+      expect(copy.list.kind.trim()).not.toBe('');
+      expect(copy.list.kindArticle.trim()).not.toBe('');
+      expect(copy.list.kindNews.trim()).not.toBe('');
+      expect(copy.list.noCredits.trim()).not.toBe('');
+    }
+    // Названия типов — короткие слова: они стоят в селекторе карточки.
+    expect(pseoCopy.ru.list.kindArticle).toBe('Статья');
+    expect(pseoCopy.ru.list.kindNews).toBe('Новость');
+  });
 });

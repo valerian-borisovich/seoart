@@ -60,6 +60,11 @@ export async function POST(
     return Response.json({ error: 'conflict' }, { status: 409 });
   }
 
+  // Кредит за статью не возвращаем: токены на генерацию уже потрачены, и
+  // откат статуса их не оплачивает. Если решение изменится — готовый
+  // идемпотентный ход в `refundPageCredit` (`@/lib/pseo`): вызвать его здесь,
+  // в одной транзакции с этим UPDATE.
+  //
   // WHERE с id + status = 'review' + account — защита от TOCTOU: если
   // статус успел смениться между SELECT и UPDATE — 0 строк, 409.
   const updated = (await db.$client`

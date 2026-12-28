@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { parseRows } from '@/lib/pseo';
+import { parseRows, type PseoPageKind } from '@/lib/pseo';
 import { pseoCopy, type PseoLocale } from '@/lib/pseo-copy';
 
 interface Project {
@@ -27,6 +27,10 @@ const FIELD =
 const BTN_GHOST =
   'inline-flex min-h-11 items-center justify-center rounded-card border border-strong bg-surface px-4 text-control text-primary hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-subtle disabled:bg-surface-sunken disabled:text-disabled';
 
+/** Компактный селектор типа на карточке: та же высота, что у кнопок, чтобы строка не разъезжалась. */
+const SELECT_KIND =
+  'h-10 rounded-field border border-field bg-surface px-3 text-control text-primary hover:border-secondary focus-visible:border-accent focus-visible:outline-accent focus-visible:outline-offset-2';
+
 export function PseoClient({ locale, projects }: { locale: PseoLocale; projects: Project[] }) {
   const copy = pseoCopy[locale];
 
@@ -39,6 +43,12 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
   const [projectId, setProjectId] = useState(projects[0]?.id ?? '');
   const [template, setTemplate] = useState('');
   const [rowsText, setRowsText] = useState('');
+
+  // Выбор типа «статья/новость» хранится по шаблону: по умолчанию 'article',
+  // запись появляется только когда пользователь меняет селектор.
+  const [kinds, setKinds] = useState<Record<string, PseoPageKind>>({});
+  const setKind = (id: string, kind: PseoPageKind) =>
+    setKinds((prev) => ({ ...prev, [id]: kind }));
 
   const load = useCallback(async () => {
     const res = await fetch('/api/pseo/templates');
@@ -82,10 +92,18 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
     setBusy(true);
     setError(null);
     setMessage(null);
-    const res = await fetch(`/api/pseo/templates/${id}/generate`, { method: 'POST' });
+    const res = await fetch(`/api/pseo/templates/${id}/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      // Сервер трактует отсутствующий kind как 'article', но отправляем явно:
+      // выбранный на карточке тип не должен зависеть от догадок бэкенда.
+      body: JSON.stringify({ kind: kinds[id] ?? 'article' }),
+    });
     setBusy(false);
     if (!res.ok) {
-      setError(copy.list.error);
+      // Нехватка кредитов — отдельная, понятная причина (402), а не общий
+      // сбой: её надо прочитать и пополнить баланс, а не ретраить.
+      setError(res.status === 402 ? copy.list.noCredits : copy.list.error);
       return;
     }
     const data = (await res.json()) as { created: number };
@@ -204,7 +222,21 @@ export function PseoClient({ locale, projects }: { locale: PseoLocale; projects:
                     <p className="text-item-title">{t.name}</p>
                     <p className="text-caption text-tertiary">{copy.list.rows(t.rows.length)}</p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="flex items-center gap-2">
+                      <span className="text-caption text-tertiary">{copy.list.kind}</span>
+                      <select
+                        name={`kind-${t.id}`}
+                        className={SELECT_KIND}
+                        value={kinds[t.id] ?? 'article'}
+                        onChange={(e) =>
+                          setKind(t.id, e.target.value === 'news' ? 'news' : 'article')
+                        }
+                      >
+                        <option value="article">{copy.list.kindArticle}</option>
+                        <option value="news">{copy.list.kindNews}</option>
+                      </select>
+                    </label>
                     <button
                       type="button"
                       disabled={busy}

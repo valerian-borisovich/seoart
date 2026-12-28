@@ -15,8 +15,12 @@
  * чистки шаблона, иначе `&lt;` из данных пользователя стал бы разметкой.
  */
 
+import { toInt } from './admin-data';
 import type { SqlExecutor } from './billing';
 import { sanitizeHtml } from './sanitize-html';
+
+/** Тип генерируемой страницы: обычная статья или новость (`articles.is_news`). */
+export type PseoPageKind = 'article' | 'news';
 
 /** Один объект данных: ключ — имя плейсхолдера, значение — текст. */
 export type PseoRow = Readonly<Record<string, string>>;
@@ -470,26 +474,40 @@ export async function deleteTemplate(
 }
 
 /**
- * Сгенерировать страницы: каждая строка данных → статья (is_manual, ready)
- * с версией 1, отрендеренной по шаблону. Slug — из первого плейсхолдера;
- * дубликат в проекте — `-2`, `-3`, … до свободной. Возвращает число страниц.
+ * Сгенерировать страницы: каждая строка данных → статья (is_manual) с версией 1,
+ * отрендеренной по шаблону. Slug — из первого плейсхолдера; дубликат в проекте —
+ * `-2`, `-3`, … до свободной. Возвращает число страниц.
  *
- * Всё в одной транзакции: либо все страницы со версиями, либо ничего.
+ * Ручной режим: статья создаётся в статусе `review` с пустым `published_at` —
+ * на витрину она попадает только после одобрения (`/api/articles/[id]/approve`).
+ * `kind` задаёт признак новости; тип на цену не влияет.
+ *
+ * Всё в одной транзакции вместе со списанием кредитов: либо все страницы
+ * со списаниями, либо ничего. Баланс блокируется `FOR UPDATE` один раз и
+ * держится до коммита, поэтому параллельная генерация не может «разобрать»
+ * последние кредиты между нашими проверками. Отказ `insufficient_credits`
+ * бросается до INSERT статьи и откатывает уже созданные в этой транзакции
+ * страницы — частичного списка с половину списаний не бывает.
  *
  * Страниц больше `pagesPerRequestMax` — отказ `too_many_pages`: он бросается до
- * первой вставки, поэтому частичной генерации не бывает (транзакция пуста, а
- * на реальном соединении она ещё и откатится). Считаются входные строки, а не
- * число вставленных статей: строки без slug (значение первого плейсхолдера —
- * не буквы и не цифры) не создают страницу, но стоимость проверки и транзакции
- * дают ту же, что и обычные.
+ * первой вставки и до блокировки баланса, поэтому частичной генерации не бывает
+ * (транзакция пуста, а на реальном соединении она ещё и откатится). Считаются
+ * входные строки, а не число вставленных статей: строки без slug (значение
+ * первого плейсхолдера — не буквы и не цифры) не создают страницу, но стоимость
+ * проверки и транзакции дают ту же, что и обычные. Такие строки и кредит не
+ * тратят: списание привязано к строке статьи, а не к входным данным.
  */
 export async function generatePages(
   sql: SqlExecutor,
   input: {
     readonly accountId: string;
     readonly templateId: string;
+    /** Тип страниц; по умолчанию — обычная статья. */
+    readonly kind?: PseoPageKind;
   },
 ): Promise<number> {
+  const isNews = (input.kind ?? 'article') === 'news';
+
   return sql.begin(async (tx) => {
     const templates = await tx<{ id: string; project_id: string; template: string; rows: unknown }>`
       SELECT id, project_id, template, rows FROM pseo_templates
@@ -508,19 +526,30 @@ export async function generatePages(
       throw new Error('too_many_pages');
     }
 
+    // Один SELECT с блокировкой на весь пакет: строка заблокирована до коммита,
+    // поэтому остаток ведём локальным счётчиком, а не перечитываем каждый раз.
+    const accounts = await tx<{ credits: unknown }>`
+      SELECT credits FROM accounts WHERE id = ${input.accountId} FOR UPDATE
+    `;
+    let balance = toInt(accounts[0]?.credits);
+
     let created = 0;
     for (const row of rows) {
       const baseSlug = slugFromRow(t.template, row);
       if (baseSlug === '') {
         continue;
       }
+      // Отказ до вставки: статья не появится, а транзакция откатит предыдущие.
+      if (balance < 1) {
+        throw new Error('insufficient_credits');
+      }
       const slug = await uniqueSlug(tx, t.project_id, baseSlug);
       const title = pageTitle(t.template, row) || baseSlug;
       const markdown = renderPage(t.template, row);
 
       const articles = await tx<{ id: string }>`
-        INSERT INTO articles (project_id, slug, title, status, is_manual, published_at)
-        VALUES (${t.project_id}, ${slug}, ${title}, 'ready', true, NOW())
+        INSERT INTO articles (project_id, slug, title, status, is_manual, published_at, is_news)
+        VALUES (${t.project_id}, ${slug}, ${title}, 'review', true, NULL, ${isNews})
         RETURNING id
       `;
       const articleRow = articles[0];
@@ -538,9 +567,76 @@ export async function generatePages(
           SELECT id FROM article_versions WHERE article_id = ${articleId} AND version = 1
         ) WHERE id = ${articleId}
       `;
+
+      // Списание после вставки статьи: строка журнала ссылается на article_id.
+      await tx`
+        INSERT INTO credit_transactions (account_id, delta, reason, article_id)
+        VALUES (${input.accountId}, -1, 'spend', ${articleId})
+      `;
+      await tx`
+        UPDATE accounts
+        SET credits = credits - 1, updated_at = NOW()
+        WHERE id = ${input.accountId}
+      `;
+      balance -= 1;
       created += 1;
     }
     return created;
+  });
+}
+
+/**
+ * Вернуть кредит за страницу — заготовка обратного хода для decline-роута:
+ * сейчас отклонённая статья кредит НЕ возвращает (токены на генерацию уже
+ * потрачены), но если решение изменится, ход уже готов и проверен тестами.
+ *
+ * Возвращает `true` и только тогда, когда по статье есть строка `spend` и ещё
+ * не было `refund`: операция идемпотентна, повторный вызов ничего не начислит.
+ * Иначе — `false` и ни одной записи: придумывать кредит за несуществующее
+ * списание нельзя.
+ *
+ * Аккаунт блокируется `FOR UPDATE`: два параллельных возврата одной статьи
+ * иначе оба увидят «возврата ещё не было» до коммита первого и начислят +2.
+ */
+export async function refundPageCredit(
+  sql: SqlExecutor,
+  input: { readonly accountId: string; readonly articleId: string },
+): Promise<boolean> {
+  return sql.begin(async (tx) => {
+    const locked = await tx<{ credits: unknown }>`
+      SELECT credits FROM accounts WHERE id = ${input.accountId} FOR UPDATE
+    `;
+    if (locked.length === 0) {
+      return false;
+    }
+
+    const journal = await tx<{ has_spend: unknown; has_refund: unknown }>`
+      SELECT EXISTS (
+        SELECT 1 FROM credit_transactions
+        WHERE account_id = ${input.accountId} AND article_id = ${input.articleId}
+          AND reason = 'spend'
+      ) AS has_spend,
+      EXISTS (
+        SELECT 1 FROM credit_transactions
+        WHERE account_id = ${input.accountId} AND article_id = ${input.articleId}
+          AND reason = 'refund'
+      ) AS has_refund
+    `;
+    const stamp = journal[0];
+    if (stamp === undefined || stamp.has_spend !== true || stamp.has_refund === true) {
+      return false;
+    }
+
+    await tx`
+      INSERT INTO credit_transactions (account_id, delta, reason, article_id)
+      VALUES (${input.accountId}, 1, 'refund', ${input.articleId})
+    `;
+    await tx`
+      UPDATE accounts
+      SET credits = credits + 1, updated_at = NOW()
+      WHERE id = ${input.accountId}
+    `;
+    return true;
   });
 }
 

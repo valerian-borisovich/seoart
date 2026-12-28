@@ -8,6 +8,7 @@ import {
   parseRows,
   parseTemplate,
   pageTitle,
+  refundPageCredit,
   renderPage,
   SEO_LIMITS,
   slugFromRow,
@@ -219,6 +220,9 @@ describe('generatePages: версия статьи без исполняемог
       if (text.includes('SELECT id, project_id, template, rows FROM pseo_templates')) {
         return [{ id: 'tpl-1', project_id: 'proj-1', template: stored, rows: [{ city: 'Moscow' }] }];
       }
+      if (text.includes('SELECT credits FROM accounts')) {
+        return [{ credits: 10 }];
+      }
       if (text.includes('INSERT INTO articles')) {
         return [{ id: 'art-1' }];
       }
@@ -236,20 +240,27 @@ describe('generatePages: версия статьи без исполняемог
   });
 });
 
-describe('generatePages: лимит страниц за один запрос', () => {
-  /** Шаблон с slug-плейсхолдером и указанным числом строк данных «в базе». */
-  function sqlWithRows(rows: PseoRow[]) {
-    return fakeSql((text) => {
-      if (text.includes('SELECT id, project_id, template, rows FROM pseo_templates')) {
-        return [{ id: 'tpl-1', project_id: 'proj-1', template: '# {{city}}', rows }];
-      }
-      if (text.includes('INSERT INTO articles')) {
-        return [{ id: 'art-1' }];
-      }
-      return [];
-    });
-  }
+/**
+ * Шаблон с slug-плейсхолдером и указанным числом строк данных «в базе».
+ * Баланс по умолчанию с запасом: тесты лимита проверяют страницы, а не
+ * кредиты, и отказ по балансу им только помешал бы.
+ */
+function sqlWithRows(rows: PseoRow[], credits = 1_000) {
+  return fakeSql((text) => {
+    if (text.includes('SELECT id, project_id, template, rows FROM pseo_templates')) {
+      return [{ id: 'tpl-1', project_id: 'proj-1', template: '# {{city}}', rows }];
+    }
+    if (text.includes('SELECT credits FROM accounts')) {
+      return [{ credits }];
+    }
+    if (text.includes('INSERT INTO articles')) {
+      return [{ id: 'art-1' }];
+    }
+    return [];
+  });
+}
 
+describe('generatePages: лимит страниц за один запрос', () => {
   it('строк больше лимита — отказ too_many_pages и ни одной записи в базу', async () => {
     const rows = Array.from({ length: SEO_LIMITS.pagesPerRequestMax + 1 }, (_, i) => ({ city: `c${i}` }));
     const { queries, sql } = sqlWithRows(rows);
@@ -274,6 +285,131 @@ describe('generatePages: лимит страниц за один запрос', 
     expect(queries.filter((query) => query.text.includes('INSERT INTO articles'))).toHaveLength(
       SEO_LIMITS.pagesPerRequestMax,
     );
+  });
+});
+
+describe('generatePages: ручной режим (review) и признак новости', () => {
+  function sqlOneRow() {
+    return sqlWithRows([{ city: 'Moscow' }]);
+  }
+
+  it('статья уходит в review, published_at NULL, is_news false по умолчанию', async () => {
+    const { queries, sql } = sqlOneRow();
+
+    await generatePages(sql, { accountId: 'acc-1', templateId: 'tpl-1' });
+
+    const insert = queries.find((q) => q.text.includes('INSERT INTO articles'));
+    expect(insert?.text).toContain("'review'");
+    // published_at — литеральный NULL: черновик не светит на витрине, дату
+    // поставит approve. Статус тоже литерал, поэтому проверяем текст запроса,
+    // а is_news — параметр (зависит от kind).
+    expect(insert?.text).toContain('published_at');
+    expect(insert?.text).toContain('NULL');
+    expect(insert?.params[3]).toBe(false);
+  });
+
+  it("kind='news' — тот же пакет, но is_news true", async () => {
+    const { queries, sql } = sqlOneRow();
+
+    await generatePages(sql, { accountId: 'acc-1', templateId: 'tpl-1', kind: 'news' });
+
+    const insert = queries.find((q) => q.text.includes('INSERT INTO articles'));
+    expect(insert?.params[3]).toBe(true);
+  });
+});
+
+describe('generatePages: списание кредита на страницу', () => {
+  it('на каждую созданную статью — строка spend и UPDATE accounts', async () => {
+    const { queries, sql } = sqlWithRows([{ city: 'one' }, { city: 'two' }]);
+
+    await generatePages(sql, { accountId: 'acc-1', templateId: 'tpl-1' });
+
+    const spends = queries.filter((q) => q.text.includes('INSERT INTO credit_transactions'));
+    expect(spends).toHaveLength(2);
+    expect(spends[0]?.text).toContain("-1, 'spend'");
+    expect(spends[0]?.params).toEqual(['acc-1', 'art-1']);
+
+    const updates = queries.filter((q) => q.text.includes('UPDATE accounts'));
+    expect(updates).toHaveLength(2);
+    expect(updates[0]?.text).toContain('credits = credits - 1');
+    expect(updates[0]?.params).toEqual(['acc-1']);
+  });
+
+  it('нулевой баланс — insufficient_credits до первой вставки и списания', async () => {
+    const { queries, sql } = sqlWithRows([{ city: 'one' }, { city: 'two' }], 0);
+
+    await expect(
+      generatePages(sql, { accountId: 'acc-1', templateId: 'tpl-1' }),
+    ).rejects.toThrow('insufficient_credits');
+
+    // Отказ сериализован до записи: транзакция пуста, ни статей, ни списаний.
+    const writes = queries.filter((q) => !q.text.trimStart().startsWith('SELECT'));
+    expect(writes).toEqual([]);
+  });
+
+  it('строка без slug кредит не тратит', async () => {
+    // Две строки, один кредит: пустой slug ('!!!' → '') страницы не создаёт,
+    // значит кредита хватает на вторую — отказ по балансу был бы ошибкой.
+    const { queries, sql } = sqlWithRows([{ city: '!!!' }, { city: 'ok' }], 1);
+
+    await expect(
+      generatePages(sql, { accountId: 'acc-1', templateId: 'tpl-1' }),
+    ).resolves.toBe(1);
+
+    const spends = queries.filter((q) => q.text.includes('INSERT INTO credit_transactions'));
+    expect(spends).toHaveLength(1);
+  });
+});
+
+describe('refundPageCredit: заготовка возврата', () => {
+  function fakeRefund(hasSpend: boolean, hasRefund: boolean) {
+    return fakeSql((text) => {
+      if (text.includes('SELECT credits FROM accounts')) {
+        return [{ credits: 4 }];
+      }
+      if (text.includes('has_spend')) {
+        return [{ has_spend: hasSpend, has_refund: hasRefund }];
+      }
+      return [];
+    });
+  }
+
+  it('есть spend и нет refund — +1 в журнал, +1 на счёт, true', async () => {
+    const { queries, sql } = fakeRefund(true, false);
+
+    await expect(
+      refundPageCredit(sql, { accountId: 'acc-1', articleId: 'art-1' }),
+    ).resolves.toBe(true);
+
+    const refund = queries.find((q) => q.text.includes('INSERT INTO credit_transactions'));
+    expect(refund?.text).toContain("1, 'refund'");
+    expect(refund?.params).toEqual(['acc-1', 'art-1']);
+
+    const upd = queries.find((q) => q.text.includes('UPDATE accounts'));
+    expect(upd?.text).toContain('credits = credits + 1');
+    expect(upd?.params).toEqual(['acc-1']);
+  });
+
+  it('нет spend — false и ни одной записи', async () => {
+    const { queries, sql } = fakeRefund(false, false);
+
+    await expect(
+      refundPageCredit(sql, { accountId: 'acc-1', articleId: 'art-1' }),
+    ).resolves.toBe(false);
+
+    const writes = queries.filter((q) => !q.text.trimStart().startsWith('SELECT'));
+    expect(writes).toEqual([]);
+  });
+
+  it('refund уже был — false и ни одной записи (идемпотентность)', async () => {
+    const { queries, sql } = fakeRefund(true, true);
+
+    await expect(
+      refundPageCredit(sql, { accountId: 'acc-1', articleId: 'art-1' }),
+    ).resolves.toBe(false);
+
+    const writes = queries.filter((q) => !q.text.trimStart().startsWith('SELECT'));
+    expect(writes).toEqual([]);
   });
 });
 
