@@ -2,11 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ARTICLE_PUBLISHED_EVENT,
+  DELIVERY_TIMEOUT_MS,
   buildPayload,
+  createPendingDeliveries,
+  deliverOnce,
   deliverWebhook,
   isPrivateHost,
+  processWebhookDelivery,
   signatureHeader,
   validateWebhookUrl,
+  WebhookDeliveryError,
 } from './webhook-delivery';
 import { KNOWN_EVENTS, parseWebhookCreateBody } from './webhook-copy';
 import { SafeFetchError, type SafeFetch } from './safe-fetch';
@@ -378,5 +383,404 @@ describe('deliverWebhook', () => {
       expect(calls).toBe(0);
       expect(result).toEqual({ ok: false, attempts: 0, error: 'secret_key_unavailable' });
     });
+  });
+});
+
+/** Запрос в поддельный db: текст с `?` и значения. */
+interface FakeQuery {
+  readonly text: string;
+  readonly values: readonly unknown[];
+}
+
+/** Поддельный db: `db.$client` отвечает по тексту запроса, реальная база не нужна. */
+function makeFakeDb(respond: (text: string) => readonly unknown[] = () => []): {
+  db: never;
+  queries: FakeQuery[];
+} {
+  const queries: FakeQuery[] = [];
+  const client = (strings: TemplateStringsArray, ...values: unknown[]) => {
+    queries.push({ text: strings.raw.join('?'), values });
+    return Promise.resolve(respond(strings.raw.join('?')));
+  };
+  return { db: { $client: client } as never, queries };
+}
+
+function queryWith(queries: readonly FakeQuery[], needle: string): FakeQuery | undefined {
+  return queries.find((query) => query.text.includes(needle));
+}
+
+/** Строка доставки в форме JOIN из `processWebhookDelivery`. */
+interface DeliveryRow {
+  id: string;
+  request_url: string;
+  attempts: number;
+  created_at?: Date | string | null;
+  secret: string;
+  slug: string;
+  title: string;
+  published_at: Date | string | null;
+}
+
+function deliveryRow(overrides: Partial<DeliveryRow> = {}): DeliveryRow {
+  return {
+    id: DELIVERY_ID,
+    request_url: 'https://example.com/hook',
+    attempts: 0,
+    secret: 's',
+    slug: 'my-slug',
+    title: 'My title',
+    published_at: '2026-11-24T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** База с одной строкой доставки; `undefined` — строки нет. */
+function dbWithDelivery(row: DeliveryRow | undefined): { db: never; queries: FakeQuery[] } {
+  return makeFakeDb((text) =>
+    text.includes('JOIN webhooks w') && row !== undefined ? [row] : [],
+  );
+}
+
+function jsonResponse(status: number): ReturnType<SafeFetch> {
+  return Promise.resolve({
+    status,
+    ok: status >= 200 && status < 300,
+    headers: { get: () => null },
+    text: () => Promise.resolve(''),
+    json: () => Promise.resolve(null),
+  });
+}
+
+/** Транспорт: считает вызовы и складывает init каждого запроса. */
+function spyFetch(
+  seen: Array<Parameters<SafeFetch>[1]>,
+  respond: (call: number) => ReturnType<SafeFetch> = () => jsonResponse(200),
+): SafeFetch {
+  return (_url, init) => {
+    seen.push(init);
+    return respond(seen.length);
+  };
+}
+
+const DELIVERY_ID = 'd1111111-1111-4111-8111-111111111111';
+
+const baseInput = {
+  deliveryId: DELIVERY_ID,
+  url: 'https://example.com/hook',
+  secret: 's',
+  slug: 'my-slug',
+  title: 'My title',
+  publishedAt: '2026-11-24T00:00:00.000Z',
+};
+
+describe('deliverOnce', () => {
+  it('успех 200: один POST, id доставки в двух заголовках, подпись над телом', async () => {
+    const seen: Array<Parameters<SafeFetch>[1]> = [];
+    const result = await deliverOnce(baseInput, spyFetch(seen));
+
+    expect(result).toEqual({ ok: true, status: 200, error: null, secretFailed: false });
+    expect(seen).toHaveLength(1);
+    const init = seen[0];
+    const rawBody = String(init?.body);
+    expect(init?.method).toBe('POST');
+    expect(rawBody).toContain('"event":"article.published"');
+    expect(init?.headers?.['x-seoart-signature']).toMatch(/^sha256=[0-9a-f]{64}$/);
+    expect(init?.headers?.['x-seoart-delivery-id']).toBe(DELIVERY_ID);
+    expect(init?.headers?.['Idempotency-Key']).toBe(DELIVERY_ID);
+    // deliveryId в подпись не входит: HMAC считается только от тела.
+    expect(rawBody).not.toContain(DELIVERY_ID);
+    expect(init?.headers?.['x-seoart-signature']).toBe(signatureHeader('s', rawBody));
+    expect(init?.timeoutMs).toBe(DELIVERY_TIMEOUT_MS);
+    expect(init?.maxRedirects).toBe(0);
+    expect(init?.maxBytes).toBe(64 * 1024);
+  });
+
+  it('302: редирект не следуетется, код http_302', async () => {
+    const seen: Array<Parameters<SafeFetch>[1]> = [];
+    const result = await deliverOnce(
+      baseInput,
+      spyFetch(seen, () => jsonResponse(302)),
+    );
+
+    expect(seen).toHaveLength(1);
+    expect(result).toEqual({ ok: false, status: 302, error: 'http_302', secretFailed: false });
+  });
+
+  it('ошибки транспорта: код SafeFetchError, прочее — network_error без сырого текста', async () => {
+    const blocked = await deliverOnce(baseInput, async () => {
+      throw new SafeFetchError('blocked');
+    });
+    expect(blocked).toEqual({ ok: false, status: null, error: 'blocked', secretFailed: false });
+
+    const raw = await deliverOnce(baseInput, async () => {
+      throw new TypeError('getaddrinfo ENOTFOUND evil.internal');
+    });
+    expect(raw.error).toBe('network_error');
+    expect(JSON.stringify(raw)).not.toContain('ENOTFOUND');
+    expect(JSON.stringify(raw)).not.toContain('evil.internal');
+  });
+
+  /**
+   * В колонке `webhooks.secret` лежит шифротекст `v1:…` (см. `./webhook-secret`)
+   * либо старый секрет открытым текстом. Ключ — из окружения, поэтому он
+   * подставляется стабом только вокруг этих тестов.
+   */
+  describe('секрет из БД: v1-шифротекст, старый plain и нечитаемое значение', () => {
+    const KEY_HEX = '22'.repeat(32);
+    const KEY = Buffer.from(KEY_HEX, 'hex');
+    const PLAIN = 'a'.repeat(64);
+
+    beforeEach(() => {
+      vi.stubEnv('CREDENTIAL_ENCRYPTION_KEY', KEY_HEX);
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    /** Заменить символ в середине шифротекста — значение перестает расшифровываться. */
+    function corrupt(stored: string): string {
+      const parts = stored.split(':');
+      const cipher = parts[3] ?? '';
+      const index = Math.floor(cipher.length / 2);
+      parts[3] = `${cipher.slice(0, index)}${cipher[index] === 'A' ? 'B' : 'A'}${cipher.slice(index + 1)}`;
+      return parts.join(':');
+    }
+
+    /**
+     * Нечитаемый секрет — ни одного запроса ни в `deliverOnce`, ни в задаче
+     * очереди; последняя обязана бросить неретраимую ошибку (`retryable: false`),
+     * иначе очередь крутила бы бесполезные повторы до исчерпания attempts.
+     */
+    async function expectUnrecoverableSecret(stored: string, code: string): Promise<void> {
+      let calls = 0;
+      const fetchImpl: SafeFetch = async () => {
+        calls += 1;
+        return jsonResponse(200);
+      };
+
+      const direct = await deliverOnce({ ...baseInput, secret: stored }, fetchImpl);
+      expect(direct).toEqual({ ok: false, status: null, error: code, secretFailed: true });
+
+      const fake = dbWithDelivery(deliveryRow({ secret: stored }));
+      await expect(
+        processWebhookDelivery(fake.db, { deliveryId: DELIVERY_ID }, { fetchImpl }),
+      ).rejects.toMatchObject({ code, retryable: false });
+
+      expect(calls).toBe(0);
+      const update = queryWith(fake.queries, 'UPDATE webhook_deliveries');
+      expect(update?.values).toEqual([null, false, code, 1, DELIVERY_ID]);
+      const serialized = JSON.stringify([direct, fake.queries]);
+      expect(serialized).not.toContain(PLAIN);
+      expect(serialized).not.toContain(stored.slice(0, 24));
+    }
+
+    it('v1-значение: подпись считается по расшифрованному секрету', async () => {
+      const seen: Array<Parameters<SafeFetch>[1]> = [];
+      const stored = sealWebhookSecret(PLAIN, KEY);
+
+      const result = await deliverOnce({ ...baseInput, secret: stored }, spyFetch(seen));
+
+      expect(result).toEqual({ ok: true, status: 200, error: null, secretFailed: false });
+      const rawBody = String(seen[0]?.body);
+      const sent = seen[0]?.headers?.['x-seoart-signature'];
+      expect(sent).toBe(signatureHeader(PLAIN, rawBody));
+      expect(sent).not.toBe(signatureHeader(stored, rawBody));
+    });
+
+    it('старый plain-секрет подписывается как раньше', async () => {
+      const seen: Array<Parameters<SafeFetch>[1]> = [];
+
+      const result = await deliverOnce(baseInput, spyFetch(seen));
+
+      expect(result).toEqual({ ok: true, status: 200, error: null, secretFailed: false });
+      expect(seen[0]?.headers?.['x-seoart-signature']).toBe(
+        signatureHeader(baseInput.secret, String(seen[0]?.body)),
+      );
+    });
+
+    it('испорченный шифротекст и чужой ключ: secret_unreadable, ни одного запроса', async () => {
+      const stored = sealWebhookSecret(PLAIN, KEY);
+      await expectUnrecoverableSecret(corrupt(stored), 'secret_unreadable');
+      await expectUnrecoverableSecret(sealWebhookSecret(PLAIN, Buffer.alloc(32, 0x77)), 'secret_unreadable');
+    });
+
+    it('ключа нет в окружении: secret_key_unavailable', async () => {
+      const stored = sealWebhookSecret(PLAIN, KEY);
+      vi.stubEnv('CREDENTIAL_ENCRYPTION_KEY', '');
+      vi.stubEnv('SESSION_SECRET', '');
+
+      await expectUnrecoverableSecret(stored, 'secret_key_unavailable');
+    });
+  });
+});
+
+/**
+ * Задача очереди: читает строку журнала, делает попытку, пишет итог и решает,
+ * повторять ли. Вид исключения важен: `retryable: true` — очередь повторит,
+ * `retryable: false` (нечитаемый секрет) — нет.
+ */
+describe('processWebhookDelivery', () => {
+  it('успех 200: один запрос и UPDATE с ok=true, attempts+1 и статусом', async () => {
+    const seen: Array<Parameters<SafeFetch>[1]> = [];
+    const fake = dbWithDelivery(deliveryRow({ attempts: 2 }));
+
+    const result = await processWebhookDelivery(
+      fake.db,
+      { deliveryId: DELIVERY_ID },
+      { fetchImpl: spyFetch(seen) },
+    );
+
+    expect(result).toEqual({ ok: true, attempts: 3 });
+    expect(seen).toHaveLength(1);
+    // Порядок значений UPDATE: [response_status, ok, error, attempts, id].
+    expect(queryWith(fake.queries, 'UPDATE webhook_deliveries')?.values).toEqual([
+      200,
+      true,
+      null,
+      3,
+      DELIVERY_ID,
+    ]);
+  });
+
+  it('published_at приходит Date из postgres.js — в тело уходит ISO', async () => {
+    const seen: Array<Parameters<SafeFetch>[1]> = [];
+    const fake = dbWithDelivery(deliveryRow({ published_at: new Date('2026-11-24T00:00:00.000Z') }));
+
+    await processWebhookDelivery(fake.db, { deliveryId: DELIVERY_ID }, { fetchImpl: spyFetch(seen) });
+
+    expect(String(seen[0]?.body)).toContain('"publishedAt":"2026-11-24T00:00:00.000Z"');
+  });
+
+  it('повтор шлёт то же тело и подпись: sentAt берётся из created_at строки журнала', async () => {
+    const seen: Array<Parameters<SafeFetch>[1]> = [];
+    const row = deliveryRow({ created_at: '2026-11-24T10:00:00.000Z' });
+
+    await processWebhookDelivery(
+      dbWithDelivery(row).db,
+      { deliveryId: DELIVERY_ID },
+      { fetchImpl: spyFetch(seen) },
+    );
+    await processWebhookDelivery(
+      dbWithDelivery(row).db,
+      { deliveryId: DELIVERY_ID },
+      { fetchImpl: spyFetch(seen) },
+    );
+
+    expect(seen).toHaveLength(2);
+    expect(String(seen[0]?.body)).toContain('"sentAt":"2026-11-24T10:00:00.000Z"');
+    expect(seen[1]?.body).toBe(seen[0]?.body);
+    expect(seen[1]?.headers?.['x-seoart-signature']).toBe(seen[0]?.headers?.['x-seoart-signature']);
+  });
+
+  it('неуспешная попытка бросает обычный Error со значением кода: будет повтор', async () => {
+    const fake = dbWithDelivery(deliveryRow({ attempts: 1 }));
+
+    const attempt = processWebhookDelivery(
+      fake.db,
+      { deliveryId: DELIVERY_ID },
+      { fetchImpl: () => jsonResponse(500) },
+    );
+
+    await expect(attempt).rejects.toBeInstanceOf(WebhookDeliveryError);
+    await expect(attempt).rejects.toMatchObject({ code: 'http_500', retryable: true });
+    expect(queryWith(fake.queries, 'UPDATE webhook_deliveries')?.values).toEqual([
+      500,
+      false,
+      'http_500',
+      2,
+      DELIVERY_ID,
+    ]);
+  });
+
+  it('ошибка сети пишется кодом, а не текстом: в журнале нет деталей транспорта', async () => {
+    const fake = dbWithDelivery(deliveryRow());
+
+    await expect(
+      processWebhookDelivery(
+        fake.db,
+        { deliveryId: DELIVERY_ID },
+        {
+          fetchImpl: async () => {
+            throw new TypeError('connect ECONNREFUSED 10.0.0.1:8080');
+          },
+        },
+      ),
+    ).rejects.toThrowError('network_error');
+
+    expect(queryWith(fake.queries, 'UPDATE webhook_deliveries')?.values[2]).toBe('network_error');
+  });
+
+  it('нет строки доставки: тихий выход — ни запроса, ни UPDATE', async () => {
+    let calls = 0;
+    const fetchImpl: SafeFetch = async () => {
+      calls += 1;
+      return jsonResponse(200);
+    };
+    const fake = dbWithDelivery(undefined);
+
+    const result = await processWebhookDelivery(fake.db, { deliveryId: DELIVERY_ID }, { fetchImpl });
+
+    expect(result).toEqual({ ok: false, attempts: 0 });
+    expect(calls).toBe(0);
+    expect(queryWith(fake.queries, 'UPDATE webhook_deliveries')).toBeUndefined();
+  });
+});
+
+describe('createPendingDeliveries', () => {
+  /** SELECT отдаёт активные webhooks проекта, INSERT — выдуманные id. */
+  function dbWithWebhooks(webhooks: Array<{ id: string; url: string }>): {
+    db: never;
+    queries: FakeQuery[];
+  } {
+    let next = 0;
+    return makeFakeDb((text) => {
+      if (text.includes('INSERT INTO webhook_deliveries')) {
+        next += 1;
+        return [{ id: `del-${next}` }];
+      }
+      if (text.includes('FROM webhooks w')) {
+        return webhooks;
+      }
+      return [];
+    });
+  }
+
+  it('заводит по строке на webhook: attempts=0, ok=false, error NULL, и возвращает id', async () => {
+    const fake = dbWithWebhooks([
+      { id: 'wh-1', url: 'https://example.com/hook' },
+      { id: 'wh-2', url: 'https://example.org/hook' },
+    ]);
+
+    const ids = await createPendingDeliveries(fake.db, 'art-1');
+
+    expect(ids).toEqual(['del-1', 'del-2']);
+    const inserts = fake.queries.filter((query) =>
+      query.text.includes('INSERT INTO webhook_deliveries'),
+    );
+    expect(inserts).toHaveLength(2);
+    expect(inserts[0]?.values).toEqual([
+      'wh-1',
+      'art-1',
+      ARTICLE_PUBLISHED_EVENT,
+      'https://example.com/hook',
+    ]);
+    expect(inserts[1]?.values).toEqual([
+      'wh-2',
+      'art-1',
+      ARTICLE_PUBLISHED_EVENT,
+      'https://example.org/hook',
+    ]);
+    // Значения ok/error/attempts — литералы в SQL: намерение, а не результат.
+    expect(inserts[0]?.text).toContain('false, NULL, 0');
+    expect(inserts[0]?.text).toContain('RETURNING id');
+    // Подписка на событие фильтруется на стороне БД.
+    expect(fake.queries[0]?.text).toContain('article.published');
+  });
+
+  it("webhook'ов без подписки нет — ни одной вставки, пустой список", async () => {
+    const fake = dbWithWebhooks([]);
+
+    await expect(createPendingDeliveries(fake.db, 'art-1')).resolves.toEqual([]);
+    expect(fake.queries.filter((query) => query.text.includes('INSERT'))).toHaveLength(0);
   });
 });
