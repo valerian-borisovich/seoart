@@ -1,9 +1,11 @@
-# Деплой прода на VPS без домена
+# Деплой прода на VPS: seoart.online (HTTPS)
 
 Прод-контур: приложение из образа ghcr.io, Postgres 17, Redis 7 и Caddy перед
-всем этим. Наружу открыт только Caddy (80/443): режим без домена — HTTP на IP,
-TLS нет. Сборка образа идёт в GitHub Actions, VPS (2 vCPU, 3,8 ГБ RAM) только
-скачивает готовый образ и запускает контейнеры.
+всем этим. Наружу открыт только Caddy (80/443): домен `seoart.online`, TLS на
+сертификате Let's Encrypt, который Caddy получает и продлевает сам,
+redirect URI — `https://seoart.online/...`. Сборка образа идёт в GitHub
+Actions, VPS (2 vCPU, 3,8 ГБ RAM) только скачивает готовый образ и запускает
+контейнеры.
 
 Файлы контура: `docker-compose.prod.yml`, `docker/prod.Dockerfile`,
 `docker/Caddyfile`, `.env.prod.example`, `deploy.sh`, `scripts/backup.sh`,
@@ -82,14 +84,23 @@ cp .env.prod.example .env.prod
   боевой SMTP;
 - `OPENROUTER_API_KEY` — без него пайплайн не генерирует статьи
   (приложение при этом стартует);
-- `APP_URL` — сейчас `http://144.31.227.96`; когда появится домен — поменять
-  на `https://домен` и в `docker/Caddyfile` заменить `:80` на домен: Caddy сам
-  получит сертификат Let's Encrypt и включит редирект HTTP → HTTPS.
+- `APP_URL` — `https://seoart.online`. Домен уже куплен и подключён (A-записи
+  `seoart.online` и `www.seoart.online` → IP VPS, порт 443 открыт), в
+  `docker/Caddyfile` уже стоят оба имени; Caddy сам получает сертификат
+  Let's Encrypt и сам редиректит HTTP → HTTPS. https в `APP_URL` включает
+  флаг `Secure` у cookie входа автоматически, а `PUBLIC_URL` остаётся пустым
+  (ссылки строятся от `APP_URL`).
 
-Ограничение режима без домена: **вход через Google/GitHub не заработает** —
-провайдеры OAuth не принимают redirect URI на IP по http. Ключи `GOOGLE_*` и
-`GITHUB_*` держим пустыми; кнопки на `/login` при этом видны, а вход отвечает
-redirect на `/login?oauth_error=not_configured`. Это проходит вместе с доменом.
+Внешние кабинеты, которые владелец настраивает сам (в `.env.prod` это только
+ключи, redirect URI задаются в провайдере):
+
+- **Google OAuth** (Google Cloud Console → OAuth consent screen → Authorized
+  redirect URIs): `https://seoart.online/api/auth/oauth/google/callback`;
+- **GitHub OAuth** (GitHub → Settings → Developer settings → OAuth Apps →
+  Authorization callback URL): `https://seoart.online/api/auth/oauth/github/callback`;
+- **Почта**: реальный SMTP-провайдер в `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` /
+  `SMTP_PASSWORD` / `MAIL_FROM`, плюс DNS-записи SPF/DKIM/DMARC домена
+  `seoart.online` — инструкции выдаёт сам SMTP-провайдер.
 
 Stripe-ключи (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) пустые — оплата
 честно сообщает «не настроена». `.env.prod` лежит в `.gitignore`; права бы
@@ -159,7 +170,7 @@ gunzip -c backups/seoart-db-<метка>.sql.gz | \
 
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.prod ps   # все Up/healthy
-curl -sI http://144.31.227.96/          # 200 (или 3xx на /login), не 5xx
+curl -sI https://seoart.online/         # 200 (или 3xx на /login), не 5xx
 docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=50 worker scheduler
 ```
 
@@ -167,12 +178,18 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=50 wo
 падают с понятным русским списком проблем в логах — смотреть
 `docker compose -f docker-compose.prod.yml --env-file .env.prod logs web`.
 
-## 8. Ограничения режима «без домена»
+## 8. Что даёт домен, что остаётся организационным
 
-- **Нет TLS**: всё ходит по http, включая пароли и cookies — прозрачно для
-  любого на пути. Как только домен куплен: DNS A-запись на `144.31.227.96`,
-  в `docker/Caddyfile` `:80` → домен (TLS и редирект Caddy возьмёт на себя),
-  в `.env.prod` — `APP_URL=https://домен`.
-- **OAuth (Google/GitHub) не работает** — нужен домен и https (см. п. 3).
-- Cookie-сессии привязаны к IP; смена IP VPS разлогинит всех и сломает
-  пришедшие письма со ссылками.
+- **HTTPS включён**: Caddy на `seoart.online` сам получил сертификат
+  Let's Encrypt и сам редиректит HTTP → HTTPS; пароли и cookies ходят
+  зашифрованными.
+- **Secure-cookie включён**: `APP_URL` начинается с `https://`, поэтому cookie
+  входа получают флаг `Secure` автоматически.
+- **OAuth (Google/GitHub) заработает**: redirect URI вида
+  `https://seoart.online/api/auth/oauth/<provider>/callback` провайдеры
+  принимают — осталось заполнить `GOOGLE_*` / `GITHUB_*` в `.env.prod` и
+  добавить эти URI в их кабинетах (п. 3).
+- **Ссылки в письмах стабильны**: строится от `APP_URL`/`PUBLIC_URL`, а не от
+  IP VPS.
+- **Остается организационным — бэкапы вне VPS** (п. 6): настоящий бэкап тот,
+  который лежит не на этом VPS, плюс копия `CREDENTIAL_ENCRYPTION_KEY`.
