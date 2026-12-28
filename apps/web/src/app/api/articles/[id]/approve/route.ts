@@ -18,7 +18,7 @@
 import { getDb } from '@seoart/db';
 import { notifyArticleApproved } from '@seoart/auth';
 import { getCurrentActor } from '@/lib/session';
-import { deliverArticlePublished } from '@/lib/webhook-delivery';
+import { enqueueWebhookDeliveries } from '@/lib/webhook-queue';
 
 /** 303: браузер после POST обязан открыть новый URL, а не кэшированный GET. */
 function redirect(location: string): Response {
@@ -81,11 +81,14 @@ export async function POST(
     return redirect(`/app/projects/${article.project_id}?error=approve_conflict`);
   }
 
-  // Webhook-доставка идёт до ответа: `deliverArticlePublished` сам ловит все
-  // сетевые ошибки и не пробрасывает — одобрение не падает из-за чужого endpoint.
-  // Дожидаемся завершения: Next.js обрывает `void` при завершении запроса.
-  await deliverArticlePublished(db, id).catch((err: unknown) => {
-    console.error('webhook-delivery-failed', err instanceof Error ? err.message : err);
+  // Одобрение не ждёт webhook'и: здесь только строки журнала + задачи в очередь,
+  // это пара коротких запросов к БД. Долгие ретраи делает воркер из
+  // `src/lib/webhook-queue` — держать чужой endpoint в этом запросе нельзя:
+  // Next обрывает незавершённую работу сразу после ответа. Сбой Redis тоже не
+  // роняет одобрение: статьи уже опубликованы, а непоставленные доставки
+  // остаются в журнале с пометкой `enqueue_failed`.
+  await enqueueWebhookDeliveries(db, id).catch((err: unknown) => {
+    console.error('webhook-enqueue-failed', err instanceof Error ? err.message : err);
   });
 
   // Письмо владельцу: ошибки SMTP не роняют запрос — notifyArticleApproved

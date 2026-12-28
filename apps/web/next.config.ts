@@ -125,6 +125,11 @@ const nextConfig: NextConfig = {
     .filter((entry) => entry !== ''),
   cacheComponents: true,
   partialPrefetching: true,
+  // BullMQ и ioredis оставляем внешними (не бандлим): их тянет серверный
+  // `src/instrumentation.ts` — воркер очереди webhook'ов. Оба пакета живут на
+  // node-модулях (net/tls, нативные опции Lua-скриптов) и сломались бы после
+  // бандлинга, а сборка Next 16 сама предупреждает о таких зависимостях.
+  serverExternalPackages: ['bullmq', 'ioredis'],
   experimental: {
     // `forbidden()` из server-компонента (страница /admin) и ответ 403
     // вместе с src/app/forbidden.tsx. Без флага вызов forbidden() роняет
