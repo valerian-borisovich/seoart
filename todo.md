@@ -582,6 +582,20 @@ Developer за 99 $ в год и HTTPS-домен для redirect URI, на `loc
       .env.prod run --rm --no-deps --user root web chown -R node:node /app/.storage`
       (том создан от root, а образ теперь работает от `node`) и удалить временные файлы
       `/tmp/alter.sql` и прочие из `/tmp`.
+- [x] Волна 28–29.12.2026 — домен, self-referral, pSEO-ручной режим, фоновые вебхуки:
+      домен `seoart.online` прописан в `docker/Caddyfile` (TLS Let's Encrypt,
+      `www` → apex) и в `.env.prod.example`/`docs/deploy.md` (`5cb7655`);
+      self-referral по нормализованному адресу (`dfb2d14`); pSEO в статусе `review`,
+      1 кредит за страницу, тип «новость» (`84ebf9b`); вебхуки — очередь BullMQ с
+      долгими ретраями и ID доставки (`5cee95f`, `cb1cb28`, `da6de62`). Финальная
+      проверка `pnpm -r typecheck && pnpm -r lint && pnpm -r test` — **exit 0**,
+      **2197 тестов** (web 1282, agents 397, worker 220, shared 188, auth 108, db 2);
+      `next build` в контейнере зелёный. **На VPS перед деплоем:** в `.env.prod`
+      поменять `APP_URL=https://seoart.online` (иначе проверка Origin/Cookie не
+      совпадёт с доменом), затем `git pull --ff-only` и `sudo ./deploy.sh`;
+      после деплоя Caddy перечитает конфиг и получит сертификат. Осталось за
+      владельцем: `SHOWCASE_ACCOUNT_ID` (аккаунт SEOArt ещё не заведён),
+      OAuth-креды и redirect URI на домен, SMTP + SPF/DKIM/DMARC.
 - [x] Витрина «только статьи SEOArt» (П5): `/blog`, `/news`, `/blog/<slug>`,
       `/news/<slug>` и счётчик на главной берут `showcaseAccountId()` — статьи только
       аккаунта из `SHOWCASE_ACCOUNT_ID`, без переменной витрина пуста (fail closed).
@@ -720,9 +734,12 @@ vulnerabilities found». Реальные `.env*` и VPS не трогались
       (5 за 10 минут, `429`); бонус начисляется один раз при подтверждении почты
       (`verifyEmail`), а при OAuth — сразу (адрес подтверждён провайдером), факт
       выдачи отличается по сумме (`grant` на 5 против trial на 1); лимит
-      `REFERRAL_BONUS_MAX_PER_ACCOUNT = 10` на пригласившего. **Открыто:**
-      self-referral — нужен продуктовый признак «свой/чужой» (IP, домен почты,
-      устройство), в этот заход не входил.
+      `REFERRAL_BONUS_MAX_PER_ACCOUNT = 10` на пригласившего.
+      **Self-referral (dfb2d14):** почта нормализуется (`normalizeEmailForReferral`:
+      trim + нижний регистр, в локальной части отбрасывается всё после `+` и точки);
+      `registerAccount` при `applied` читает почту пригласившего в той же транзакции и
+      при совпадении нормализованных адресов возвращает `unknown` — код не засчитан,
+      `referredBy` пуст, бонус никому не начислен (и при `verifiedEmail: true`).
 - [x] **П10. Вход без подтверждения email.** `packages/auth/src/login.ts:44-60`.
       `loginWithPassword` создаёт сессию при `emailVerifiedAt IS NULL` — подтверждение
       почты обходится (trial, генерация, API). Требовать подтверждённый адрес.
@@ -785,7 +802,14 @@ vulnerabilities found». Реальные `.env*` и VPS не трогались
       по 200 000 символов, лимит страниц за запрос, проверка кредитов/прав.
       **Сделано (2128d73):** `rowsBytesMax = 1_000_000` (суммарная длина значений
       строк, `400 rows_bytes`) и `pagesPerRequestMax = 100` (`400 too_many_pages`, без
-      частичной генерации). **Открыто:** проверка кредитов/прав — продуктовое решение.
+      частичной генерации).
+      **Ручной режим (84ebf9b):** `generatePages` создаёт статьи в `status='review'`
+      с `published_at = NULL` и `is_news` по параметру `kind` (`article`/`news`),
+      списывает 1 кредит за страницу (`credit_transactions.reason='spend'` +
+      `accounts.credits` под `FOR UPDATE`); не хватает — `402 insufficient_credits`,
+      транзакция откатывается целиком. В UI у шаблона выбор типа «Статья/Новость».
+      При decline кредит не возвращается (токены потрачены), но ход готов:
+      `refundPageCredit` в `lib/pseo.ts` (идемпотентно, с тестами).
 - [x] Энумерация email: `register.ts:377-384` (conflict на существующий email), вход и
       reset различаются по времени — единый ответ + dummy bcrypt.
       **Сделано (8b5dbcc):** `loginWithPassword` при несуществующем адресе всё равно
@@ -803,10 +827,22 @@ vulnerabilities found». Реальные `.env*` и VPS не трогались
       `validation.ts:25-26` — отклонять или предхешировать.
       **Сделано (d32e9c9):** `assertPasswordPolicy` отклоняет пароль длиннее 72 байт
       UTF-8 (`validation_error`).
-- [ ] Вебхук-ретраи: `lib/webhook-delivery.ts:172-245` — один `rawBody`/подпись на все
+- [x] Вебхук-ретраи: `lib/webhook-delivery.ts:172-245` — один `rawBody`/подпись на все
       попытки, нет delivery ID и `Idempotency-Key`; вводить дедуп.
-      **Оставлено:** новая фича, контракт (формат delivery ID, где хранить ключ
-      идемпотентности, что отдавать получателю) не определён — нужно решение.
+      **Сделано (5cee95f, cb1cb28, da6de62):** approve только заводит строки
+      `webhook_deliveries` (attempts 0) и ставит задачи BullMQ-очереди
+      `seoart:webhook.deliver` (6 попыток, паузы 1 мин / 5 мин / 30 мин / 2 ч / 6 ч,
+      `jobId` из id доставки); воркер поднимается в процессе web через
+      `instrumentation.ts` (один раз на процесс, без `REDIS_URL` не падает);
+      один POST на попытку (`deliverOnce`), заголовки `x-seoart-delivery-id` и
+      `Idempotency-Key` = id строки журнала в каждой попытке, `sentAt` тела — из
+      `created_at` (тело и подпись одинаковы в повторах); нечитаемый секрет —
+      `WebhookDeliveryError(retryable=false)` → `UnrecoverableError`, без повторов;
+      сбой Redis помечает строку `enqueue_failed`. В `apps/web` добавлены `bullmq`
+      и `ioredis`, они в `serverExternalPackages`. Старый синхронный путь (3 попытки
+      в approve) удалён. В dev проверено живьём: approve отвечает 303, строка с
+      `error='blocked'` и attempts=1 у 127.0.0.1, задача в Redis, удалённая строка
+      на повторе тихо выходит.
 - [x] Прод-образ: `docker/prod.Dockerfile:40,59-67` — `USER node`, `no-new-privileges`;
       `.dockerignore:1-12` не исключает `.env.*.local` из build context.
       **Сделано (d32e9c9):** образ работает от `node` (кэш и `/app` ему доступны),
