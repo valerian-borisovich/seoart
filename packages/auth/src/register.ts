@@ -17,6 +17,10 @@
  *
  * Неверный код не мешает зарегистрироваться: человек всё равно
  * становится клиентом, просто без бонуса.
+ *
+ * Сам себе пригласивший — тоже без бонуса: если код вернулся к хозяину через
+ * алиас того же ящика (`+promo`, точки), он выглядит как незнакомый, а не как
+ * «собственный» — см. `normalizeEmailForReferral` и `rejectSelfReferral`.
  */
 
 import { randomBytes } from 'node:crypto';
@@ -84,6 +88,9 @@ export interface RegisterInput {
  * придёт обоим после подтверждения email (в `verifyEmail`); при входе через
  * провайдера (`verifiedEmail: true`) он уже начислен в этой же транзакции.
  * Интерфейс обязан это различать в тексте, а не обещать «зачислено».
+ *
+ * В `unknown` попадает и self-referral: код, вернувшийся к хозяину через алиас
+ * его же почты, для интерфейса неотличим от несуществующего.
  */
 export type ReferralOutcome =
   | { readonly status: 'none' }
@@ -200,6 +207,36 @@ export function isReferralCode(raw: string | null | undefined): boolean {
 }
 
 /**
+ * Нормализация почты для сравнения «это тот же ящик?».
+ *
+ * Одна и та же почта регулярно приходит в разных видах: почтовые сервисы
+ * считают ящиком `ivan@`, `ivan.petrov@` и `ivan+promo@` одно и то же, а регистр
+ * и пробелы — дело браузера, который autofill подставил что увидел. Для
+ * реферального бонуса «другой аккаунт» — это другой ящик, а не другой набор
+ * символов, иначе один человек плодит себе бонусы временными алиасами.
+ *
+ * Правила держим консервативными: `+` и точки убираем только в локальной части,
+ * домен не трогаем (кроме регистра) — этого хватает против типового
+ * self-referral, и разные адреса на одном домене не схлопываются в один.
+ *
+ * Строку без `@` или с пустой локальной частью просто приводим к нижнему
+ * регистру: корректность проверяет zod, а сравнивать приходится и то, что уже
+ * лежит в базе, — исключений тут бросать некому.
+ */
+export function normalizeEmailForReferral(email: string): string {
+  const lowered = email.trim().toLowerCase();
+  const at = lowered.lastIndexOf('@');
+  if (at <= 0) {
+    return lowered;
+  }
+
+  const local = lowered.slice(0, at);
+  const plus = local.indexOf('+');
+  const localBase = plus === -1 ? local : local.slice(0, plus);
+  return `${localBase.replace(/\./g, '')}@${lowered.slice(at + 1)}`;
+}
+
+/**
  * Чем читают код: подключение или уже открытая транзакция. Запрос один и тот
  * же, а типы drizzle у них разные, поэтому в параметре оставляем только
  * `select` — единственное, чем пользуетесь.
@@ -272,6 +309,59 @@ function outcomeFromRows(
     referrerAccountId: referrer.id,
     bonusCredits: REFERRAL_BONUS_CREDITS,
   };
+}
+
+/**
+ * Почта владельца пригласившего аккаунта — нужна, чтобы распознать
+ * self-referral. Берём первую строку `users` этого аккаунта: владелец заводился
+ * вместе с аккаунтом, а бонус и так принадлежит аккаунту — сравнивать с более
+ * поздними участниками команды смысла нет.
+ */
+async function referrerEmailTx(
+  tx: Transaction,
+  referrerAccountId: string,
+): Promise<string | undefined> {
+  const rows = await tx
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.accountId, referrerAccountId))
+    .limit(1);
+  return rows[0]?.email;
+}
+
+/**
+ * Self-referral приравнивается к незнакомому коду.
+ *
+ * Один ящик — один бонус: «пригласить себя» через `+promo` или точки в адресе
+ * дешевле тарифа, а ловить такие аккаунты постфактум дороже. Ответ отдаём тот
+ * же, что для кода, которого нет, — не подсказываем человеку, что «его код
+ * существует, но мы его не засчитали»: подсказка учит лишь варьировать алиасы.
+ *
+ * Чтение почты пригласившего — только при `applied`: при `none`/`invalid`
+ * пригласившего нет вовсе, при `unknown` его тоже нет, и каждый лишний запрос
+ * внутри транзакции регистрации — это лишняя блокировка строки.
+ *
+ * Если почты пригласившего не нашли (испорченные данные), оставляем `applied`:
+ * догадываться о self-referral по отсутствующей строке опаснее, чем обидеть
+ * легитимного пригласившего.
+ */
+async function rejectSelfReferral(
+  tx: Transaction,
+  outcome: ReferralOutcome,
+  email: string,
+): Promise<ReferralOutcome> {
+  if (outcome.status !== 'applied') {
+    return outcome;
+  }
+
+  const referrerEmail = await referrerEmailTx(tx, outcome.referrerAccountId);
+  if (referrerEmail === undefined) {
+    return outcome;
+  }
+  if (normalizeEmailForReferral(referrerEmail) !== normalizeEmailForReferral(email)) {
+    return outcome;
+  }
+  return { status: 'unknown', code: outcome.code };
 }
 
 /**
@@ -383,7 +473,13 @@ export async function registerAccount(
         throw new AppError('conflict', 'Аккаунт с таким email уже существует');
       }
 
-      const referral = await resolveReferralCodeTx(tx, data.referralCode);
+      // Самому себе бонус не начисляем: сравнение почт — в этом же снимке
+      // транзакции, чтение почты пригласившего происходит только при `applied`.
+      const referral = await rejectSelfReferral(
+        tx,
+        await resolveReferralCodeTx(tx, data.referralCode),
+        email,
+      );
       const referrerAccountId = referral.status === 'applied' ? referral.referrerAccountId : null;
       const referralCode = await pickReferralCode(tx);
 

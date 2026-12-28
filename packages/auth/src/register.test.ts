@@ -10,6 +10,7 @@ import {
   TRIAL_CREDIT,
   generateReferralCode,
   isReferralCode,
+  normalizeEmailForReferral,
   normalizeReferralCode,
   registerAccount,
 } from './register';
@@ -113,6 +114,36 @@ describe('isReferralCode', () => {
   });
 });
 
+describe('normalizeEmailForReferral', () => {
+  it('схлопывает почтовый алиас одного ящика: плюс, точки, регистр, пробелы', () => {
+    expect(normalizeEmailForReferral('Ivan.Petrov+promo@Gmail.com')).toBe('ivanpetrov@gmail.com');
+    expect(normalizeEmailForReferral('ivan.petrov@example.com')).toBe('ivanpetrov@example.com');
+    expect(normalizeEmailForReferral('  Ivan.Petrov+promo@gmail.com ')).toBe(
+      'ivanpetrov@gmail.com',
+    );
+    expect(normalizeEmailForReferral('IVAN@EXAMPLE.COM')).toBe('ivan@example.com');
+  });
+
+  it('обрезает всё после первого + в локальной части', () => {
+    expect(normalizeEmailForReferral('ivan+verify+twice@gmail.com')).toBe('ivan@gmail.com');
+  });
+
+  it('строку без @ или с пустой локальной частью приводит к нижнему регистру', () => {
+    expect(normalizeEmailForReferral('Ivan')).toBe('ivan');
+    expect(normalizeEmailForReferral('  IVAN ')).toBe('ivan');
+    expect(normalizeEmailForReferral('@gmail.com')).toBe('@gmail.com');
+  });
+
+  it('разные ящики одного человека совпадают, разные люди — нет', () => {
+    expect(normalizeEmailForReferral('Ivan.Petrov+Promo@Gmail.com')).toBe(
+      normalizeEmailForReferral('ivan.petrov@gmail.com'),
+    );
+    expect(normalizeEmailForReferral('petr@gmail.com')).not.toBe(
+      normalizeEmailForReferral('ivan@gmail.com'),
+    );
+  });
+});
+
 // ---------------------------------------------------------------------------
 // registerAccount: бонус не при регистрации (раздел 6.2 аудита, П9)
 // ---------------------------------------------------------------------------
@@ -135,6 +166,8 @@ interface FakeDatabase {
   readonly db: Db;
   readonly inserts: Array<{ readonly table: string; readonly values: Row }>;
   readonly updates: Array<{ readonly table: string; readonly values: Row }>;
+  /** Таблицы в порядке реальных SELECT — видно, не делает ли код лишних чтений. */
+  readonly readLog: string[];
   rowsInsertedInto: (table: string) => Row[];
   updatesOnTable: (table: string) => Row[];
 }
@@ -142,13 +175,17 @@ interface FakeDatabase {
 function fakeDatabase(scenario: Scenario = {}): FakeDatabase {
   const inserts: Array<{ table: string; values: Row }> = [];
   const updates: Array<{ table: string; values: Row }> = [];
+  const readLog: string[] = [];
   const queues = new Map<string, Row[][]>();
 
   for (const [table, responses] of Object.entries(scenario.reads ?? {})) {
     queues.set(table, responses.map((rows) => [...rows]));
   }
 
-  const takeRead = (table: string): Row[] => queues.get(table)?.shift() ?? [];
+  const takeRead = (table: string): Row[] => {
+    readLog.push(table);
+    return queues.get(table)?.shift() ?? [];
+  };
 
   /** SELECT, который можно достроить (`from`/`where`/`limit`) и `await`. */
   function selectChain() {
@@ -204,6 +241,7 @@ function fakeDatabase(scenario: Scenario = {}): FakeDatabase {
     db: fake as unknown as Db,
     inserts,
     updates,
+    readLog,
     rowsInsertedInto: (table: string) =>
       inserts.filter((entry) => entry.table === table).map((entry) => entry.values),
     updatesOnTable: (table: string) =>
@@ -225,10 +263,13 @@ const REGISTER_INPUT = {
 
 describe('registerAccount и реферальный код', () => {
   it('обычная регистрация по коду: только trial, бонуса нет, referredBy записан', async () => {
-    // Чтения по порядку: занятость email → пригласивший по коду → свободен ли
-    // собственный код нового аккаунта.
+    // Чтения по порядку: занятость email → пригласивший по коду → его почта
+    // (проверка на self-referral) → свободен ли собственный код нового аккаунта.
     const fake = fakeDatabase({
-      reads: { users: [[]], accounts: [[{ id: 'acc-ref' }], []] },
+      reads: {
+        users: [[], [{ email: 'petr@example.com' }]],
+        accounts: [[{ id: 'acc-ref' }], []],
+      },
     });
 
     const registered = await registerAccount(fake.db, REGISTER_INPUT);
@@ -239,6 +280,8 @@ describe('registerAccount и реферальный код', () => {
       referrerAccountId: 'acc-ref',
       bonusCredits: REFERRAL_BONUS_CREDITS,
     });
+    // Почту пригласившего прочитали ровно один раз и ровно там, где нужно.
+    expect(fake.readLog).toEqual(['users', 'accounts', 'users', 'accounts']);
 
     const account = fake.rowsInsertedInto('accounts')[0] ?? {};
     expect(account['credits']).toBe(TRIAL_CREDIT);
@@ -259,7 +302,7 @@ describe('registerAccount и реферальный код', () => {
     // начисления пригласившему.
     const fake = fakeDatabase({
       reads: {
-        users: [[]],
+        users: [[], [{ email: 'petr@example.com' }]],
         accounts: [[{ id: 'acc-ref' }], []],
         credit_transactions: [[{ value: '0' }], [{ value: '0' }]],
       },
@@ -306,6 +349,8 @@ describe('registerAccount и реферальный код', () => {
       { accountId: 'acc-new', delta: TRIAL_CREDIT, reason: 'grant' },
     ]);
     expect(fake.updatesOnTable('accounts')).toEqual([]);
+    // Кода нет (`none`) — почту пригласившего никто не спрашивал.
+    expect(fake.readLog).toEqual(['users', 'accounts']);
   });
 
   it('незнакомый код: регистрация проходит, referredBy остаётся null', async () => {
@@ -317,5 +362,85 @@ describe('registerAccount и реферальный код', () => {
     const account = fake.rowsInsertedInto('accounts')[0] ?? {};
     expect(account['referredBy']).toBeNull();
     expect(fake.rowsInsertedInto('credit_transactions')).toHaveLength(1);
+    // Код не распознан — второго чтения `users` не было.
+    expect(fake.readLog).toEqual(['users', 'accounts', 'accounts']);
+  });
+
+  it('self-referral плюс-алиасом: исход «незнакомый код», referredBy пуст, бонуса нет', async () => {
+    // Пригласивший и регистрирующийся — один ящик в двух записях:
+    // ivan.petrov@gmail.com приглашает сам себя как Ivan.Petrov+promo@gmail.com.
+    const fake = fakeDatabase({
+      reads: {
+        users: [[], [{ email: 'ivan.petrov@gmail.com' }]],
+        accounts: [[{ id: 'acc-ref' }], []],
+      },
+    });
+
+    const registered = await registerAccount(fake.db, {
+      email: 'Ivan.Petrov+promo@gmail.com',
+      password: REGISTER_INPUT.password,
+      referralCode: 'ab12cd34',
+    });
+
+    // Ответ неотличим от «такого кода нет»: не подсказываем про «свой код».
+    expect(registered.referral).toEqual({ status: 'unknown', code: 'AB12CD34' });
+    const account = fake.rowsInsertedInto('accounts')[0] ?? {};
+    expect(account['referredBy']).toBeNull();
+    // Только trial: начислений ни себе, ни «пригласившему».
+    expect(fake.rowsInsertedInto('credit_transactions')).toEqual([
+      { accountId: 'acc-new', delta: TRIAL_CREDIT, reason: 'grant' },
+    ]);
+    expect(fake.updatesOnTable('accounts')).toEqual([]);
+  });
+
+  it('self-referral при verifiedEmail: бонус не начисляется даже «в ту же транзакцию»', async () => {
+    // Подтверждённый провайдером адрес — единственный путь, где бонус
+    // начисляется сразу; именно он соблазнительнее всего для самоприглашения.
+    const fake = fakeDatabase({
+      reads: {
+        users: [[], [{ email: 'Ivan.Petrov@Gmail.com' }]],
+        accounts: [[{ id: 'acc-ref' }], []],
+      },
+    });
+
+    const registered = await registerAccount(
+      fake.db,
+      { email: 'ivan.petrov@gmail.com', password: REGISTER_INPUT.password, referralCode: 'ab12cd34' },
+      { verifiedEmail: true },
+    );
+
+    expect(registered.referral).toEqual({ status: 'unknown', code: 'AB12CD34' });
+    const account = fake.rowsInsertedInto('accounts')[0] ?? {};
+    expect(account['referredBy']).toBeNull();
+    // Ни строчки начислений, ни одного сдвига баланса: `grantReferralBonusTx`
+    // не вызывалась — в журнале только trial.
+    expect(fake.rowsInsertedInto('credit_transactions')).toHaveLength(1);
+    expect(fake.updatesOnTable('accounts')).toEqual([]);
+    expect(fake.rowsInsertedInto('email_tokens')).toEqual([]);
+    expect(sendEmailSpy).not.toHaveBeenCalled();
+  });
+
+  it('два разных gmail-ящика: приглашение работает как раньше — applied и бонус', async () => {
+    // Регистрирующийся с плюс-алиасом — не совпадает с пригласившим: сравнение
+    // нормализованных почт не должно ломать обычные приглашения на одном домене.
+    const fake = fakeDatabase({
+      reads: {
+        users: [[], [{ email: 'ivan@gmail.com' }]],
+        accounts: [[{ id: 'acc-ref' }], []],
+        credit_transactions: [[{ value: '0' }], [{ value: '0' }]],
+      },
+    });
+
+    const registered = await registerAccount(
+      fake.db,
+      { email: 'petr+news@gmail.com', password: REGISTER_INPUT.password, referralCode: 'ab12cd34' },
+      { verifiedEmail: true },
+    );
+
+    expect(registered.referral.status).toBe('applied');
+    const account = fake.rowsInsertedInto('accounts')[0] ?? {};
+    expect(account['referredBy']).toBe('acc-ref');
+    expect(fake.rowsInsertedInto('credit_transactions')).toHaveLength(3);
+    expect(fake.updatesOnTable('accounts')).toHaveLength(2);
   });
 });
